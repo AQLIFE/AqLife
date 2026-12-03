@@ -23,6 +23,12 @@
         :alt="node.result.alt"
       />
 
+      <MarkdownVideo
+        v-else-if="node.type === 'resolved-link' && node.result.type === 'video'"
+        :src="node.result.src"
+        :title="node.result.title"
+      />
+
       <RouterLink v-else-if="
         node.type === 'resolved-link' &&
         node.result.type === 'markdown'
@@ -46,7 +52,6 @@
 import { ref, watch } from 'vue'
 import {
   buildMarkdownRenderNodes,
-  extractFileUid,
   isImageType,
   mdRenderOption,
   type MarkdownLinkContext,
@@ -57,6 +62,7 @@ import CodeBlock from './MarkdownCode.vue'
 import MarkdownMermaid from './MarkdownMermaid.vue'
 import MarkdownTable from './MarkdownTable.vue'
 import MarkdownImage from './MarkdownImage.vue'
+import MarkdownVideo from './MarkdownVideo.vue'
 
 interface MarkdownRenderProps {
   markdown: string
@@ -105,36 +111,19 @@ function renderTokenGroup(tokens: any[]): string {
   )
 }
 
-function isBackendPreviewUrl(target: URL): boolean {
-  if (!props.baseurl) return false
-
-  try {
-    const base = new URL(props.baseurl)
-    const isPreviewEndpoint = /(?:^|\/)api\/file\/preview(?:\/[0-9a-f-]{36})?\/?$/i.test(target.pathname)
-    return target.origin === base.origin && isPreviewEndpoint
-  } catch {
-    return false
-  }
-}
 
 async function resolveInternalLink(
   context: MarkdownLinkContext,
 ): Promise<MarkdownLinkResult | null> {
   const { href, text } = context
 
-  let url: URL
+  let uid: string | undefined
 
-  try {
-    url = new URL(href)
-  } catch {
+  // Resolve direct UID references for Markdown images; legacy preview URLs stay ordinary links.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(href.trim())) {
     return null
   }
-
-  if (!isBackendPreviewUrl(url)) {
-    return null
-  }
-
-  const uid = extractFileUid(url)
+  uid = href.trim()
 
   if (!uid || !props.fileResolver) {
     return null
@@ -154,6 +143,24 @@ async function resolveInternalLink(
     }
   }
 
+  const fileType = (file.fileType ?? '').trim().toLowerCase()
+  const fileName = (file.fileName ?? '').trim().toLowerCase()
+  const isVideo = fileType.startsWith('video/')
+    || fileType.endsWith('.mp4')
+    || fileType.endsWith('.webm')
+    || fileType === 'mp4'
+    || fileType === 'webm'
+    || fileName.endsWith('.mp4')
+    || fileName.endsWith('.webm')
+
+  if (isVideo) {
+    return {
+      type: 'video',
+      src: (await props.fileResolver.getVideoUrl?.(uid)) || buildVideoUrl(uid),
+      title: text,
+    }
+  }
+
   if (file.fileType?.toLowerCase() === '.md') {
     return {
       type: 'markdown',
@@ -165,6 +172,15 @@ async function resolveInternalLink(
     type: 'link',
     href,
   }
+}
+
+function buildVideoUrl(uid: string): string {
+  if (!props.baseurl) return ''
+  const base = new URL(props.baseurl)
+  base.pathname = `${base.pathname.replace(/\/$/, '')}/api/File/video-stream`
+  base.search = ''
+  base.searchParams.set('UID', uid)
+  return base.toString()
 }
 
 function buildPreviewUrl(uid: string): string {

@@ -1,12 +1,17 @@
+﻿using AqLife.Application.Abstractions.Contracts.File;
 using Amazon.Runtime;
 using Amazon.S3;
 using AqLife.Application.Abstractions.Authentication;
-using AqLife.Application.Abstractions.FileStorage;
+using AqLife.Application.Abstractions.Contracts.File.Storage;
+using AqLife.Application.File.Service;
 using AqLife.Application.Abstractions.Persistence;
+using AqLife.Application.Abstractions.Persistence.Queries;
+using AqLife.Application.Abstractions.Persistence.Modules;
 using AqLife.Domain.Entities;
-using AqLife.Infrastructure;
 using AqLife.Infrastructure.Authentication;
 using AqLife.Infrastructure.FileStorage;
+using AqLife.Infrastructure.BackServices;
+using AqLife.Infrastructure.Persistence;
 using AqLife.Shared.Options;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,9 +26,29 @@ public static class InfrastructureExtensions
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IHostEnvironment environment)
     {
-        services.AddScoped<IApplicationDbContext, AppStorage>();
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped(typeof(IEntityExistenceChecker<>), typeof(EfEntityExistenceChecker<>));
+        services.AddScoped<IAccountQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IAccountPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ICategoryQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ICategoryPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ICorpusQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ICorpusPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IFavoriteItemQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IFavoritePersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IFileMetaQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IFilePersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IDevelopmentPlanQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IPlanPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ITodoQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ITagQuerySource>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ITagPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<IResumableFileUploadService, ResumableFileUploadService>();
+        services.AddScoped<IScheduledFileQuery, ScheduledFileQuery>();
+        services.AddScoped<IFilePublishService, FilePublishService>();
+        services.AddHostedService<ScheduledPublishWorker>();
 
-        if(!environment.IsTest()) // 非 Test 模式
+        if (!environment.IsTest()) // 非 Test 模式
         {
             services.AddSingleton<IAmazonS3>(sp =>
             {
