@@ -8,19 +8,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="**\\bin\\**;**\\obj\\**" />
+    <Compile Remove="**\bin\**;**\obj\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Abstractions\\**" />
-    <Compile Remove="Core\\**" />
-    <Compile Remove="Modules\\**" />
-    <EmbeddedResource Remove="Abstractions\\**" />
-    <EmbeddedResource Remove="Core\\**" />
-    <EmbeddedResource Remove="Modules\\**" />
-    <None Remove="Abstractions\\**" />
-    <None Remove="Core\\**" />
-    <None Remove="Modules\\**" />
+    <Compile Remove="Abstractions\**" />
+    <Compile Remove="Core\**" />
+    <Compile Remove="Modules\**" />
+    <EmbeddedResource Remove="Abstractions\**" />
+    <EmbeddedResource Remove="Core\**" />
+    <EmbeddedResource Remove="Modules\**" />
+    <None Remove="Abstractions\**" />
+    <None Remove="Core\**" />
+    <None Remove="Modules\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,13 +28,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="Modules\\Account\\Account.csproj" />
-    <ProjectReference Include="Modules\\Category\\Category.csproj" />
-    <ProjectReference Include="Modules\\Corpus\\Corpus.csproj" />
-    <ProjectReference Include="Modules\\Favorite\\Favorite.csproj" />
-    <ProjectReference Include="Modules\\File\\File.csproj" />
-    <ProjectReference Include="Modules\\Plan\\Plan.csproj" />
-    <ProjectReference Include="Modules\\Tag\\Tag.csproj" />
+    <ProjectReference Include="Modules\Account\Account.csproj" />
+    <ProjectReference Include="Modules\Category\Category.csproj" />
+    <ProjectReference Include="Modules\Corpus\Corpus.csproj" />
+    <ProjectReference Include="Modules\Favorite\Favorite.csproj" />
+    <ProjectReference Include="Modules\File\File.csproj" />
+    <ProjectReference Include="Modules\Plan\Plan.csproj" />
+    <ProjectReference Include="Modules\Tag\Tag.csproj" />
   </ItemGroup>
 
 </Project>
