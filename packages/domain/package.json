@@ -1,6 +1,6 @@
 {
   "name": "@aqlife/domain",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "前端共享业务模型与逻辑校验",
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@aqlife/api-contract": "*",
-    "markdown-it-anchor":"*",
-    "markdown-it":"*"
+    "markdown-it-anchor": "*",
+    "markdown-it": "*"
   }
 }

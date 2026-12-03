@@ -1,6 +1,6 @@
 {
   "name": "aqlife-monorepo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "AqLife 工业级个人博客 Monorepo 仓储",
   "workspaces": [
