@@ -1,8 +1,9 @@
-﻿using AqLife.Domain.Command;
+﻿using AqLife.Application.Abstractions.Search;
 using AqLife.Shared.IView;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using AqLife.Application.Tag;
 
 namespace AqLife.Web.Controllers
 {

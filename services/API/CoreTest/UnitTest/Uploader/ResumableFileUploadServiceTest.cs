@@ -1,4 +1,4 @@
-using AqLife.Infrastructure.FileStorage;
+using AqLife.Application.File.Service;
 using AqLife.Shared.Options;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -77,7 +77,7 @@ public sealed class ResumableFileUploadServiceTest : IDisposable
         {
             Assert.Equal(bytes.Length, assembled.FileSize);
             Assert.Equal("movie.mp4", assembled.FileName);
-            Assert.Equal(bytes, await File.ReadAllBytesAsync(assembled.TempFilePath, TestContext.Current.CancellationToken));
+            Assert.Equal(bytes, await System.IO.File.ReadAllBytesAsync(assembled.TempFilePath, TestContext.Current.CancellationToken));
         }
         finally
         {

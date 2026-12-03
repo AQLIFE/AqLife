@@ -1,25 +1,36 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>AqLife.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+    <RootNamespace>AqLife.Application</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.26" />
+    <Compile Remove="Abstractions\**" />
+    <Compile Remove="Core\**" />
+    <Compile Remove="Modules\**" />
+    <EmbeddedResource Remove="Abstractions\**" />
+    <EmbeddedResource Remove="Core\**" />
+    <EmbeddedResource Remove="Modules\**" />
+    <None Remove="Abstractions\**" />
+    <None Remove="Core\**" />
+    <None Remove="Modules\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
-    <PackageReference Include="Riok.Mapperly" Version="4.3.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Domain\Domain.csproj" />
-    <ProjectReference Include="..\Shared\Shared.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Business\Category\Handler\" />
+    <ProjectReference Include="Modules\Account\Account.csproj" />
+    <ProjectReference Include="Modules\Category\Category.csproj" />
+    <ProjectReference Include="Modules\Corpus\Corpus.csproj" />
+    <ProjectReference Include="Modules\Favorite\Favorite.csproj" />
+    <ProjectReference Include="Modules\File\File.csproj" />
+    <ProjectReference Include="Modules\Plan\Plan.csproj" />
+    <ProjectReference Include="Modules\Tag\Tag.csproj" />
   </ItemGroup>
 
 </Project>

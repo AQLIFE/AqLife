@@ -1,9 +1,10 @@
-﻿using AqLife.CoreTest.TestData;
-using AqLife.Domain.Command;
+﻿using global::File;
+using AqLife.CoreTest.TestData;
 using AqLife.Domain.Entities;
 using AqLife.Domain.Entities.File;
 using AqLife.Shared.Exceptions;
 using Microsoft.AspNetCore.Http;
+using AqLife.Application.File;
 
 namespace AqLife.CoreTest.IntegrationTest.File
 {
