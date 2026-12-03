@@ -80,7 +80,7 @@ export interface FavoriteDto {
      * @type {string}
      * @memberof FavoriteDto
      */
-    cid?: string | null;
+    cid?: string;
     /**
      * 
      * @type {Array<FavoriteMediaDto>}
