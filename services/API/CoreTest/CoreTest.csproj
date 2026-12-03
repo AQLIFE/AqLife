@@ -37,6 +37,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Copy project files so architecture tests can inspect the actual project-reference graph. -->
+    <None Include="..\Application\Application.csproj"
+          Link="Architecture\Application.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Infrastructure\Infrastructure.csproj"
+          Link="Architecture\Infrastructure.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Application\Modules\**\*.csproj"
+          Link="Architecture\Modules\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 链接 Web 的配置，编译时复制到测试输出目录的 Configurations/ 下 -->
     <None Include="..\Web\Configurations\FilePolicy.json"
           Link="Configurations\FilePolicy.json">
