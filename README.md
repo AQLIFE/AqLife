@@ -2,6 +2,8 @@
 
 AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，包含后端 API、公开 Web 前端和管理端 MGS。
 
+> 当前版本：**v1.0.1**
+
 ## 项目组成
 
 | 模块 | 技术 | 职责 |
@@ -33,7 +35,10 @@ AqLife/
 ├── services/
 │   └── API/
 │       ├── Web/                # ASP.NET Core 启动项目、Controllers、配置
-│       ├── Application/        # 应用服务、Handlers、查询与业务流程
+│       ├── Application/        # 应用层组合根
+│       │   ├── Abstractions/    # 跨模块契约与持久化端口
+│       │   ├── Core/            # 通用应用能力
+│       │   └── Modules/         # Account、Category、Corpus、Favorite、File、Plan、Tag
 │       ├── Domain/             # 领域实体与领域规则
 │       ├── Infrastructure/     # EF Core、文件存储等基础设施
 │       ├── Shared/             # 跨层共享类型

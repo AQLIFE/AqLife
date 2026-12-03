@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="**\bin\**;**\obj\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Abstractions\**" />
     <Compile Remove="Core\**" />
     <Compile Remove="Modules\**" />
