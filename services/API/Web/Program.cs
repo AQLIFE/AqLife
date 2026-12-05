@@ -9,6 +9,7 @@ using AqLife.Extensions.Routing;
 using AqLife.Extensions.SwaggerDoc;
 using AqLife.Infrastructure.FileStorage;
 using AqLife.Shared.Exceptions;
+using AqLife.Shared.Options;
 using AqLife.Web.Middlewares;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.OpenApi;
@@ -24,6 +25,14 @@ builder.Services.AddAqLifeSerilog(builder.Environment, builder.Configuration);
 builder.Services.AddSwaggerGen(options => options.SchemaFilter<EnumDescriptionSchemaFilter>());
 builder.Services.AddFilePolicy(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddOptions<GitHubOAuthOptions>()
+    .Bind(builder.Configuration.GetSection("GitHubOAuth"))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ClientId), "GitHub OAuth ClientId is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ClientSecret), "GitHub OAuth ClientSecret is required.")
+    .Validate(options => Uri.TryCreate(options.CallbackUrl, UriKind.Absolute, out _), "GitHub OAuth CallbackUrl must be an absolute URL.")
+    .Validate(options => Uri.TryCreate(options.FrontendCallbackUrl, UriKind.Absolute, out _), "GitHub OAuth FrontendCallbackUrl must be an absolute URL.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient();
 builder.Services.AddApplication();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Environment);
