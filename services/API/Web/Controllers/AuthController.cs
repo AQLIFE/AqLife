@@ -4,6 +4,7 @@ using AqLife.Infrastructure.Persistence;
 using AqLife.Shared.Options;
 using AqLife.Shared.Tools;
 using AqLife.Shared.Utils;
+using AqLife.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -23,10 +24,280 @@ public sealed class AuthController(
     AppStorage storage,
     IHttpClientFactory httpClientFactory,
     IOptions<GitHubOAuthOptions> options,
-    ITokenProvider<AccountEntity> tokenProvider) : ControllerBase
+    ITokenProvider<AccountEntity> tokenProvider,
+    TotpMfaService totpMfa) : ControllerBase
 {
     private const string GitHubProvider = "GitHub";
     private readonly GitHubOAuthOptions _options = options.Value;
+
+    [HttpGet("mfa/status")]
+    [Authorize]
+    public async Task<IActionResult> MfaStatus(CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        var settings = await storage.AccountMfa.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AccountUID == accountUid, ct);
+        var recoveryCodes = settings is null
+            ? []
+            : JsonSerializer.Deserialize<List<string>>(settings.RecoveryCodesJson) ?? [];
+
+        return Ok(new
+        {
+            Enabled = settings?.Enabled == true,
+            RecoveryCodesRemaining = settings?.Enabled == true ? recoveryCodes.Count : 0
+        });
+    }
+
+    [HttpPost("mfa/setup")]
+    [Authorize]
+    public async Task<IActionResult> SetupMfa(CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        var account = await storage.Accounts.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UID == accountUid && item.IsValid, ct);
+        if (account is null)
+            return Unauthorized();
+
+        var settings = await storage.AccountMfa
+            .SingleOrDefaultAsync(item => item.AccountUID == accountUid, ct);
+        if (settings?.Enabled == true)
+            return Conflict(new { Error = "mfa_already_enabled" });
+
+        var secret = totpMfa.GenerateSecret();
+        if (settings is null)
+        {
+            settings = new AccountMfaEntity { AccountUID = accountUid.Value };
+            storage.AccountMfa.Add(settings);
+        }
+
+        settings.PendingSecretProtected = totpMfa.ProtectSecret(secret);
+        settings.UpdatedAt = DateTimeOffset.UtcNow;
+        await storage.SaveChangesAsync(ct);
+
+        return Ok(new
+        {
+            Secret = secret,
+            OtpauthUri = totpMfa.BuildOtpAuthUri(account.LoginName, secret),
+            AccountName = account.LoginName
+        });
+    }
+
+    [HttpPost("mfa/enable")]
+    [Authorize]
+    public async Task<IActionResult> EnableMfa(
+        [FromBody] MfaCodeRequest request,
+        CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        var settings = await storage.AccountMfa
+            .SingleOrDefaultAsync(item => item.AccountUID == accountUid, ct);
+        if (settings?.PendingSecretProtected is null || settings.Enabled)
+            return Conflict(new { Error = "mfa_setup_not_started" });
+
+        var secret = totpMfa.UnprotectSecret(settings.PendingSecretProtected);
+        if (!totpMfa.TryVerifyCode(secret, request.Code, DateTimeOffset.UtcNow, out var step))
+            return BadRequest(new { Error = "invalid_totp_code" });
+
+        var recoveryCodes = totpMfa.GenerateRecoveryCodes();
+        settings.SecretProtected = settings.PendingSecretProtected;
+        settings.PendingSecretProtected = null;
+        settings.Enabled = true;
+        settings.LastTotpStep = step;
+        settings.RecoveryCodesJson = JsonSerializer.Serialize(
+            recoveryCodes.Select(TotpMfaService.HashRecoveryCode));
+        settings.UpdatedAt = DateTimeOffset.UtcNow;
+        await storage.SaveChangesAsync(ct);
+
+        return Ok(new { RecoveryCodes = recoveryCodes });
+    }
+
+    [HttpPost("mfa/disable")]
+    [Authorize]
+    public async Task<IActionResult> DisableMfa(
+        [FromBody] MfaCodeRequest request,
+        CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        await using var transaction = await storage.Database.BeginTransactionAsync(ct);
+        if (!await ConsumeMfaFactorAsync(accountUid.Value, request.Code, ct))
+            return Unauthorized(new { Error = "invalid_mfa_code" });
+
+        var settings = await storage.AccountMfa
+            .SingleAsync(item => item.AccountUID == accountUid, ct);
+        settings.Enabled = false;
+        settings.SecretProtected = null;
+        settings.PendingSecretProtected = null;
+        settings.LastTotpStep = null;
+        settings.RecoveryCodesJson = "[]";
+        settings.UpdatedAt = DateTimeOffset.UtcNow;
+        await storage.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return NoContent();
+    }
+
+    [HttpPost("mfa/recovery-codes/regenerate")]
+    [Authorize]
+    public async Task<IActionResult> RegenerateRecoveryCodes(
+        [FromBody] MfaCodeRequest request,
+        CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        await using var transaction = await storage.Database.BeginTransactionAsync(ct);
+        if (!await ConsumeMfaFactorAsync(accountUid.Value, request.Code, ct))
+            return Unauthorized(new { Error = "invalid_mfa_code" });
+
+        var recoveryCodes = totpMfa.GenerateRecoveryCodes();
+        var settings = await storage.AccountMfa
+            .SingleAsync(item => item.AccountUID == accountUid, ct);
+        settings.RecoveryCodesJson = JsonSerializer.Serialize(
+            recoveryCodes.Select(TotpMfaService.HashRecoveryCode));
+        settings.UpdatedAt = DateTimeOffset.UtcNow;
+        await storage.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return Ok(new { RecoveryCodes = recoveryCodes });
+    }
+
+    [HttpPost("mfa/verify")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AuthLoginResponse>> VerifyMfaChallenge(
+        [FromBody] MfaChallengeRequest request,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.ChallengeId) || string.IsNullOrWhiteSpace(request.Code))
+            return BadRequest();
+
+        var now = DateTimeOffset.UtcNow;
+        var challengeHash = Hash(request.ChallengeId);
+        var challenge = await storage.MfaChallenges.AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.ChallengeHash == challengeHash &&
+                item.ConsumedAt == null &&
+                item.ExpiresAt > now &&
+                item.Attempts < 5, ct);
+        if (challenge is null)
+            return Unauthorized(new { Error = "mfa_challenge_invalid_or_expired" });
+
+        await using var transaction = await storage.Database.BeginTransactionAsync(ct);
+        if (!await ConsumeMfaFactorAsync(challenge.AccountUID, request.Code, ct))
+        {
+            await transaction.RollbackAsync(ct);
+            await IncrementMfaChallengeAttemptAsync(challenge.UID, now, ct);
+            return Unauthorized(new { Error = "invalid_mfa_code" });
+        }
+
+        var consumed = await storage.MfaChallenges
+            .Where(item => item.UID == challenge.UID &&
+                           item.ConsumedAt == null &&
+                           item.ExpiresAt > now &&
+                           item.Attempts < 5)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.ConsumedAt, now), ct);
+        if (consumed != 1)
+            return Unauthorized(new { Error = "mfa_challenge_already_used" });
+
+        var account = await storage.Accounts
+            .SingleOrDefaultAsync(item => item.UID == challenge.AccountUID && item.IsValid, ct);
+        if (account is null)
+            return Unauthorized();
+
+        await transaction.CommitAsync(ct);
+        return Ok(new AuthLoginResponse(tokenProvider.CreateToken(account), false, null));
+    }
+
+    private async Task<AuthLoginResponse> CreateLoginResponseAsync(
+        AccountEntity account,
+        CancellationToken ct)
+    {
+        var settings = await storage.AccountMfa.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AccountUID == account.UID && item.Enabled, ct);
+        if (settings is null)
+            return new AuthLoginResponse(tokenProvider.CreateToken(account), false, null);
+
+        var challengeId = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        storage.MfaChallenges.Add(new MfaChallengeEntity
+        {
+            ChallengeHash = Hash(challengeId),
+            AccountUID = account.UID,
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        });
+        await storage.SaveChangesAsync(ct);
+
+        return new AuthLoginResponse(null, true, challengeId);
+    }
+
+    private async Task<bool> ConsumeMfaFactorAsync(
+        Guid accountUid,
+        string code,
+        CancellationToken ct)
+    {
+        var settings = await storage.AccountMfa.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AccountUID == accountUid && item.Enabled, ct);
+        if (settings is null)
+            return false;
+
+        if (settings.SecretProtected is not null)
+        {
+            var secret = totpMfa.UnprotectSecret(settings.SecretProtected);
+            if (totpMfa.TryVerifyCode(secret, code, DateTimeOffset.UtcNow, out var step))
+            {
+                var query = storage.AccountMfa.Where(item =>
+                    item.AccountUID == accountUid && item.Enabled);
+                query = settings.LastTotpStep is long lastStep
+                    ? query.Where(item => item.LastTotpStep == lastStep)
+                    : query.Where(item => item.LastTotpStep == null);
+
+                return await query.ExecuteUpdateAsync(update => update
+                    .SetProperty(item => item.LastTotpStep, step)
+                    .SetProperty(item => item.UpdatedAt, DateTimeOffset.UtcNow), ct) == 1;
+            }
+        }
+
+        var recoveryHash = TotpMfaService.HashRecoveryCode(code);
+        var hashes = JsonSerializer.Deserialize<List<string>>(settings.RecoveryCodesJson) ?? [];
+        if (!hashes.Contains(recoveryHash, StringComparer.Ordinal))
+            return false;
+
+        var updatedJson = JsonSerializer.Serialize(
+            hashes.Where(hash => !string.Equals(hash, recoveryHash, StringComparison.Ordinal)));
+        return await storage.AccountMfa
+            .Where(item => item.AccountUID == accountUid &&
+                           item.Enabled &&
+                           item.RecoveryCodesJson == settings.RecoveryCodesJson)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.RecoveryCodesJson, updatedJson)
+                .SetProperty(item => item.UpdatedAt, DateTimeOffset.UtcNow), ct) == 1;
+    }
+
+    private async Task IncrementMfaChallengeAttemptAsync(
+        Guid challengeUid,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await storage.MfaChallenges
+            .Where(item => item.UID == challengeUid &&
+                           item.ConsumedAt == null &&
+                           item.ExpiresAt > now &&
+                           item.Attempts < 5)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.Attempts, item => item.Attempts + 1), ct);
+    }
 
     [HttpGet("github/status")]
     [Authorize]
@@ -291,7 +562,7 @@ public sealed class AuthController(
 
     [HttpPost("oauth/exchange")]
     [AllowAnonymous]
-    public async Task<ActionResult<OAuthExchangeResponse>> ExchangeHandoff(
+    public async Task<ActionResult<AuthLoginResponse>> ExchangeHandoff(
         [FromBody] OAuthExchangeRequest request,
         CancellationToken ct)
     {
@@ -325,7 +596,7 @@ public sealed class AuthController(
         if (account is null)
             return Unauthorized();
 
-        return Ok(new OAuthExchangeResponse(tokenProvider.CreateToken(account)));
+        return Ok(await CreateLoginResponseAsync(account, ct));
     }
 
     private async Task<string> ExchangeGitHubCodeAsync(
@@ -386,7 +657,9 @@ public sealed class AuthController(
 
     public sealed record OAuthUnlinkRequest(string Password);
     public sealed record OAuthExchangeRequest(string Code);
-    public sealed record OAuthExchangeResponse(string AccessToken);
+    public sealed record AuthLoginResponse(string? AccessToken, bool ChallengeRequired, string? ChallengeId);
+    public sealed record MfaCodeRequest(string Code);
+    public sealed record MfaChallengeRequest(string ChallengeId, string Code);
 
     private sealed record GitHubUserResponse(long Id, string Login);
 }
