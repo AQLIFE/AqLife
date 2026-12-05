@@ -28,6 +28,7 @@ const canvas = ref<HTMLElement | null>(null)
 const canvasZoom = ref(1)
 const canvasFullscreen = ref(false)
 const drag = ref<{ id: string; offsetX: number; offsetY: number; moved: boolean } | null>(null)
+const pan = ref<{ pointerX: number; pointerY: number; scrollLeft: number; scrollTop: number } | null>(null)
 const localPositions = ref<Record<string, { x: number; y: number }>>({})
 const dependencyForm = reactive({ predecessorId: '' })
 
@@ -205,6 +206,21 @@ async function removeDependency(edge: TodoDependencyDto) {
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '移除依赖失败') }
   finally { saving.value = false }
 }
+function beginPan(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return
+  const target = event.target as HTMLElement
+  if (target.closest('.roadmap-node, .canvas-controls')) return
+  const viewport = canvas.value
+  if (!viewport) return
+  pan.value = {
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    scrollLeft: viewport.scrollLeft,
+    scrollTop: viewport.scrollTop,
+  }
+  event.preventDefault()
+  viewport.setPointerCapture(event.pointerId)
+}
 function beginDrag(event: PointerEvent, todo: TodoDto) {
   if (!todo.uid || (event.target as HTMLElement).closest('button')) return
   const point = positions.value[todo.uid]
@@ -217,6 +233,11 @@ function beginDrag(event: PointerEvent, todo: TodoDto) {
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
 }
 function moveDrag(event: PointerEvent) {
+  if (pan.value && canvas.value) {
+    canvas.value.scrollLeft = pan.value.scrollLeft - (event.clientX - pan.value.pointerX)
+    canvas.value.scrollTop = pan.value.scrollTop - (event.clientY - pan.value.pointerY)
+    return
+  }
   if (!drag.value || !canvas.value) return
   const rect = canvas.value.getBoundingClientRect()
   drag.value.moved = true
@@ -229,6 +250,10 @@ function moveDrag(event: PointerEvent) {
   }
 }
 async function endDrag() {
+  if (pan.value) {
+    pan.value = null
+    return
+  }
   const current = drag.value
   drag.value = null
   if (!current?.moved || !localPositions.value[current.id]) return
@@ -254,7 +279,7 @@ onBeforeUnmount(() => {
   <div class="roadmap-page">
     <MgsPageHeader
       title="开发路线图"
-      description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可保存手动布局。"
+      description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可调整布局，拖动画布空白处可平移视野。"
     >
       <template #actions>
         <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton>
@@ -278,7 +303,7 @@ onBeforeUnmount(() => {
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
     <main class="roadmap-workspace" :class="{ 'has-detail': !!selected, 'is-fullscreen': canvasFullscreen }" v-loading="loading">
-      <section ref="canvas" class="canvas-viewport" @wheel.prevent="zoomCanvas">
+      <section ref="canvas" class="canvas-viewport" :class="{ panning: !!pan }" @wheel.prevent="zoomCanvas" @pointerdown="beginPan">
         <div class="canvas-controls">
           <ElButton size="small" @click="toggleCanvasFullscreen">{{ canvasFullscreen ? '退出全屏' : '全屏画布' }}</ElButton>
           <ElButton size="small" :disabled="canvasZoom <= 0.35" @click="canvasZoom = Math.max(0.35, canvasZoom - 0.1)">−</ElButton>
@@ -355,7 +380,8 @@ onBeforeUnmount(() => {
 .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
 .roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
 .roadmap-workspace.is-fullscreen .detail-panel { display:none; }
-.canvas-viewport { position:relative; min-width:0; min-height:680px; overflow:auto; }
+.canvas-viewport { position:relative; min-width:0; min-height:680px; overflow:auto; cursor:grab; }
+.canvas-viewport.panning { cursor:grabbing; user-select:none; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
 .canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
 .canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
