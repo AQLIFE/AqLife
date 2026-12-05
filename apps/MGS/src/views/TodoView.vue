@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { notify } from '@aqlife/ui-shared'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import {
   ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessageBox,
   ElOption, ElSelect, ElSegmented, ElSwitch, ElTable, ElTableColumn, ElTag,
@@ -65,7 +65,23 @@ async function refresh() {
   try { await store.fetchPlans() }
   catch (e) { notify.error(e instanceof Error ? e.message : '开发计划加载失败') }
 }
-onMounted(refresh)
+onMounted(() => {
+  void refresh()
+  window.addEventListener('keydown', handleCreateShortcut)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleCreateShortcut)
+})
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'n') return
+  event.preventDefault()
+  if (taskDialog.value || planDialog.value || saving.value) return
+  if (!store.selectedPlan || store.selectedPlan.isArchived) {
+    notify.warning('请先选择未归档的开发计划')
+    return
+  }
+  createTask()
+}
 function createTask() {
   editing.value = null
   Object.assign(task, { title: '', description: '', sortOrder: 0, status: TodoStatus.Initial })
