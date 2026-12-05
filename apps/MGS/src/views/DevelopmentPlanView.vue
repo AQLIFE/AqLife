@@ -376,11 +376,11 @@ onBeforeUnmount(() => {
 .stats-row strong { font-size: 18px; }
 .progress-track { height: 4px; border-radius: 5px; background: var(--el-fill-color); overflow: hidden; }
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
-.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); min-height: 680px; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
+.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); height: 600px; min-height: 0; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
 .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
 .roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
 .roadmap-workspace.is-fullscreen .detail-panel { display:none; }
-.canvas-viewport { position:relative; min-width:0; min-height:680px; overflow:auto; cursor:grab; }
+.canvas-viewport { position:relative; min-width:0; height:100%; min-height:0; overflow:auto; cursor:grab; }
 .canvas-viewport.panning { cursor:grabbing; user-select:none; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
 .canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
