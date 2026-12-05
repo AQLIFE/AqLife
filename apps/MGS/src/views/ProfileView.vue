@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { notify } from '@aqlife/ui-shared'
-import { ElButton, ElForm, ElFormItem, ElInput, ElTooltip } from 'element-plus'
+import { ElButton, ElForm, ElFormItem, ElInput, ElMessageBox, ElTooltip } from 'element-plus'
 import { Lock, Unlock } from '@element-plus/icons-vue'
 import { onMounted, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { useAccountStore } from '@/stores/useAccountStore'
@@ -135,10 +135,21 @@ async function unlinkGitHub() {
     return
   }
 
-  const passwordInput = window.prompt('请输入当前 AqLife 密码以确认解绑：')
-  if (passwordInput === null) return
-  if (!passwordInput.trim()) {
-    notify.warning('请输入当前 AqLife 密码。')
+  let passwordInput: string
+  try {
+    const result = await ElMessageBox.prompt(
+      '请输入当前 AqLife 密码以确认解绑。',
+      '确认解除 GitHub 绑定',
+      {
+        confirmButtonText: '解除绑定',
+        cancelButtonText: '取消',
+        inputType: 'password',
+        inputPlaceholder: '当前 AqLife 密码',
+        inputValidator: value => !!value?.trim() || '请输入当前 AqLife 密码。',
+      },
+    )
+    passwordInput = result.value
+  } catch {
     return
   }
 
