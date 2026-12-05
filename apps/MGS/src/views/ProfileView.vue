@@ -79,7 +79,8 @@
 import { notify } from '@aqlife/ui-shared'
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessageBox, ElTooltip } from 'element-plus'
 import { Lock, Unlock } from '@element-plus/icons-vue'
-import { onMounted, onUnmounted, reactive, ref, type Ref } from 'vue'
+import QrcodeVue from 'qrcode.vue'
+import { h, onMounted, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { useAccountStore } from '@/stores/useAccountStore'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { AccountApi, type AccountProfile } from '@/api'
@@ -162,9 +163,23 @@ async function enableMfa() {
     const setup = await setupResponse.json() as { secret: string; otpauthUri: string; accountName: string }
 
     await ElMessageBox.alert(
-      `请在身份验证器 App 中手动添加账户：\n账户：${setup.accountName}\n密钥：${setup.secret}\n\n也可以使用以下 otpauth URI（如果 App 支持）：\n${setup.otpauthUri}\n\n完成添加后，继续输入 App 当前显示的 6 位验证码。`,
+      h('div', { class: 'mfa-setup-content' }, [
+        h(QrcodeVue, {
+          value: setup.otpauthUri,
+          size: 240,
+          level: 'M',
+          margin: 2,
+        }),
+        h('p', '使用 Microsoft Authenticator 扫描上方二维码，即可自动添加 AqLife 账户。'),
+        h('p', [
+          h('strong', '无法扫描？可以手动输入密钥：'),
+          h('br'),
+          h('code', setup.secret),
+        ]),
+        h('p', '添加完成后，继续输入身份验证器当前显示的 6 位验证码。'),
+      ]),
       '设置 TOTP 身份验证器',
-      { confirmButtonText: '已添加，继续验证', type: 'info' },
+      { confirmButtonText: '已扫描，继续验证', type: 'info' },
     )
 
     const code = await requestMfaCode('验证身份验证器', '请输入身份验证器当前显示的 6 位验证码。')
@@ -462,6 +477,9 @@ async function updatePassword() {
 .github-status strong { color: var(--mgs-text); }
 .mfa-recovery-count { display: block; margin-top: 6px; color: var(--mgs-muted); font-size: 12px; }
 .mfa-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mfa-setup-content { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.mfa-setup-content p { margin: 0; line-height: 1.6; }
+.mfa-setup-content code { overflow-wrap: anywhere; font-size: 13px; }
 @media (max-width: 520px) { .github-status { align-items: flex-start; flex-direction: column; } }
 .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .hint { margin-right: auto; color: var(--mgs-muted); font-size: 12px; }
