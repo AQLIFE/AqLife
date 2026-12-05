@@ -128,16 +128,24 @@ async function changePlan(planId: string) {
   await store.selectPlan(planId)
   await loadRoadmap()
 }
+function handleCanvasKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && canvasFullscreen.value && !mobileDetailOpen.value) {
+    canvasFullscreen.value = false
+  }
+}
+
 onMounted(() => {
   refresh()
   window.addEventListener('pointermove', moveCanvasPan)
   window.addEventListener('pointerup', endCanvasPan)
   window.addEventListener('pointercancel', endCanvasPan)
+  window.addEventListener('keydown', handleCanvasKeydown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointermove', moveCanvasPan)
   window.removeEventListener('pointerup', endCanvasPan)
   window.removeEventListener('pointercancel', endCanvasPan)
+  window.removeEventListener('keydown', handleCanvasKeydown)
 })
 </script>
 
