@@ -11,6 +11,7 @@ using AqLife.Infrastructure.FileStorage;
 using AqLife.Shared.Exceptions;
 using AqLife.Shared.Options;
 using AqLife.Web.Middlewares;
+using AqLife.Web.Services;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.OpenApi;
 
@@ -32,6 +33,8 @@ builder.Services.AddOptions<GitHubOAuthOptions>()
     .Validate(options => Uri.TryCreate(options.CallbackUrl, UriKind.Absolute, out _), "GitHub OAuth CallbackUrl must be an absolute URL.")
     .Validate(options => Uri.TryCreate(options.FrontendCallbackUrl, UriKind.Absolute, out _), "GitHub OAuth FrontendCallbackUrl must be an absolute URL.");
 builder.Services.AddHttpClient();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<TotpMfaService>();
 builder.Services.AddApplication();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Environment);
