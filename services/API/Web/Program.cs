@@ -13,6 +13,8 @@ using AqLife.Shared.Options;
 using AqLife.Web.Middlewares;
 using AqLife.Web.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.OpenApi;
 
@@ -33,6 +35,20 @@ builder.Services.AddOptions<GitHubOAuthOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.ClientSecret), "GitHub OAuth ClientSecret is required.")
     .Validate(options => Uri.TryCreate(options.CallbackUrl, UriKind.Absolute, out _), "GitHub OAuth CallbackUrl must be an absolute URL.")
     .Validate(options => Uri.TryCreate(options.FrontendCallbackUrl, UriKind.Absolute, out _), "GitHub OAuth FrontendCallbackUrl must be an absolute URL.");
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("MfaVerification", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 builder.Services.AddHttpClient();
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("AqLife");
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
@@ -74,12 +90,14 @@ if (configuredCorsOrigins.Length > 0)
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseRouting();
 app.CheckDatabaseConnection();
 await app.OutputKeyAsync();
 if (configuredCorsOrigins.Length > 0)
 {
     app.UseCors("AqLifeAllowSpecificOrigins");
 }
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
