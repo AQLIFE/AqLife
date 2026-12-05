@@ -68,6 +68,22 @@ namespace AqLife.Domain.Entities.File
         }
 
         /// <summary>
+        /// Creates file metadata after an object has already been uploaded to object storage.
+        /// </summary>
+        [SetsRequiredMembers]
+        public FileMetaEntity(string fileName, long fileSize, Guid categoryId, bool isTemplate = false) : this()
+        {
+            FileName = (Path.GetFileNameWithoutExtension(fileName) ?? "未命名文件").Trim();
+            Extension = Path.GetExtension(fileName).ToLowerInvariant();
+            if (fileSize <= 0) throw new ArgumentOutOfRangeException(nameof(fileSize));
+            FileSize = checked((ulong)fileSize);
+            InteractionMeta = new(this.UID);
+            PublishMeta = new(this.UID);
+            SetCategory(categoryId);
+            IsTemplate = isTemplate;
+        }
+
+        /// <summary>
         /// 不设置即使用默认分类
         /// </summary>
         /// <param name="categoryUID"></param>
