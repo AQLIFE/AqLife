@@ -135,7 +135,7 @@ onMounted(refresh)
           <ElButton size="small" @click="canvasZoom = 1">重置</ElButton>
         </div>
         <div class="canvas-zoom-layer" :style="{ width: canvasWidth * canvasZoom + 'px', height: canvasHeight * canvasZoom + 'px' }">
-        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})` }">
+        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})`, transformOrigin: 'top left' }">
           <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
             <defs><marker id="public-roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
             <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#public-roadmap-arrow)" />
