@@ -49,8 +49,12 @@ router.beforeEach(async (to) => {
     await ensureSystemAccount()
   }
 
-  const publicPaths = ['/home', '/login', '/register', '/oauth/callback']
+  const publicPaths = ['/home', '/login', '/register', '/oauth/callback', '/mfa/challenge']
   const isErrorPage = to.matched.some(record => record.path === '/:pathMatch(.*)*')
+  if (to.path === '/mfa/challenge' && typeof to.query.challengeId !== 'string') {
+    return '/login'
+  }
+
   const isPublic = publicPaths.includes(to.path) || isErrorPage
 
   if (!isPublic && !accountStore.bearerToken) {
