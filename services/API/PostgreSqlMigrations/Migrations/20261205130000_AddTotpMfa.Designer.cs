@@ -1,14 +1,9 @@
-using AqLife.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace PostgreSqlMigrations.Migrations;
 
-[DbContext(typeof(AppStorage))]
-[Migration("20261205130000_AddTotpMfa")]
 public partial class AddTotpMfa
 {
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
