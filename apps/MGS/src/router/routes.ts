@@ -61,6 +61,7 @@ export const routes = [
     meta: { navTitle: 'Account', navIcon: User, showInNav: false, order: 4, sidebarType: SidebarType.None },
     children: [
       { path: 'profile', component: ProfileView },
+      { path: 'security', component: () => import('@/views/SecurityView.vue') },
       { path: 'subscriptions', component: SubscriptionsView },
     ],
   },
