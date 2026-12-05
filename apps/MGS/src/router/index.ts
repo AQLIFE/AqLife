@@ -51,7 +51,7 @@ router.beforeEach(async (to) => {
 
   const publicPaths = ['/home', '/login', '/register', '/oauth/callback', '/mfa/challenge']
   const isErrorPage = to.matched.some(record => record.path === '/:pathMatch(.*)*')
-  if (to.path === '/mfa/challenge' && typeof to.query.challengeId !== 'string') {
+  if (to.path === '/mfa/challenge' && !sessionStorage.getItem('aqlife:mfa-challenge')) {
     return '/login'
   }
 
