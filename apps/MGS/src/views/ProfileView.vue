@@ -212,7 +212,7 @@ async function enableMfa() {
 
 async function copyRecoveryCodes(codes: string[]) {
   try {
-    await navigator.clipboard.writeText(codes.join('\\n'))
+    await navigator.clipboard.writeText(codes.join('\n'))
     notify.success('恢复码已复制')
   } catch {
     notify.error('复制失败，请检查浏览器剪贴板权限')
@@ -225,7 +225,7 @@ async function showRecoveryCodes(title: string, description: string, codes: stri
       h('p', description),
       h('div', { class: 'mfa-recovery-row' }, [
         h(ElInput, {
-          modelValue: codes.join('\\n'),
+          modelValue: codes.join('\n'),
           type: 'textarea',
           rows: Math.min(codes.length, 10),
           readonly: true,
