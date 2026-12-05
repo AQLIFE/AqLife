@@ -141,6 +141,8 @@ public sealed class AuthController(
         var accountUid = User.TryGetAccountId();
         if (accountUid is null || accountUid == Guid.Empty)
             return Unauthorized();
+        if (string.IsNullOrWhiteSpace(request.Code))
+            return BadRequest();
 
         await using var transaction = await storage.Database.BeginTransactionAsync(ct);
         if (!await ConsumeMfaFactorAsync(accountUid.Value, request.Code, ct))
