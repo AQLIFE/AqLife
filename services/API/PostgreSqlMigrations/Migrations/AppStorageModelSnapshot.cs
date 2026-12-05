@@ -63,6 +63,51 @@ namespace PostgreSqlMigrations.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("AqLife.Domain.Entities.ExternalLoginEntity", b =>
+                {
+                    b.Property<Guid>("UID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+                    b.Property<Guid>("AccountUID").HasColumnType("uuid");
+                    b.Property<string>("Provider").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)");
+                    b.Property<string>("ProviderUserId").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)");
+                    b.Property<string>("ProviderLogin").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)");
+                    b.Property<DateTimeOffset>("LinkedAt").HasColumnType("timestamp with time zone");
+                    b.Property<DateTimeOffset?>("LastUsedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("UID");
+                    b.HasIndex("AccountUID", "Provider").IsUnique();
+                    b.HasIndex("Provider", "ProviderUserId").IsUnique();
+                    b.ToTable("ExternalLogins");
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.OAuthHandoffEntity", b =>
+                {
+                    b.Property<Guid>("UID").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<string>("CodeHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)");
+                    b.Property<Guid>("AccountUID").HasColumnType("uuid");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone");
+                    b.Property<DateTimeOffset?>("ConsumedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("UID");
+                    b.HasIndex("AccountUID");
+                    b.HasIndex("CodeHash").IsUnique();
+                    b.ToTable("OAuthHandoffs");
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.OAuthTransactionEntity", b =>
+                {
+                    b.Property<Guid>("UID").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<string>("StateHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)");
+                    b.Property<string>("CodeVerifier").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)");
+                    b.Property<string>("Purpose").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)");
+                    b.Property<Guid?>("AccountUID").HasColumnType("uuid");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone");
+                    b.Property<DateTimeOffset?>("ConsumedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("UID");
+                    b.HasIndex("AccountUID");
+                    b.HasIndex("StateHash").IsUnique();
+                    b.ToTable("OAuthTransactions");
+                });
+
             modelBuilder.Entity("AqLife.Domain.Entities.CategoryEntity", b =>
                 {
                     b.Property<Guid>("UID")
