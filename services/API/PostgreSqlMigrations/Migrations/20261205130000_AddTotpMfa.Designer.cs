@@ -9,7 +9,7 @@ namespace PostgreSqlMigrations.Migrations;
 
 [DbContext(typeof(AppStorage))]
 [Migration("20261205130000_AddTotpMfa")]
-partial class AddTotpMfa
+public partial class AddTotpMfa
 {
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
