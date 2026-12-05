@@ -1,14 +1,17 @@
 ﻿
 using AqLife.Application.Account;
+using AqLife.Infrastructure.Persistence;
+using AqLife.Web.Services;
 using AqLife.Shared.Tools;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AqLife.Web.Controllers
 {
     [ApiController, Route("[controller]"), Authorize]
-    public class AccountController(IMediator mediator) : ControllerBase
+    public class AccountController(IMediator mediator, AppStorage storage, MfaLoginService mfaLoginService) : ControllerBase
     {
         private Guid UserId => User.TryGetAccountId() ?? throw new ArgumentNullException("无法识别的ID");
 
@@ -20,9 +23,17 @@ namespace AqLife.Web.Controllers
         public async Task<string> AddAccount(CreateAccountCommand command, CancellationToken ct)
         => await mediator.Send(command, ct);
 
-        [HttpPost("login"), AllowAnonymous, EndpointDescription("登录账户成功后返回 JWT Beearer Token")]
-        public async Task<string> Login(LoginCommand command, CancellationToken ct)
-        => await mediator.Send(command, ct);
+        [HttpPost("login"), AllowAnonymous, EndpointDescription("验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT")]
+        public async Task<ActionResult<AuthLoginResponse>> Login(LoginCommand command, CancellationToken ct)
+        {
+            await mediator.Send(command, ct);
+            var account = await storage.Accounts
+                .SingleOrDefaultAsync(item => item.LoginName == command.AccountName && item.IsValid, ct);
+            if (account is null)
+                return Unauthorized();
+
+            return Ok(await mfaLoginService.CreateAsync(account, ct));
+        }
 
 
         [HttpPatch("avatar"), EndpointDescription("发送一个图像用以更新账户头像,返回 Guid")]

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { notify } from '@aqlife/ui-shared'
-import { AccountApi, type LoginCommand } from '@/api'
+import type { LoginCommand } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useAccountStore } from '@/stores/useAccountStore'
 import { tokenStore } from '@aqlife/api-client'
@@ -14,7 +14,11 @@ const accountStore = useAccountStore()
 const router = useRouter()
 const login: Reactive<LoginCommand> = reactive({ accountName: '', secretKey: '' })
 const submitting = ref(false)
-const request = new AccountApi(apiConfiguration)
+
+function loginWithGitHub() {
+  const url = new URL('/api/Auth/github/start', apiConfiguration.basePath)
+  window.location.assign(url)
+}
 
 async function submitLogin() {
   if (submitting.value) return
@@ -27,9 +31,33 @@ async function submitLogin() {
 
   submitting.value = true
   try {
-    const token = await request.apiAccountLoginPost({ loginCommand: login })
-    tokenStore.set(token)
-    accountStore.setToken(token)
+    const response = await fetch(
+      new URL('/api/Account/login', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(login),
+      },
+    )
+    if (!response.ok) throw new Error('登录失败，请检查账户名或密码。')
+
+    const result = await response.json() as {
+      accessToken?: string
+      challengeRequired: boolean
+      challengeId?: string
+    }
+
+    if (result.challengeRequired) {
+      if (!result.challengeId) throw new Error('服务器未返回 MFA Challenge。')
+      sessionStorage.setItem('aqlife:mfa-challenge', result.challengeId)
+      await router.push('/mfa/challenge')
+      return
+    }
+
+    if (!result.accessToken) throw new Error('服务器未返回登录凭证。')
+    tokenStore.set(result.accessToken)
+    accountStore.setToken(result.accessToken)
     notify.success('登录成功')
     await router.push('/')
   } catch (error) {
@@ -93,6 +121,10 @@ async function submitLogin() {
         </ElButton>
       </ElForm>
 
+      <ElButton class="github-login-button" size="large" plain @click="loginWithGitHub">
+        使用 GitHub 登录
+      </ElButton>
+
       <footer class="auth-footer">
         <span>还没有完成系统初始化？</span>
         <button type="button" class="text-link" @click="router.push('/register')">创建账户</button>
@@ -143,6 +175,7 @@ async function submitLogin() {
 .login-form :deep(.el-input__wrapper.is-focus) { box-shadow: 0 0 0 1px var(--mgs-accent) inset; }
 .submit-button { width: 100%; height: 46px; margin-top: 4px; border-radius: 9px; font-weight: 650; }
 .button-icon { margin-left: 8px; }
+.github-login-button { width: 100%; height: 44px; margin-top: 12px; border-radius: 9px; font-weight: 600; }
 .auth-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--mgs-border); color: var(--mgs-muted); font-size: 12px; }
 .text-link { padding: 0; border: 0; background: none; color: var(--mgs-accent); font: inherit; font-weight: 650; cursor: pointer; }
 .text-link:hover { text-decoration: underline; }

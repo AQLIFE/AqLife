@@ -14,6 +14,11 @@ namespace AqLife.Infrastructure.Persistence
         public DbSet<FileMetaEntity> File { get; set; }
         public DbSet<CorpusEntity> Corpus { get; set; }
         public DbSet<AccountEntity> Accounts { get; set; }
+        public DbSet<ExternalLoginEntity> ExternalLogins { get; set; }
+        public DbSet<OAuthTransactionEntity> OAuthTransactions { get; set; }
+        public DbSet<OAuthHandoffEntity> OAuthHandoffs { get; set; }
+        public DbSet<AccountMfaEntity> AccountMfa { get; set; }
+        public DbSet<MfaChallengeEntity> MfaChallenges { get; set; }
         public DbSet<SubscriptionEntity> Subscription { get; set; }
         public DbSet<TodoEntity> Todo { get; set; }
         public DbSet<DevelopmentPlanEntity> DevelopmentPlans { get; set; }
@@ -102,6 +107,36 @@ namespace AqLife.Infrastructure.Persistence
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppStorage).Assembly);
+
+            modelBuilder.Entity<ExternalLoginEntity>()
+                .HasOne<AccountEntity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.AccountUID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OAuthTransactionEntity>()
+                .HasOne<AccountEntity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.AccountUID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OAuthHandoffEntity>()
+                .HasOne<AccountEntity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.AccountUID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AccountMfaEntity>()
+                .HasOne<AccountEntity>()
+                .WithOne()
+                .HasForeignKey<AccountMfaEntity>(entity => entity.AccountUID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MfaChallengeEntity>()
+                .HasOne<AccountEntity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.AccountUID)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

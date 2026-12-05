@@ -39,8 +39,29 @@ async function commit(){
   const accountApi = new AccountApi(apiConfiguration)
   const fileApi = new FileApi(apiConfiguration)
   const randomName =await accountApi.apiAccountPost({createAccountCommand:registerStore.profile})// 注册后获得随机账户名
-  const loginToken = await accountApi.apiAccountLoginPost({loginCommand:{accountName:randomName,secretKey:registerStore.profile.pwd}})
-  accountStore.setToken(loginToken)
+  const loginResponse = await fetch(
+    new URL('/api/Account/login', apiConfiguration.basePath),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        accountName: randomName,
+        secretKey: registerStore.profile.pwd,
+      }),
+    },
+  )
+  if (!loginResponse.ok) throw new Error('账户已创建，但自动登录失败，请返回登录页面。')
+
+  const loginResult = await loginResponse.json() as {
+    accessToken?: string
+    challengeRequired: boolean
+    challengeId?: string
+  }
+  if (loginResult.challengeRequired || !loginResult.accessToken) {
+    throw new Error('新账户自动登录未能完成，请返回登录页面继续验证。')
+  }
+  accountStore.setToken(loginResult.accessToken)
   await accountApi.apiAccountAvatarPatch({avatar:registerStore.avatar as Blob})
   const gids = await fileApi.apiFileUploadMultiplePost({ files: registerStore.fileList })
   registerStore.subscriptions.forEach((element,index) => {

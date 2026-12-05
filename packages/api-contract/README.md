@@ -115,6 +115,7 @@ All URIs are relative to *http://localhost*
 
 - [AccountDto](docs/AccountDto.md)
 - [AccountProfile](docs/AccountProfile.md)
+- [AuthLoginResponse](docs/AuthLoginResponse.md)
 - [AddTodoDependencyCommand](docs/AddTodoDependencyCommand.md)
 - [ArchiveDevelopmentPlanCommand](docs/ArchiveDevelopmentPlanCommand.md)
 - [ArchiveTodoCommand](docs/ArchiveTodoCommand.md)

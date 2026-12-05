@@ -14,6 +14,10 @@
 
 import * as runtime from '../runtime';
 import {
+    type AuthLoginResponse,
+    AuthLoginResponseFromJSON,
+} from '../models/AuthLoginResponse';
+import {
     type AccountDto,
     AccountDtoFromJSON,
     AccountDtoToJSON,
@@ -152,12 +156,12 @@ export interface AccountApiInterface {
      * @throws {RequiredError}
      * @memberof AccountApiInterface
      */
-    apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
+    apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>>;
 
     /**
      * 登录账户成功后返回 JWT Beearer Token
      */
-    apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
+    apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse>;
 
     /**
      * Creates request options for apiAccountPost without sending the request
@@ -413,12 +417,12 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
     /**
      * 登录账户成功后返回 JWT Beearer Token
      */
-    async apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+    async apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>> {
         const requestOptions = await this.apiAccountLoginPostRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<string>(response);
+            return new runtime.JSONApiResponse<AuthLoginResponse>(response, (jsonValue) => AuthLoginResponseFromJSON(jsonValue));
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
@@ -427,7 +431,7 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
     /**
      * 登录账户成功后返回 JWT Beearer Token
      */
-    async apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+    async apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse> {
         const response = await this.apiAccountLoginPostRaw(requestParameters, initOverrides);
         return await response.value();
     }
