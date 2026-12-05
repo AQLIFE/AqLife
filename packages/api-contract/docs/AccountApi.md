@@ -202,11 +202,11 @@ No authorization required
 
 ## apiAccountLoginPost
 
-> string apiAccountLoginPost(loginCommand)
+> [AuthLoginResponse](AuthLoginResponse.md) apiAccountLoginPost(loginCommand)
 
 
 
-登录账户成功后返回 JWT Beearer Token
+密码验证成功后返回登录凭证，启用 MFA 时返回短时 Challenge
 
 ### Example
 
@@ -247,7 +247,7 @@ example().catch(console.error);
 
 ### Return type
 
-**string**
+[AuthLoginResponse](AuthLoginResponse.md)
 
 ### Authorization
 
