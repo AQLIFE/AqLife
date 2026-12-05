@@ -2,6 +2,7 @@
 /* eslint-disable */
 export * from './AccountDto';
 export * from './AccountProfile';
+export * from './AuthLoginResponse';
 export * from './AddTodoDependencyCommand';
 export * from './ArchiveDevelopmentPlanCommand';
 export * from './ArchiveTodoCommand';
