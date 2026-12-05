@@ -38,6 +38,31 @@
       </div>
     </div>
 
+    <div class="profile-card mfa-card">
+      <div class="profile-intro">
+        <div><h2>双重身份验证（TOTP）</h2><p>使用身份验证器 App 为 AqLife 登录增加第二道验证。</p></div>
+      </div>
+      <div class="github-status">
+        <p v-if="mfaStatus.enabled">
+          <strong>已启用 TOTP MFA</strong>
+          <span class="mfa-recovery-count">剩余恢复码：{{ mfaStatus.recoveryCodesRemaining }}</span>
+        </p>
+        <p v-else>尚未启用双重身份验证。</p>
+        <div class="mfa-actions">
+          <ElButton
+            v-if="!mfaStatus.enabled"
+            type="primary"
+            :loading="mfaLoading"
+            @click="enableMfa"
+          >启用 TOTP MFA</ElButton>
+          <template v-else>
+            <ElButton :loading="mfaLoading" @click="regenerateRecoveryCodes">重新生成恢复码</ElButton>
+            <ElButton type="danger" plain :loading="mfaLoading" @click="disableMfa">关闭 MFA</ElButton>
+          </template>
+        </div>
+      </div>
+    </div>
+
     <div class="profile-card password-card">
       <div class="profile-intro"><div><h2>修改密码</h2><p>使用当前密码验证身份，并设置新密码。</p></div></div>
       <ElForm label-position="top" class="password-form">
@@ -67,8 +92,144 @@ const accountApi = new AccountApi(apiConfiguration)
 const avatarFile: Ref<File | null> = ref(null)
 const passwordSaving = ref(false)
 const githubLoading = ref(false)
+const mfaLoading = ref(false)
+const mfaStatus = ref({ enabled: false, recoveryCodesRemaining: 0 })
 const githubStatus = ref<{ isLinked: boolean; login?: string }>({ isLinked: false })
 const password = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+
+async function loadMfaStatus() {
+  const token = accountStore.bearerToken
+  if (!token) return
+
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/mfa/status', apiConfiguration.basePath),
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    if (!response.ok) throw new Error('无法读取 MFA 状态。')
+    mfaStatus.value = await response.json() as { enabled: boolean; recoveryCodesRemaining: number }
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '读取 MFA 状态失败')
+  }
+}
+
+async function requestMfaCode(title: string, message: string): Promise<string | null> {
+  try {
+    const result = await ElMessageBox.prompt(message, title, {
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      inputPlaceholder: '6 位验证码或恢复码',
+      inputValidator: value => !!value?.trim() || '请输入验证码或恢复码。',
+    })
+    return result.value.trim()
+  } catch {
+    return null
+  }
+}
+
+async function enableMfa() {
+  const token = accountStore.bearerToken
+  if (!token) return
+  mfaLoading.value = true
+  try {
+    const setupResponse = await fetch(
+      new URL('/api/Auth/mfa/setup', apiConfiguration.basePath),
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    )
+    if (!setupResponse.ok) throw new Error('无法创建 TOTP 设置，请稍后重试。')
+    const setup = await setupResponse.json() as { secret: string; otpauthUri: string; accountName: string }
+
+    await ElMessageBox.alert(
+      `请在身份验证器 App 中手动添加账户：\n账户：${setup.accountName}\n密钥：${setup.secret}\n\n也可以使用以下 otpauth URI（如果 App 支持）：\n${setup.otpauthUri}\n\n完成添加后，继续输入 App 当前显示的 6 位验证码。`,
+      '设置 TOTP 身份验证器',
+      { confirmButtonText: '已添加，继续验证', type: 'info' },
+    )
+
+    const code = await requestMfaCode('验证身份验证器', '请输入身份验证器当前显示的 6 位验证码。')
+    if (!code) return
+
+    const enableResponse = await fetch(
+      new URL('/api/Auth/mfa/enable', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      },
+    )
+    if (!enableResponse.ok) throw new Error('验证码无效，MFA 尚未启用。')
+
+    const result = await enableResponse.json() as { recoveryCodes: string[] }
+    await ElMessageBox.alert(
+      `请立即保存以下恢复码。每条恢复码只能使用一次，关闭此窗口后将无法再次查看：\n\n${result.recoveryCodes.join('\n')}`,
+      '保存 MFA 恢复码',
+      { confirmButtonText: '我已安全保存', type: 'warning' },
+    )
+    await loadMfaStatus()
+    notify.success('TOTP 双重身份验证已启用')
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '启用 MFA 失败')
+  } finally {
+    mfaLoading.value = false
+  }
+}
+
+async function disableMfa() {
+  const token = accountStore.bearerToken
+  if (!token) return
+  const code = await requestMfaCode('关闭双重身份验证', '请输入当前 TOTP 验证码或一条未使用的恢复码。')
+  if (!code) return
+
+  mfaLoading.value = true
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/mfa/disable', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      },
+    )
+    if (!response.ok) throw new Error('验证码无效，未关闭 MFA。')
+    await loadMfaStatus()
+    notify.success('双重身份验证已关闭')
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '关闭 MFA 失败')
+  } finally {
+    mfaLoading.value = false
+  }
+}
+
+async function regenerateRecoveryCodes() {
+  const token = accountStore.bearerToken
+  if (!token) return
+  const code = await requestMfaCode('重新生成恢复码', '请输入当前 TOTP 验证码或一条未使用的恢复码。')
+  if (!code) return
+
+  mfaLoading.value = true
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/mfa/recovery-codes/regenerate', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      },
+    )
+    if (!response.ok) throw new Error('验证码无效，未重新生成恢复码。')
+    const result = await response.json() as { recoveryCodes: string[] }
+    await ElMessageBox.alert(
+      `请立即保存新恢复码。旧恢复码已全部失效：\n\n${result.recoveryCodes.join('\n')}`,
+      '保存新的 MFA 恢复码',
+      { confirmButtonText: '我已安全保存', type: 'warning' },
+    )
+    await loadMfaStatus()
+    notify.success('恢复码已重新生成')
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '重新生成恢复码失败')
+  } finally {
+    mfaLoading.value = false
+  }
+}
 
 async function loadGitHubStatus() {
   const token = accountStore.bearerToken
@@ -202,6 +363,7 @@ function handleOAuthMessage(event: MessageEvent) {
 
 onMounted(() => {
   void loadGitHubStatus()
+  void loadMfaStatus()
   window.addEventListener('message', handleOAuthMessage)
 })
 
@@ -276,6 +438,8 @@ async function updatePassword() {
 .github-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .github-status p { margin: 0; color: var(--mgs-secondary); font-size: 13px; }
 .github-status strong { color: var(--mgs-text); }
+.mfa-recovery-count { display: block; margin-top: 6px; color: var(--mgs-muted); font-size: 12px; }
+.mfa-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 520px) { .github-status { align-items: flex-start; flex-direction: column; } }
 .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .hint { margin-right: auto; color: var(--mgs-muted); font-size: 12px; }
