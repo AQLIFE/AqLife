@@ -67,27 +67,26 @@ namespace AqLife.Infrastructure.FileStorage
             return Task.FromResult(client.GetPreSignedURL(request));
         }
 
-        public Task<string> CreateDownloadUrlAsync(
-            string key, DateTimeOffset expiresAt, string? downloadFileName = null, CancellationToken cancellationToken = default)
+        public Task<string> CreateReadUrlAsync(
+            string key, DateTimeOffset expiresAt, string contentType, string fileName, bool download, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var safeName = Path.GetFileName(fileName);
+            var disposition = download
+                ? $"attachment; filename*=UTF-8''{Uri.EscapeDataString(safeName)}"
+                : $"inline; filename*=UTF-8''{Uri.EscapeDataString(safeName)}";
             var request = new GetPreSignedUrlRequest
             {
                 BucketName = bucketName,
                 Key = key,
                 Verb = HttpVerb.GET,
-                Expires = expiresAt.UtcDateTime
-            };
-
-            if (!string.IsNullOrWhiteSpace(downloadFileName))
-            {
-                var safeName = Path.GetFileName(downloadFileName);
-                request.ResponseHeaderOverrides = new ResponseHeaderOverrides
+                Expires = expiresAt.UtcDateTime,
+                ResponseHeaderOverrides = new ResponseHeaderOverrides
                 {
-                    ContentDisposition = $"attachment; filename*=UTF-8''{Uri.EscapeDataString(safeName)}"
-                };
-            }
-
+                    ContentType = contentType,
+                    ContentDisposition = disposition
+                }
+            };
             return Task.FromResult(client.GetPreSignedURL(request));
         }
 
