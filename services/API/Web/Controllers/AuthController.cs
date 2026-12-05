@@ -50,26 +50,31 @@ public sealed class AuthController(
 
     [HttpGet("github/start")]
     [AllowAnonymous]
-    public async Task<IActionResult> StartGitHub(
-        [FromQuery] string purpose = "login",
-        CancellationToken ct = default)
+    public async Task<IActionResult> StartGitHub(CancellationToken ct)
     {
-        if (purpose is not ("login" or "link"))
-            return BadRequest(new { error = "invalid_purpose" });
+        var authorizationUrl = await CreateAuthorizationUrlAsync("login", null, ct);
+        return Redirect(authorizationUrl);
+    }
 
-        Guid? accountUid = null;
-        if (purpose == "link")
-        {
-            if (User.Identity?.IsAuthenticated != true)
-                return Unauthorized();
+    [HttpPost("github/link/start")]
+    [Authorize]
+    public async Task<IActionResult> StartGitHubLink(CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty ||
+            !await storage.Accounts.AnyAsync(
+                account => account.UID == accountUid && account.IsValid, ct))
+            return Unauthorized();
 
-            accountUid = User.TryGetAccountId();
-            if (accountUid is null || accountUid == Guid.Empty ||
-                !await storage.Accounts.AnyAsync(
-                    account => account.UID == accountUid && account.IsValid, ct))
-                return Unauthorized();
-        }
+        var authorizationUrl = await CreateAuthorizationUrlAsync("link", accountUid, ct);
+        return Ok(new { AuthorizationUrl = authorizationUrl });
+    }
 
+    private async Task<string> CreateAuthorizationUrlAsync(
+        string purpose,
+        Guid? accountUid,
+        CancellationToken ct)
+    {
         var now = DateTimeOffset.UtcNow;
         await storage.OAuthTransactions
             .Where(item => item.ExpiresAt < now.AddDays(-1))
@@ -93,7 +98,7 @@ public sealed class AuthController(
         });
         await storage.SaveChangesAsync(ct);
 
-        var authorizationUrl = QueryHelpers.AddQueryString(
+        return QueryHelpers.AddQueryString(
             "https://github.com/login/oauth/authorize",
             new Dictionary<string, string?>
             {
@@ -103,8 +108,6 @@ public sealed class AuthController(
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256"
             });
-
-        return Redirect(authorizationUrl);
     }
 
     [HttpGet("github/callback")]
