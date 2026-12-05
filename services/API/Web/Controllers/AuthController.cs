@@ -2,7 +2,7 @@ using AqLife.Application.Abstractions.Authentication;
 using AqLife.Domain.Entities;
 using AqLife.Infrastructure.Persistence;
 using AqLife.Shared.Options;
-using AqLife.Shared.Tools;
+using AqLife.Shared.Tools;\nusing AqLife.Shared.Utils;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -46,6 +46,58 @@ public sealed class AuthController(
             IsLinked = link is not null,
             Login = link?.ProviderLogin
         });
+    }
+
+    [HttpDelete("github/link")]
+    [Authorize]
+    public async Task<IActionResult> UnlinkGitHub(
+        [FromBody] OAuthUnlinkRequest request,
+        CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        var account = await storage.Accounts
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UID == accountUid && item.IsValid, ct);
+
+        if (account is null)
+            return Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.Password) ||
+            string.IsNullOrWhiteSpace(account.LoginPasswordHash))
+            return BadRequest(new { Error = "invalid_password" });
+
+        var suppliedHash = FastHash.GetSha256Hash(request.Password);
+        var passwordMatches = CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(account.LoginPasswordHash),
+            Convert.FromHexString(suppliedHash));
+
+        if (!passwordMatches)
+            return BadRequest(new { Error = "invalid_password" });
+
+        var now = DateTimeOffset.UtcNow;
+        await using var transaction = await storage.Database.BeginTransactionAsync(ct);
+
+        // Cancel link attempts that have not reached the callback yet.
+        await storage.OAuthTransactions
+            .Where(item =>
+                item.Purpose == "link" &&
+                item.AccountUID == accountUid &&
+                item.ConsumedAt == null)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.ConsumedAt, now), ct);
+
+        // Delete only the current account's GitHub identity; the AqLife account remains intact.
+        await storage.ExternalLogins
+            .Where(item =>
+                item.AccountUID == accountUid &&
+                item.Provider == GitHubProvider)
+            .ExecuteDeleteAsync(ct);
+
+        await transaction.CommitAsync(ct);
+        return NoContent();
     }
 
     [HttpGet("github/start")]
@@ -331,7 +383,7 @@ public sealed class AuthController(
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    public sealed record OAuthExchangeRequest(string Code);
+    public sealed record OAuthUnlinkRequest(string Password);\n    public sealed record OAuthExchangeRequest(string Code);
     public sealed record OAuthExchangeResponse(string AccessToken);
 
     private sealed record GitHubUserResponse(long Id, string Login);
