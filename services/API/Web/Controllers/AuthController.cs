@@ -7,6 +7,7 @@ using AqLife.Shared.Utils;
 using AqLife.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -185,6 +186,7 @@ public sealed class AuthController(
 
     [HttpPost("mfa/verify")]
     [AllowAnonymous]
+    [EnableRateLimiting("MfaVerification")]
     public async Task<ActionResult<AuthLoginResponse>> VerifyMfaChallenge(
         [FromBody] MfaChallengeRequest request,
         CancellationToken ct)
