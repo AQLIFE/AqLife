@@ -1,6 +1,7 @@
 import ErrorView from '@/views/ErrorView.vue'
 import LoginView from '@/views/LoginView.vue'
 import OAuthCallbackView from '@/views/OAuthCallbackView.vue'
+import MfaChallengeView from '@/views/MfaChallengeView.vue'
 import { MgsIconName, mgsIconRegistry } from '@aqlife/icons'
 import { User, Document, PriceTag, List, Collection, ChatLineRound, Folder } from '@element-plus/icons-vue'
 import HomeView from '@/views/HomeView.vue'
@@ -37,6 +38,11 @@ export const routes = [
     path: '/oauth/callback',
     component: OAuthCallbackView,
     meta: { navTitle: 'OAuth Callback', navIcon: MgsIconName.Login, showInNav: false, order: 0, sidebarType: SidebarType.Login },
+  },
+  {
+    path: '/mfa/challenge',
+    component: MfaChallengeView,
+    meta: { navTitle: 'MFA Challenge', navIcon: MgsIconName.Login, showInNav: false, order: 0, sidebarType: SidebarType.Login },
   },
   {
     path: '/register',
