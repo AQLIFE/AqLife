@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import {
   ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessageBox,
   ElOption, ElSelect, ElTable, ElTableColumn, ElTag,
@@ -68,6 +68,13 @@ function openCreate() {
   dialogVisible.value = true
 }
 
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'n') return
+  event.preventDefault()
+  if (dialogVisible.value || saving.value) return
+  openCreate()
+}
+
 async function createCorpus() {
   const content = form.content.trim()
   if (!content) {
@@ -114,7 +121,13 @@ function formatDate(value?: string | null) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
-onMounted(loadCorpora)
+onMounted(() => {
+  void loadCorpora()
+  window.addEventListener('keydown', handleCreateShortcut)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleCreateShortcut)
+})
 </script>
 
 <template>
