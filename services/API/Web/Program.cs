@@ -35,6 +35,7 @@ builder.Services.AddOptions<GitHubOAuthOptions>()
 builder.Services.AddHttpClient();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<TotpMfaService>();
+builder.Services.AddScoped<MfaLoginService>();
 builder.Services.AddApplication();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Environment);
