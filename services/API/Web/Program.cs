@@ -30,8 +30,7 @@ builder.Services.AddOptions<GitHubOAuthOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.ClientId), "GitHub OAuth ClientId is required.")
     .Validate(options => !string.IsNullOrWhiteSpace(options.ClientSecret), "GitHub OAuth ClientSecret is required.")
     .Validate(options => Uri.TryCreate(options.CallbackUrl, UriKind.Absolute, out _), "GitHub OAuth CallbackUrl must be an absolute URL.")
-    .Validate(options => Uri.TryCreate(options.FrontendCallbackUrl, UriKind.Absolute, out _), "GitHub OAuth FrontendCallbackUrl must be an absolute URL.")
-    ;
+    .Validate(options => Uri.TryCreate(options.FrontendCallbackUrl, UriKind.Absolute, out _), "GitHub OAuth FrontendCallbackUrl must be an absolute URL.");
 builder.Services.AddHttpClient();
 builder.Services.AddApplication();
 builder.Services.AddDatabase(builder.Configuration);
