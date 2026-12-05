@@ -78,7 +78,7 @@
 <script setup lang="ts">
 import { notify } from '@aqlife/ui-shared'
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessageBox, ElTooltip } from 'element-plus'
-import { Lock, Unlock } from '@element-plus/icons-vue'
+import { CopyDocument, Lock, Unlock } from '@element-plus/icons-vue'
 import QrcodeVue from 'qrcode.vue'
 import { h, onMounted, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { useAccountStore } from '@/stores/useAccountStore'
@@ -196,10 +196,10 @@ async function enableMfa() {
     if (!enableResponse.ok) throw new Error('验证码无效，MFA 尚未启用。')
 
     const result = await enableResponse.json() as { recoveryCodes: string[] }
-    await ElMessageBox.alert(
-      `请立即保存以下恢复码。每条恢复码只能使用一次，关闭此窗口后将无法再次查看：\n\n${result.recoveryCodes.join('\n')}`,
+    await showRecoveryCodes(
       '保存 MFA 恢复码',
-      { confirmButtonText: '我已安全保存', type: 'warning' },
+      '请立即保存以下恢复码。每条恢复码只能使用一次，关闭此窗口后将无法再次查看。',
+      result.recoveryCodes,
     )
     await loadMfaStatus()
     notify.success('TOTP 双重身份验证已启用')
@@ -208,6 +208,39 @@ async function enableMfa() {
   } finally {
     mfaLoading.value = false
   }
+}
+
+async function copyRecoveryCodes(codes: string[]) {
+  try {
+    await navigator.clipboard.writeText(codes.join('\\n'))
+    notify.success('恢复码已复制')
+  } catch {
+    notify.error('复制失败，请检查浏览器剪贴板权限')
+  }
+}
+
+async function showRecoveryCodes(title: string, description: string, codes: string[]) {
+  await ElMessageBox.alert(
+    h('div', { class: 'mfa-recovery-content' }, [
+      h('p', description),
+      h('div', { class: 'mfa-recovery-row' }, [
+        h(ElInput, {
+          modelValue: codes.join('\\n'),
+          type: 'textarea',
+          rows: Math.min(codes.length, 10),
+          readonly: true,
+          resize: 'none',
+        }),
+        h(ElButton, {
+          icon: CopyDocument,
+          onClick: () => void copyRecoveryCodes(codes),
+        }, () => '复制全部'),
+      ]),
+      h('p', { class: 'mfa-recovery-hint' }, '请妥善保管恢复码；关闭此窗口后将无法再次查看。'),
+    ]),
+    title,
+    { confirmButtonText: '我已安全保存', type: 'warning' },
+  )
 }
 
 async function disableMfa() {
@@ -254,10 +287,10 @@ async function regenerateRecoveryCodes() {
     )
     if (!response.ok) throw new Error('验证码无效，未重新生成恢复码。')
     const result = await response.json() as { recoveryCodes: string[] }
-    await ElMessageBox.alert(
-      `请立即保存新恢复码。旧恢复码已全部失效：\n\n${result.recoveryCodes.join('\n')}`,
+    await showRecoveryCodes(
       '保存新的 MFA 恢复码',
-      { confirmButtonText: '我已安全保存', type: 'warning' },
+      '请立即保存新恢复码。旧恢复码已全部失效。',
+      result.recoveryCodes,
     )
     await loadMfaStatus()
     notify.success('恢复码已重新生成')
@@ -480,6 +513,12 @@ async function updatePassword() {
 .mfa-setup-content { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .mfa-setup-content p { margin: 0; line-height: 1.6; }
 .mfa-setup-content code { overflow-wrap: anywhere; font-size: 13px; }
+.mfa-recovery-content { display: grid; gap: 12px; }
+.mfa-recovery-content p { margin: 0; line-height: 1.6; }
+.mfa-recovery-row { display: flex; align-items: stretch; gap: 8px; }
+.mfa-recovery-row :deep(.el-textarea) { min-width: 0; flex: 1; }
+.mfa-recovery-row :deep(textarea) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.8; }
+.mfa-recovery-hint { color: var(--mgs-muted); font-size: 12px; }
 @media (max-width: 520px) { .github-status { align-items: flex-start; flex-direction: column; } }
 .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .hint { margin-right: auto; color: var(--mgs-muted); font-size: 12px; }
