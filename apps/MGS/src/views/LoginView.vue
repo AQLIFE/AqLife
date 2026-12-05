@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { notify } from '@aqlife/ui-shared'
-import { AccountApi, type LoginCommand } from '@/api'
+import type { LoginCommand } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useAccountStore } from '@/stores/useAccountStore'
 import { tokenStore } from '@aqlife/api-client'
@@ -14,7 +14,6 @@ const accountStore = useAccountStore()
 const router = useRouter()
 const login: Reactive<LoginCommand> = reactive({ accountName: '', secretKey: '' })
 const submitting = ref(false)
-const request = new AccountApi(apiConfiguration)
 
 function loginWithGitHub() {
   const url = new URL('/api/Auth/github/start', apiConfiguration.basePath)
@@ -32,9 +31,32 @@ async function submitLogin() {
 
   submitting.value = true
   try {
-    const token = await request.apiAccountLoginPost({ loginCommand: login })
-    tokenStore.set(token)
-    accountStore.setToken(token)
+    const response = await fetch(
+      new URL('/api/Account/login', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(login),
+      },
+    )
+    if (!response.ok) throw new Error('登录失败，请检查账户名或密码。')
+
+    const result = await response.json() as {
+      accessToken?: string
+      challengeRequired: boolean
+      challengeId?: string
+    }
+
+    if (result.challengeRequired) {
+      if (!result.challengeId) throw new Error('服务器未返回 MFA Challenge。')
+      await router.push({ path: '/mfa/challenge', query: { challengeId: result.challengeId } })
+      return
+    }
+
+    if (!result.accessToken) throw new Error('服务器未返回登录凭证。')
+    tokenStore.set(result.accessToken)
+    accountStore.setToken(result.accessToken)
     notify.success('登录成功')
     await router.push('/')
   } catch (error) {
