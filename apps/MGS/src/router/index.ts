@@ -49,7 +49,7 @@ router.beforeEach(async (to) => {
     await ensureSystemAccount()
   }
 
-  const publicPaths = ['/home', '/login', '/register']
+  const publicPaths = ['/home', '/login', '/register', '/oauth/callback']
   const isErrorPage = to.matched.some(record => record.path === '/:pathMatch(.*)*')
   const isPublic = publicPaths.includes(to.path) || isErrorPage
 
