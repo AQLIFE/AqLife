@@ -28,6 +28,13 @@
           :loading="githubLoading"
           @click="startGitHubLink"
         >绑定 GitHub</ElButton>
+        <ElButton
+          v-else
+          type="danger"
+          plain
+          :loading="githubLoading"
+          @click="unlinkGitHub"
+        >解除绑定</ElButton>
       </div>
     </div>
 
@@ -118,6 +125,55 @@ async function startGitHubLink() {
   } catch (error) {
     popup.close()
     notify.error(error instanceof Error ? error.message : 'GitHub 账户绑定启动失败')
+  } finally {
+    githubLoading.value = false
+  }
+}
+
+async function unlinkGitHub() {
+  if (!window.confirm('确定解除当前 AqLife 账户与 GitHub 的绑定吗？解除后将无法继续使用该 GitHub 账户快捷登录。')) {
+    return
+  }
+
+  const passwordInput = window.prompt('请输入当前 AqLife 密码以确认解绑：')
+  if (passwordInput === null) return
+  if (!passwordInput.trim()) {
+    notify.warning('请输入当前 AqLife 密码。')
+    return
+  }
+
+  const token = accountStore.bearerToken
+  if (!token) {
+    notify.warning('登录状态已失效，请重新登录。')
+    return
+  }
+
+  githubLoading.value = true
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/github/link', apiConfiguration.basePath),
+      {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ password: passwordInput }),
+      },
+    )
+
+    if (response.status === 400) {
+      throw new Error('当前 AqLife 密码不正确，未解除绑定。')
+    }
+    if (!response.ok) {
+      throw new Error('GitHub 解绑失败，请稍后重试。')
+    }
+
+    githubStatus.value = { isLinked: false }
+    notify.success('GitHub 账户已解除绑定')
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : 'GitHub 解绑失败')
   } finally {
     githubLoading.value = false
   }
