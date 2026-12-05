@@ -122,6 +122,7 @@ async function handleSessionExpired() {
         closeOnClickModal: false,
         closeOnPressEscape: false,
         closeOnHashChange: false,
+        modalClass: 'mgs-session-expired-overlay',
         type: 'warning',
       },
     )
@@ -201,4 +202,10 @@ onUnmounted(stopCountdown)
 .timer-copy { min-width:0;display:flex;flex-direction:column;gap:3px; }
 .timer-label { color:var(--mgs-muted);font-size:10px;letter-spacing:.04em; }
 .timer-value { color:var(--mgs-text);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.04em; }
+
+:global(.mgs-session-expired-overlay) {
+  background-color: rgb(15 23 42 / 20%) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
 </style>
