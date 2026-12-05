@@ -13,11 +13,17 @@ using System.Security.Cryptography;
 using AqLife.Application.File;
 using AqLife.Application.File.Service;
 using AqLife.Application.File.Upload;
+using AqLife.Application.Abstractions.Persistence;
+using AqLife.Domain.Entities;
+using AqLife.Shared.Tools;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace AqLife.Web.Controllers
 {
     [ApiController, Route("[Controller]"), Authorize]
-    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader) : ControllerBase
+    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider) : ControllerBase
     {
         [HttpGet("overview")]
         public async Task<FileOverviewDto> GetOverview([FromQuery] FileOverviewQuery query, CancellationToken ct)
@@ -174,6 +180,68 @@ namespace AqLife.Web.Controllers
         {
             var result = await mediator.Send(query, ct);
             return File(result.FileStream, result.ContentType, result.FileName, enableRangeProcessing: true);
+        }
+
+        /// <summary>
+        /// Creates a short-lived, user-bound authorization for a browser-direct R2 PUT.
+        /// Video uploads remain on the existing resumable endpoint until Multipart migration.
+        /// </summary>
+        [HttpPost("direct-upload"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<DirectUploadIntentDto> CreateDirectUploadIntent(
+            [FromBody] DirectUploadIntentRequest request,
+            CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var fileName = Path.GetFileName(request.FileName?.Trim());
+            if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 255 || request.FileSize <= 0)
+                throw new ArgumentException("文件名或文件大小无效。");
+
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
+            var policy = filePolicy.Value;
+            if (!policy.AllowedUpload.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("不允许上传此文件类型。");
+            if (policy.AllowedVideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("视频文件请暂时使用断点上传接口。");
+            if (request.FileSize > policy.DefaultFileSize)
+                throw new ArgumentException("文件大小超出上传限制。");
+            if (request.IsTemplate && !policy.AllowedBlogExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("仅允许将 Markdown 类型文件标记为模板。");
+
+            var baseName = Path.GetFileNameWithoutExtension(fileName);
+            if (string.IsNullOrWhiteSpace(baseName) || baseName.Trim().Length > 64)
+                throw new ArgumentException("文件名主体不能超过 64 个字符。");
+            if (!contentTypeProvider.TryGetContentType(fileName, out var contentType))
+                throw new ArgumentException("无法识别文件 MIME 类型。");
+
+            var categoryId = request.CategoryId ?? CategoryEntity.DefaultCategoryId;
+            if (categoryId == Guid.Empty || !await categoryExistence.ExistsAsync(categoryId, ct))
+                throw new ArgumentException("请选择一个有效的文件分类。");
+
+            var uid = Guid.NewGuid();
+            var storageKey = uid + extension;
+            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+            var payload = new DirectUploadPayload(
+                accountId, uid, storageKey, fileName, request.FileSize, categoryId,
+                request.IsTemplate, request.ScheduledTime, contentType);
+            var protector = dataProtectionProvider
+                .CreateProtector("AqLife.File.DirectUpload.v1")
+                .ToTimeLimitedDataProtector();
+            var token = protector.Protect(JsonSerializer.Serialize(payload), TimeSpan.FromMinutes(15));
+            var uploadUrl = await directFileStorage.CreateUploadUrlAsync(storageKey, contentType, expiresAt, ct);
+
+            return new DirectUploadIntentDto(uid, uploadUrl, token, expiresAt, contentType, storageKey);
+        }
+
+        /// <summary>Verifies the completed R2 object and persists its metadata.</summary>
+        [HttpPost("direct-upload/complete")]
+        public async Task<Guid> CompleteDirectUpload(
+            [FromBody] CompleteDirectUploadRequest request,
+            CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            return await mediator.Send(new CompleteDirectUploadCommand(request.UploadToken, accountId), ct);
         }
 
         [HttpPost("upload"), ServiceFilter(typeof(FileUploadFilter)), RequestFormLimits(ValueLengthLimit = 100 << 10)]
