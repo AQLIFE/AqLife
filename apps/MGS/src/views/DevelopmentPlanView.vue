@@ -290,7 +290,7 @@ onBeforeUnmount(() => {
       description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可调整布局，拖动画布空白处可平移视野。"
     >
       <template #actions>
-        <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton>
+        <!-- <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton> -->
         <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>
       </template>
@@ -384,7 +384,7 @@ onBeforeUnmount(() => {
 .stats-row strong { font-size: 18px; }
 .progress-track { height: 4px; border-radius: 5px; background: var(--el-fill-color); overflow: hidden; }
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
-.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); height: 600px; min-height: 0; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
+.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); height: calc(100vh - 320px); min-height: 0; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
 .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
 .roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
 .roadmap-workspace.is-fullscreen .detail-panel { display:none; }
