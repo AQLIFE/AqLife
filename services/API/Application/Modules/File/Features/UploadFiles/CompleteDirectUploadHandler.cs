@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.DataProtection;
 using AqLife.Application.File.Service;
 using AqLife.Shared.Exceptions;
 using MediatR;
