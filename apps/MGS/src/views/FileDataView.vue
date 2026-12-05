@@ -660,10 +660,12 @@ function handlePreviewKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   window.addEventListener('keydown', handlePreviewKeydown)
+  window.addEventListener('keydown', handleCreateShortcut)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handlePreviewKeydown)
+  window.removeEventListener('keydown', handleCreateShortcut)
 })
 
 onBeforeMount(loadFilesForMode)
@@ -682,6 +684,12 @@ function handleUploadFile() {
 }
 function handleAddFile() {
   router.push('/file/new')
+}
+
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'n') return
+  event.preventDefault()
+  handleAddFile()
 }
 
 </script>
