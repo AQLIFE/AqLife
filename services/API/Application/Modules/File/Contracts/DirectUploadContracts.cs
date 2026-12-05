@@ -17,7 +17,7 @@ public sealed record DirectUploadIntentDto(
 
 public sealed record CompleteDirectUploadRequest(string UploadToken);
 
-internal sealed record DirectUploadPayload(
+public sealed record DirectUploadPayload(
     Guid AccountId,
     Guid Uid,
     string StorageKey,
