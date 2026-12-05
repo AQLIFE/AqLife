@@ -23,7 +23,7 @@ namespace AqLife.Web.Controllers
         public async Task<string> AddAccount(CreateAccountCommand command, CancellationToken ct)
         => await mediator.Send(command, ct);
 
-        [HttpPost("login"), AllowAnonymous, EndpointDescription("登录账户成功后返回 JWT Beearer Token")]
+        [HttpPost("login"), AllowAnonymous, EndpointDescription("验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT")]
         public async Task<ActionResult<AuthLoginResponse>> Login(LoginCommand command, CancellationToken ct)
         {
             await mediator.Send(command, ct);
