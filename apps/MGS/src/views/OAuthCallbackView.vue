@@ -83,9 +83,19 @@ onMounted(async () => {
 
     if (!response.ok) throw new Error('登录凭证无效或已过期。')
 
-    const result = await response.json() as { accessToken: string }
-    if (!result.accessToken) throw new Error('服务器未返回登录凭证。')
+    const result = await response.json() as {
+      accessToken?: string
+      challengeRequired: boolean
+      challengeId?: string
+    }
 
+    if (result.challengeRequired) {
+      if (!result.challengeId) throw new Error('服务器未返回 MFA Challenge。')
+      await router.replace({ path: '/mfa/challenge', query: { challengeId: result.challengeId } })
+      return
+    }
+
+    if (!result.accessToken) throw new Error('服务器未返回登录凭证。')
     tokenStore.set(result.accessToken)
     accountStore.setToken(result.accessToken)
     accountStore.systemAccount = await new AccountApi(apiConfiguration).apiAccountGet()
