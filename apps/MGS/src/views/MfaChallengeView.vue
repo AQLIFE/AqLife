@@ -14,6 +14,11 @@ const code = ref('')
 const submitting = ref(false)
 const challengeId = computed(() => sessionStorage.getItem('aqlife:mfa-challenge') ?? '')
 
+function backToLogin() {
+  sessionStorage.removeItem('aqlife:mfa-challenge')
+  void router.replace('/login')
+}
+
 async function verifyMfa() {
   if (submitting.value) return
   if (!challengeId.value) {
@@ -77,7 +82,7 @@ async function verifyMfa() {
       <ElButton type="primary" size="large" :loading="submitting" @click="verifyMfa">
         验证并登录
       </ElButton>
-      <button class="back-link" type="button" @click="sessionStorage.removeItem('aqlife:mfa-challenge'); router.replace('/login')">返回登录</button>
+      <button class="back-link" type="button" @click="backToLogin">返回登录</button>
     </section>
   </main>
 </template>
