@@ -222,7 +222,8 @@ onMounted(refresh)
 .roadmap-workspace.is-fullscreen .detail-panel { display:none; }
 .canvas-viewport { position:relative; min-width:0; min-height:600px; overflow:auto; scrollbar-width:none; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
-.canvas-controls { position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
 .canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
 .canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
