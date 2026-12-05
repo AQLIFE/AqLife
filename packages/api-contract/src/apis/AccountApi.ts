@@ -305,7 +305,7 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
         const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<AuthLoginResponse>(response, (jsonValue) => AuthLoginResponseFromJSON(jsonValue));
+            return new runtime.JSONApiResponse<string>(response);
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
@@ -422,7 +422,7 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
         const response = await this.request(requestOptions, initOverrides);
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<string>(response);
+            return new runtime.JSONApiResponse<AuthLoginResponse>(response, (jsonValue) => AuthLoginResponseFromJSON(jsonValue));
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
