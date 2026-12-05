@@ -329,18 +329,33 @@ async function openVideoPreview(uid: string) {
   try {
     const headers = new Headers()
     if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+    const accessResponse = await fetch(
+      `${basePath}/api/File/access?uid=${encodeURIComponent(uid)}&scope=${encodeURIComponent(String(FileScope.Video))}`,
+      { headers, credentials: 'include' },
+    )
+
+    if (requestVersion !== videoPreviewRequestVersion) return
+    if (accessResponse.ok) {
+      const access = await accessResponse.json() as { url?: string }
+      if (!access.url) throw new Error('服务端未返回视频访问地址')
+      previewVideoUrl.value = access.url
+      return
+    }
+
+    if ([401, 403, 404].includes(accessResponse.status)) {
+      notify.warning('该视频未发布或当前账号无权观看')
+      activeImageFile.value = null
+      return
+    }
+
+    // Compatibility fallback for local filesystem storage, which does not issue R2 URLs.
     const ticketResponse = await fetch(
       `${basePath}/api/File/video-preview-ticket?uid=${encodeURIComponent(uid)}`,
       { method: 'POST', headers, credentials: 'include' },
     )
-
     if (requestVersion !== videoPreviewRequestVersion) return
     if (!ticketResponse.ok) {
-      if ([401, 403, 404].includes(ticketResponse.status)) {
-        notify.warning('该视频未发布或当前账号无权观看')
-      } else {
-        notify.error(`视频预览凭证获取失败（HTTP ${ticketResponse.status}）`)
-      }
+      notify.error(`视频预览凭证获取失败（HTTP ${ticketResponse.status}）`)
       activeImageFile.value = null
       return
     }
