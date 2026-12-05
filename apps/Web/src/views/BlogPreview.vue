@@ -75,7 +75,6 @@ import {
 import {
   FileApi,
   FileScope,
-  type ApiFileDownloadGetRequest,
   type FileDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
@@ -211,24 +210,25 @@ const markdownRenderRef = ref<{
   loading: boolean
 } | null>(null)
 
-async function getPreview(
-  params: ApiFileDownloadGetRequest,
-): Promise<string> {
+async function getPreview(uid: string): Promise<string> {
   try {
-    const responseWrapper =
-      await fileApi.apiFilePreviewGetRaw(params)
-
-    const response = responseWrapper.raw
-
-    if (response.status === 204) {
-      return ''
+    const directUrl = await getDirectFileUrl(uid, FileScope.Blog)
+    if (directUrl) {
+      const response = await fetch(directUrl)
+      if (response.status === 204) return ''
+      if (!response.ok) {
+        console.error(await response.text())
+        return ''
+      }
+      return await response.text()
     }
 
+    const response = (await fileApi.apiFilePreviewGetRaw({ uID: uid })).raw
+    if (response.status === 204) return ''
     if (!response.ok) {
       console.error(await response.text())
       return ''
     }
-
     return await response.text()
   } catch (error) {
     console.error('获取文章内容失败:', error)
@@ -244,7 +244,7 @@ async function loadArticle(id: string) {
 
   try {
     const [markdown, meta] = await Promise.all([
-      getPreview({ uID: id }),
+      getPreview(id),
       fileApi.apiFileGet({ uID: id }),
     ])
 
