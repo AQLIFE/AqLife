@@ -26,6 +26,27 @@ public sealed class AuthController(
     private const string GitHubProvider = "GitHub";
     private readonly GitHubOAuthOptions _options = options.Value;
 
+    [HttpGet("github/status")]
+    [Authorize]
+    public async Task<IActionResult> GitHubStatus(CancellationToken ct)
+    {
+        var accountUid = User.TryGetAccountId();
+        if (accountUid is null || accountUid == Guid.Empty)
+            return Unauthorized();
+
+        var link = await storage.ExternalLogins
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.AccountUID == accountUid &&
+                item.Provider == GitHubProvider, ct);
+
+        return Ok(new
+        {
+            IsLinked = link is not null,
+            Login = link?.ProviderLogin
+        });
+    }
+
     [HttpGet("github/start")]
     [AllowAnonymous]
     public async Task<IActionResult> StartGitHub(
