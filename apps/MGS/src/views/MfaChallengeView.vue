@@ -6,9 +6,8 @@ import { useAccountStore } from '@/stores/useAccountStore'
 import { tokenStore } from '@aqlife/api-client'
 import { ElButton, ElInput } from 'element-plus'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
-const route = useRoute()
 const router = useRouter()
 const accountStore = useAccountStore()
 const code = ref('')
