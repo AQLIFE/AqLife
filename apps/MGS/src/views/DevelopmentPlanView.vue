@@ -22,6 +22,7 @@ const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
 const selectedId = ref('')
+const selectedNodeIds = ref<string[]>([])
 const dependencyDialog = ref(false)
 const canvas = ref<HTMLElement | null>(null)
 const canvasZoom = ref(1)
@@ -33,6 +34,8 @@ const dependencyForm = reactive({ predecessorId: '' })
 const nodes = computed(() => roadmap.value?.nodes ?? [])
 const dependencies = computed(() => roadmap.value?.dependencies ?? [])
 const selected = computed(() => nodes.value.find(x => x.uid === selectedId.value) ?? null)
+const selectedNodes = computed(() => nodes.value.filter(x => x.uid && selectedNodeIds.value.includes(x.uid)))
+const canBatchAddDependency = computed(() => selectedNodes.value.length >= 2 && !selectedPlan.value?.isArchived && selectedNodes.value.every(x => !x.isArchived))
 const selectedPlan = computed(() => store.selectedPlan)
 const completedCount = computed(() => nodes.value.filter(x => Number(x.status) === TodoStatus.Completed || x.status === 'Completed').length)
 const progress = computed(() => nodes.value.length ? Math.round(completedCount.value / nodes.value.length * 100) : 0)
@@ -61,9 +64,29 @@ const edges = computed(() => dependencies.value.flatMap(edge => {
 }))
 const incoming = computed(() => dependencies.value.filter(x => x.successorId === selectedId.value))
 const incomingIds = computed(() => new Set(incoming.value.map(x => x.predecessorId)))
-const availablePredecessors = computed(() => nodes.value.filter(x => x.uid !== selectedId.value && x.uid && !incomingIds.value.has(x.uid)))
+const dependencyTargetIds = computed(() => selectedNodeIds.value.length ? selectedNodeIds.value : selectedId.value ? [selectedId.value] : [])
+const availablePredecessors = computed(() => nodes.value.filter(node => {
+  if (!node.uid || node.isArchived || dependencyTargetIds.value.includes(node.uid)) return false
+  return dependencyTargetIds.value.some(targetId => !dependencies.value.some(edge => edge.predecessorId === node.uid && edge.successorId === targetId))
+}))
 
-function closeDetail() { selectedId.value = '' }
+function handleNodeClick(event: MouseEvent, todo: TodoDto) {
+  if (!todo.uid) return
+  if (event.ctrlKey) {
+    const current = selectedNodeIds.value.length
+      ? [...selectedNodeIds.value]
+      : selectedId.value && selectedId.value !== todo.uid ? [selectedId.value] : []
+    const index = current.indexOf(todo.uid)
+    if (index >= 0) current.splice(index, 1)
+    else current.push(todo.uid)
+    selectedNodeIds.value = current
+    selectedId.value = current.length === 1 ? current[0] : ''
+    return
+  }
+  selectedNodeIds.value = []
+  selectedId.value = todo.uid
+}
+function closeDetail() { selectedId.value = ''; selectedNodeIds.value = [] }
 function zoomCanvas(event: WheelEvent) {
   const viewport = event.currentTarget as HTMLElement
   const previous = canvasZoom.value
@@ -112,7 +135,7 @@ async function loadRoadmap(clearSelection = true) {
   if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; return }
   loading.value = true
   loadError.value = ''
-  if (clearSelection) selectedId.value = ''
+  if (clearSelection) { selectedId.value = ''; selectedNodeIds.value = [] }
   try {
     roadmap.value = await todoApi.apiTodoRoadmapGet({ planId: selectedPlanId.value })
     localPositions.value = {}
@@ -141,6 +164,33 @@ async function addDependency() {
     ElMessage.success('前置依赖已添加')
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '添加依赖失败') }
   finally { saving.value = false }
+}
+
+async function addDependencyToSelectedNodes() {
+  const targetIds = [...selectedNodeIds.value]
+  const predecessorId = dependencyForm.predecessorId
+  if (targetIds.length < 2 || !predecessorId || targetIds.includes(predecessorId) || !canBatchAddDependency.value) return
+  saving.value = true
+  let added = 0
+  try {
+    for (const successorId of targetIds) {
+      const exists = dependencies.value.some(edge => edge.predecessorId === predecessorId && edge.successorId === successorId)
+      if (exists) continue
+      await todoApi.apiTodoDependenciesPost({ addTodoDependencyCommand: {
+        planId: selectedPlanId.value, predecessorId, successorId,
+      } })
+      added++
+    }
+    dependencyDialog.value = false
+    dependencyForm.predecessorId = ''
+    await refreshViews()
+    ElMessage.success(added ? `已为 ${added} 个任务设置共同前置任务` : '所选任务均已存在该前置依赖')
+  } catch (error) {
+    await refreshViews()
+    ElMessage.error(added
+      ? `已成功设置 ${added} 个任务，后续操作失败：${error instanceof Error ? error.message : '添加依赖失败'}`
+      : error instanceof Error ? error.message : '批量添加依赖失败')
+  } finally { saving.value = false }
 }
 
 async function removeDependency(edge: TodoDependencyDto) {
@@ -209,6 +259,7 @@ onBeforeUnmount(() => {
     >
       <template #actions>
         <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton>
+        <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>
       </template>
     </MgsPageHeader>
@@ -243,9 +294,9 @@ onBeforeUnmount(() => {
           <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#roadmap-arrow)" />
         </svg>
         <article v-for="node in nodes" :key="node.uid" class="roadmap-node"
-          :class="[statusClass(node), { selected: selectedId === node.uid }]"
+          :class="[statusClass(node), { selected: selectedId === node.uid, 'multi-selected': selectedNodeIds.includes(node.uid ?? '') }]"
           :style="{ left: (positions[node.uid!]?.x ?? 0) + 'px', top: (positions[node.uid!]?.y ?? 0) + 'px' }"
-          @pointerdown="beginDrag($event, node)" @click="selectedId = node.uid ?? ''">
+          @pointerdown="beginDrag($event, node)" @click="handleNodeClick($event, node)">
           <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
           <h3>{{ titleOf(node) }}</h3>
           <p>{{ node.description || '暂无任务说明' }}</p>
@@ -280,12 +331,13 @@ onBeforeUnmount(() => {
     </main>
     </template>
     </MgsPageContainer>
-    <ElDialog v-model="dependencyDialog" title="添加前置依赖" width="min(500px, 94vw)">
-      <p>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。父子层级不会自动产生依赖。</p>
+    <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : '添加前置依赖'" width="min(500px, 94vw)">
+      <p v-if="selectedNodeIds.length >= 2">已选择 {{ selectedNodeIds.length }} 个 Todo。所选任务将共同等待同一个前置任务完成；候选列表不会包含任何已选 Todo。</p>
+      <p v-else>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。父子层级不会自动产生依赖。</p>
       <ElSelect v-model="dependencyForm.predecessorId" filterable class="full-width" placeholder="选择必须先完成的任务">
         <ElOption v-for="node in availablePredecessors" :key="node.uid" :label="titleOf(node)" :value="node.uid!" />
       </ElSelect>
-      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId" @click="addDependency">确认添加前置依赖</ElButton></template>
+      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId || (selectedNodeIds.length >= 2 && !canBatchAddDependency)" @click="selectedNodeIds.length >= 2 ? addDependencyToSelectedNodes() : addDependency()">{{ selectedNodeIds.length >= 2 ? '批量设置前置任务' : '确认添加前置依赖' }}</ElButton></template>
     </ElDialog>
   </div>
 </template>
@@ -306,7 +358,8 @@ onBeforeUnmount(() => {
 .roadmap-workspace.is-fullscreen .detail-panel { display:none; }
 .canvas-viewport { position:relative; min-width:0; min-height:680px; overflow:auto; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
-.canvas-controls { position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
 .canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
 .canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position: relative; overflow: visible; min-width: 0; min-height: 680px; background-image: linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
@@ -315,7 +368,8 @@ onBeforeUnmount(() => {
 .dependency-edge.blocked { stroke: var(--el-color-warning); stroke-dasharray: 6 5; }
 .roadmap-node { position: absolute; width: 230px; min-height: 116px; padding: 12px; border: 1px solid var(--el-border-color); border-left: 4px solid var(--el-color-info); border-radius: 8px; background: var(--el-bg-color); box-shadow: 0 3px 12px #00000012; cursor: grab; user-select: none; z-index: 1; }
 .roadmap-node:active { cursor: grabbing; }
-.roadmap-node.selected { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.roadmap-node.selected,.roadmap-node.multi-selected { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.roadmap-node.multi-selected { border-color: var(--el-color-success); }
 .roadmap-node.done { border-left-color: var(--el-color-success); }
 .roadmap-node.active { border-left-color: var(--el-color-warning); }
 .roadmap-node.blocked { border-left-color: var(--el-color-danger); }
