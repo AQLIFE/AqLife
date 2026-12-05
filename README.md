@@ -177,52 +177,52 @@ GitHub 快捷登录和账户绑定使用 **GitHub OAuth App**。需要先在 Git
 1. 登录 GitHub，打开 **Settings → Developer settings → OAuth Apps**。
 2. 选择 **New OAuth App**。
 3. 填写应用信息：
-   - **Application name**：例如 \`AqLife\`。
-   - **Homepage URL**：填写 AqLife MGS 的站点地址，例如开发环境 \`https://localhost:5200\`；生产环境填写实际 MGS 地址。
+   - **Application name**：例如 `AqLife`。
+   - **Homepage URL**：填写 AqLife MGS 的站点地址，例如开发环境 `https://localhost:5200`；生产环境填写实际 MGS 地址。
    - **Authorization callback URL**：填写 API 的 OAuth 回调地址，开发环境默认是：
 
-     \`https://localhost:7110/api/Auth/github/callback\`
+     `https://localhost:7110/api/Auth/github/callback`
 
      生产环境应填写实际 API 公网 HTTPS 地址，例如：
 
-     \`https://api.example.com/api/Auth/github/callback\`
+     `https://api.example.com/api/Auth/github/callback`
 
 4. 创建应用后，在应用详情页获取 **Client ID**，并点击 **Generate a new client secret** 获取 **Client Secret**。
 
-> **重要：** GitHub 中的 Authorization callback URL 必须与 API 配置的 \`GitHubOAuth:CallbackUrl\` 完全一致，包括协议、域名、端口和路径。生产环境应使用 HTTPS。Client Secret 只配置在 API 服务端，绝不能放入 Vue 环境变量、前端代码或提交到 Git。
+> **重要：** GitHub 中的 Authorization callback URL 必须与 API 配置的 `GitHubOAuth:CallbackUrl` 完全一致，包括协议、域名、端口和路径。生产环境应使用 HTTPS。Client Secret 只配置在 API 服务端，绝不能放入 Vue 环境变量、前端代码或提交到 Git。
 
 #### 2. 配置 API 的 OAuth 参数
 
-API 通过 \`GitHubOAuth\` 配置节读取以下参数：
+API 通过 `GitHubOAuth` 配置节读取以下参数：
 
 | 配置项 | 作用 |
 |---|---|
-| \`GitHubOAuth:ClientId\` | GitHub OAuth App 的 Client ID |
-| \`GitHubOAuth:ClientSecret\` | GitHub OAuth App 的 Client Secret |
-| \`GitHubOAuth:CallbackUrl\` | GitHub 授权完成后回调的 API 地址，必须与 GitHub OAuth App 中的 Authorization callback URL 一致 |
-| \`GitHubOAuth:FrontendCallbackUrl\` | API 完成 GitHub 身份处理后，重定向回 MGS 的前端回调地址 |
+| `GitHubOAuth:ClientId` | GitHub OAuth App 的 Client ID |
+| `GitHubOAuth:ClientSecret` | GitHub OAuth App 的 Client Secret |
+| `GitHubOAuth:CallbackUrl` | GitHub 授权完成后回调的 API 地址，必须与 GitHub OAuth App 中的 Authorization callback URL 一致 |
+| `GitHubOAuth:FrontendCallbackUrl` | API 完成 GitHub 身份处理后，重定向回 MGS 的前端回调地址 |
 
 开发环境推荐使用 .NET User Secrets 保存配置。在仓库根目录执行：
 
-\`\`\`bash
+```bash
 dotnet user-secrets set "GitHubOAuth:ClientId" "YOUR_GITHUB_CLIENT_ID" --project services/API/Web/Web.csproj
 dotnet user-secrets set "GitHubOAuth:ClientSecret" "YOUR_GITHUB_CLIENT_SECRET" --project services/API/Web/Web.csproj
 dotnet user-secrets set "GitHubOAuth:CallbackUrl" "https://localhost:7110/api/Auth/github/callback" --project services/API/Web/Web.csproj
 dotnet user-secrets set "GitHubOAuth:FrontendCallbackUrl" "https://localhost:5200/oauth/callback" --project services/API/Web/Web.csproj
-\`\`\`
+```
 
-请将前两项替换为 GitHub OAuth App 页面提供的真实值。若本地 API 或 MGS 使用了不同的域名、端口或协议，也要同步修改后两项，并将对应前端来源加入 \`Cors:AllowedOrigins\`。
+请将前两项替换为 GitHub OAuth App 页面提供的真实值。若本地 API 或 MGS 使用了不同的域名、端口或协议，也要同步修改后两项，并将对应前端来源加入 `Cors:AllowedOrigins`。
 
 生产环境不要依赖开发机的 User Secrets，应通过部署平台的 Secret 管理功能或环境变量注入。ASP.NET Core 环境变量使用双下划线映射配置层级，例如：
 
-\`\`\`dotenv
+```dotenv
 GitHubOAuth__ClientId=YOUR_GITHUB_CLIENT_ID
 GitHubOAuth__ClientSecret=YOUR_GITHUB_CLIENT_SECRET
 GitHubOAuth__CallbackUrl=https://api.example.com/api/Auth/github/callback
 GitHubOAuth__FrontendCallbackUrl=https://mgs.example.com/oauth/callback
-\`\`\`
+```
 
-这里的 \`api.example.com\` 和 \`mgs.example.com\` 仅为示例，请替换成实际部署地址。生产环境 GitHub OAuth App 中的 Authorization callback URL 也必须设置为相同的 API 回调地址。
+这里的 `api.example.com` 和 `mgs.example.com` 仅为示例，请替换成实际部署地址。生产环境 GitHub OAuth App 中的 Authorization callback URL 也必须设置为相同的 API 回调地址。
 
 API 启动时会校验 Client ID、Client Secret 和两个绝对 URL；缺少必需配置或 URL 格式错误时，应用无法正常启动。
 
@@ -230,12 +230,12 @@ API 启动时会校验 Client ID、Client Secret 和两个绝对 URL；缺少必
 
 已绑定 GitHub 身份的用户可以在 MGS 登录页选择 GitHub 登录：
 
-1. 前端访问 API 的 \`GET /api/Auth/github/start\`，API 创建登录用途的 OAuth Transaction，并重定向到 GitHub 授权页面。
+1. 前端访问 API 的 `GET /api/Auth/github/start`，API 创建登录用途的 OAuth Transaction，并重定向到 GitHub 授权页面。
 2. 用户在 GitHub 确认授权。
-3. GitHub 将用户浏览器重定向到 API 的 \`/api/Auth/github/callback\`。
-4. API 校验一次性 State 和有效期，使用 PKCE verifier 交换授权码，再调用 GitHub \`/user\` 接口取得稳定的 GitHub 用户 ID 和登录名。
-5. API 根据 GitHub 用户 ID 查找已绑定的 AqLife 账户。成功后生成一个有效期 60 秒、只能交换一次的 handoff code，并重定向到 MGS 的 \`/oauth/callback\`。
-6. MGS 将 handoff code 提交到 \`POST /api/Auth/oauth/exchange\`。API 原子消费该 code，并继续执行 MFA 判断：
+3. GitHub 将用户浏览器重定向到 API 的 `/api/Auth/github/callback`。
+4. API 校验一次性 State 和有效期，使用 PKCE verifier 交换授权码，再调用 GitHub `/user` 接口取得稳定的 GitHub 用户 ID 和登录名。
+5. API 根据 GitHub 用户 ID 查找已绑定的 AqLife 账户。成功后生成一个有效期 60 秒、只能交换一次的 handoff code，并重定向到 MGS 的 `/oauth/callback`。
+6. MGS 将 handoff code 提交到 `POST /api/Auth/oauth/exchange`。API 原子消费该 code，并继续执行 MFA 判断：
    - 账户未启用 MFA：返回 AqLife 登录凭证。
    - 账户已启用 MFA：返回短时 MFA Challenge，完成二次验证后才签发登录凭证。
 
@@ -272,7 +272,7 @@ MFA 是账户可选的第二道登录验证。未启用 MFA 的账户仍按原�
 5. 在 MGS 输入身份验证器当前生成的 6 位验证码。
 6. 验证通过后，MFA 正式启用，页面会一次性显示 10 条恢复码。请立即复制并妥善保存。
 
-二维码由 MGS 在浏览器本地生成；API 返回的是标准 \`otpauth://\` URI 和设置密钥，不需要把密钥提交给第三方二维码生成服务。恢复码只在启用或重新生成时显示，关闭提示窗口后不能再次从服务器读取原文。
+二维码由 MGS 在浏览器本地生成；API 返回的是标准 `otpauth://` URI 和设置密钥，不需要把密钥提交给第三方二维码生成服务。恢复码只在启用或重新生成时显示，关闭提示窗口后不能再次从服务器读取原文。
 
 当前 TOTP 参数：
 
@@ -292,7 +292,7 @@ MFA 是账户可选的第二道登录验证。未启用 MFA 的账户仍按原�
 3. 输入身份验证器当前生成的 6 位 TOTP 验证码，或者输入一条尚未使用的恢复码。
 4. API 验证成功并消费 Challenge 后，才签发 AqLife 登录凭证。
 
-Challenge 有效期为 5 分钟，最多允许 5 次错误尝试，只能成功消费一次。Challenge ID 保存在浏览器的 \`sessionStorage\`，不放入 URL。MFA 验证相关接口按来源 IP 限制为每分钟最多 10 次请求。
+Challenge 有效期为 5 分钟，最多允许 5 次错误尝试，只能成功消费一次。Challenge ID 保存在浏览器的 `sessionStorage`，不放入 URL。MFA 验证相关接口按来源 IP 限制为每分钟最多 10 次请求。
 
 #### 3. 恢复码、关闭 MFA 与重新生成
 
@@ -304,15 +304,15 @@ Challenge 有效期为 5 分钟，最多允许 5 次错误尝试，只能成功�
 
 #### 4. MFA 数据保护与生产部署要求
 
-TOTP Secret 使用 ASP.NET Core Data Protection 加密后保存。API 将 Data Protection Application Name 固定为 \`AqLife\`，并支持通过 \`DataProtection:KeysPath\` 指定 Key Ring 的持久化目录。
+TOTP Secret 使用 ASP.NET Core Data Protection 加密后保存。API 将 Data Protection Application Name 固定为 `AqLife`，并支持通过 `DataProtection:KeysPath` 指定 Key Ring 的持久化目录。
 
 开发环境可以使用框架默认的本机 Key Ring 存储。生产环境必须显式配置持久化目录，例如：
 
-\`\`\`dotenv
+```dotenv
 DataProtection__KeysPath=/var/lib/aqlife/data-protection-keys
-\`\`\`
+```
 
-确保 API 运行账户对该目录具有读写权限，并将目录放在不会随容器或实例重建而丢失的持久化存储中。多实例部署时，所有实例必须共享同一套 Data Protection Key Ring，并使用相同的 Application Name（当前为 \`AqLife\`）。应限制密钥目录访问权限并做好备份；如果丢失或更换了用于保护现有数据的密钥，已有 TOTP Secret 可能无法解密，用户将无法通过原身份验证器完成验证。
+确保 API 运行账户对该目录具有读写权限，并将目录放在不会随容器或实例重建而丢失的持久化存储中。多实例部署时，所有实例必须共享同一套 Data Protection Key Ring，并使用相同的 Application Name（当前为 `AqLife`）。应限制密钥目录访问权限并做好备份；如果丢失或更换了用于保护现有数据的密钥，已有 TOTP Secret 可能无法解密，用户将无法通过原身份验证器完成验证。
 
 生产环境还应确保服务器时间通过 NTP 等方式保持准确，否则 TOTP 时间窗口校验可能失败。不要把 Data Protection 密钥目录、GitHub Client Secret、JWT Secret 或数据库凭证提交到仓库。
 
