@@ -12,10 +12,12 @@ public interface IDirectFileStorage
         DateTimeOffset expiresAt,
         CancellationToken cancellationToken = default);
 
-    Task<string> CreateDownloadUrlAsync(
+    Task<string> CreateReadUrlAsync(
         string key,
         DateTimeOffset expiresAt,
-        string? downloadFileName = null,
+        string contentType,
+        string fileName,
+        bool download,
         CancellationToken cancellationToken = default);
 
     Task<DirectObjectMetadata> GetMetadataAsync(
