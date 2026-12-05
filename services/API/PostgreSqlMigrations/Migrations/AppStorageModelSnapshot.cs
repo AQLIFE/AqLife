@@ -763,6 +763,32 @@ namespace PostgreSqlMigrations.Migrations
                 {
                     b.Navigation("FileTags");
                 });
+            modelBuilder.Entity("AqLife.Domain.Entities.ExternalLoginEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.AccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountUID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.OAuthHandoffEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.AccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountUID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.OAuthTransactionEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.AccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountUID")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
 #pragma warning restore 612, 618
         }
     }
