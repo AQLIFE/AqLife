@@ -82,15 +82,45 @@ async function loadGitHubStatus() {
   }
 }
 
-function startGitHubLink() {
-  const url = new URL('/api/Auth/github/start', apiConfiguration.basePath)
-  url.searchParams.set('purpose', 'link')
+async function startGitHubLink() {
+  const token = accountStore.bearerToken
+  if (!token) {
+    notify.warning('登录状态已失效，请重新登录。')
+    return
+  }
+
+  // Open synchronously from the click handler so the browser does not block the popup.
   const popup = window.open(
-    url.toString(),
+    'about:blank',
     'aqlife-github-link',
     'popup,width=600,height=720',
   )
-  if (!popup) notify.warning('浏览器阻止了授权弹窗，请允许此网站打开弹窗后重试。')
+  if (!popup) {
+    notify.warning('浏览器阻止了授权弹窗，请允许此网站打开弹窗后重试。')
+    return
+  }
+
+  githubLoading.value = true
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/github/link/start', apiConfiguration.basePath),
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+      },
+    )
+    if (!response.ok) throw new Error('无法启动 GitHub 账户绑定。')
+
+    const result = await response.json() as { authorizationUrl: string }
+    if (!result.authorizationUrl) throw new Error('服务器未返回 GitHub 授权地址。')
+    popup.location.href = result.authorizationUrl
+  } catch (error) {
+    popup.close()
+    notify.error(error instanceof Error ? error.message : 'GitHub 账户绑定启动失败')
+  } finally {
+    githubLoading.value = false
+  }
 }
 
 function handleOAuthMessage(event: MessageEvent) {
