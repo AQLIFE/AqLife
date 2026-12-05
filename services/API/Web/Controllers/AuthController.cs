@@ -100,6 +100,7 @@ public sealed class AuthController(
 
     [HttpPost("mfa/enable")]
     [Authorize]
+    [EnableRateLimiting("MfaVerification")]
     public async Task<IActionResult> EnableMfa(
         [FromBody] MfaCodeRequest request,
         CancellationToken ct)
@@ -132,6 +133,7 @@ public sealed class AuthController(
 
     [HttpPost("mfa/disable")]
     [Authorize]
+    [EnableRateLimiting("MfaVerification")]
     public async Task<IActionResult> DisableMfa(
         [FromBody] MfaCodeRequest request,
         CancellationToken ct)
@@ -160,6 +162,7 @@ public sealed class AuthController(
 
     [HttpPost("mfa/recovery-codes/regenerate")]
     [Authorize]
+    [EnableRateLimiting("MfaVerification")]
     public async Task<IActionResult> RegenerateRecoveryCodes(
         [FromBody] MfaCodeRequest request,
         CancellationToken ct)
