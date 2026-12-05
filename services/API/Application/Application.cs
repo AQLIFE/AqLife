@@ -40,4 +40,11 @@ public static class Application
 
         return services;
     }
+
+    public static IServiceCollection AddApplicationPipelineBehaviors(this IServiceCollection services)
+    {
+        services.AddPlanPipelineBehaviors();
+
+        return services;
+    }
 }

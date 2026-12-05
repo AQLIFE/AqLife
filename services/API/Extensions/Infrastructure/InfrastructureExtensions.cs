@@ -3,7 +3,6 @@ using Amazon.Runtime;
 using Amazon.S3;
 using AqLife.Application.Abstractions.Authentication;
 using AqLife.Application.Abstractions.Contracts.File.Storage;
-using AqLife.Application.File.Service;
 using AqLife.Application.Abstractions.Persistence;
 using AqLife.Application.Abstractions.Persistence.Queries;
 using AqLife.Application.Abstractions.Persistence.Modules;
@@ -43,7 +42,7 @@ public static class InfrastructureExtensions
         services.AddScoped<ITodoQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<ITagQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<ITagPersistence>(sp => sp.GetRequiredService<AppStorage>());
-        services.AddScoped<IResumableFileUploadService, ResumableFileUploadService>();
+        //services.AddScoped<IResumableFileUploadService, ResumableFileUploadService>();
         services.AddScoped<IScheduledFileQuery, ScheduledFileQuery>();
         services.AddScoped<IFilePublishService, FilePublishService>();
         services.AddHostedService<ScheduledPublishWorker>();

@@ -41,6 +41,8 @@ namespace AqLife.Application.File
             services.AddSingleton<IBaseListEntityMapper<FileMetaEntity, UploadFilesCommand>>(sp => sp.GetRequiredService<FileMapper>());
             services.AddSingleton<ISearchMapper<FileQuery, PageResult<FileDto>, FileSearchCriteria>>(sp => sp.GetRequiredService<FileMapper>());
 
+            services.AddScoped<IResumableFileUploadService, ResumableFileUploadService>();
+
             services.AddScoped(typeof(IValidator<>), typeof(FileTypeValidator<>));
             services.AddScoped(typeof(IValidator<>), typeof(FileSizeValidator<>));
             services.AddScoped(typeof(IValidator<>), typeof(FileDuplicateValidator<>));
