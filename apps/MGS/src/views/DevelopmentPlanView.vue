@@ -265,13 +265,21 @@ async function endDrag() {
     ElMessage.success('节点布局已保存')
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '节点位置保存失败') }
 }
+function handleCanvasKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && canvasFullscreen.value) {
+    canvasFullscreen.value = false
+  }
+}
+
 onMounted(() => {
   window.addEventListener('pointermove', moveDrag)
   window.addEventListener('pointerup', endDrag)
+  window.addEventListener('keydown', handleCanvasKeydown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointermove', moveDrag)
   window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('keydown', handleCanvasKeydown)
 })
 </script>
 
