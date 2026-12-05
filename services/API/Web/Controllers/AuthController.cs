@@ -41,9 +41,9 @@ public sealed class AuthController(
 
         var settings = await storage.AccountMfa.AsNoTracking()
             .SingleOrDefaultAsync(item => item.AccountUID == accountUid, ct);
-        var recoveryCodes = settings is null
-            ? []
-            : JsonSerializer.Deserialize<List<string>>(settings.RecoveryCodesJson) ?? [];
+        List<string> recoveryCodes = settings is null
+            ? new List<string>()
+            : JsonSerializer.Deserialize<List<string>>(settings.RecoveryCodesJson) ?? new List<string>();
 
         return Ok(new
         {
