@@ -108,6 +108,33 @@ namespace PostgreSqlMigrations.Migrations
                     b.ToTable("OAuthTransactions");
                 });
 
+            modelBuilder.Entity("AqLife.Domain.Entities.AccountMfaEntity", b =>
+                {
+                    b.Property<Guid>("AccountUID").HasColumnType("uuid");
+                    b.Property<bool>("Enabled").HasColumnType("boolean");
+                    b.Property<long?>("LastTotpStep").HasColumnType("bigint");
+                    b.Property<string>("PendingSecretProtected").HasMaxLength(2048).HasColumnType("character varying(2048)");
+                    b.Property<string>("RecoveryCodesJson").IsRequired().HasColumnType("text");
+                    b.Property<string>("SecretProtected").HasMaxLength(2048).HasColumnType("character varying(2048)");
+                    b.Property<DateTimeOffset?>("UpdatedAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("AccountUID");
+                    b.ToTable("AccountMfa");
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.MfaChallengeEntity", b =>
+                {
+                    b.Property<Guid>("UID").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<int>("Attempts").HasColumnType("integer");
+                    b.Property<Guid>("AccountUID").HasColumnType("uuid");
+                    b.Property<string>("ChallengeHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)");
+                    b.Property<DateTimeOffset?>( "ConsumedAt").HasColumnType("timestamp with time zone");
+                    b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("UID");
+                    b.HasIndex("AccountUID");
+                    b.HasIndex("ChallengeHash").IsUnique();
+                    b.ToTable("MfaChallenges");
+                });
+
             modelBuilder.Entity("AqLife.Domain.Entities.CategoryEntity", b =>
                 {
                     b.Property<Guid>("UID")
@@ -787,6 +814,24 @@ namespace PostgreSqlMigrations.Migrations
                         .WithMany()
                         .HasForeignKey("AccountUID")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.AccountMfaEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.AccountEntity", null)
+                        .WithOne()
+                        .HasForeignKey("AqLife.Domain.Entities.AccountMfaEntity", "AccountUID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.MfaChallengeEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.AccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountUID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
 #pragma warning restore 612, 618
