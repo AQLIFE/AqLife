@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   ElButton, ElDialog, ElMessage, ElOption, ElSelect,
 } from 'element-plus'
@@ -24,6 +24,8 @@ const saving = ref(false)
 const selectedId = ref('')
 const dependencyDialog = ref(false)
 const canvas = ref<HTMLElement | null>(null)
+const canvasZoom = ref(1)
+const canvasFullscreen = ref(false)
 const drag = ref<{ id: string; offsetX: number; offsetY: number; moved: boolean } | null>(null)
 const localPositions = ref<Record<string, { x: number; y: number }>>({})
 const dependencyForm = reactive({ predecessorId: '' })
@@ -62,6 +64,23 @@ const incomingIds = computed(() => new Set(incoming.value.map(x => x.predecessor
 const availablePredecessors = computed(() => nodes.value.filter(x => x.uid !== selectedId.value && x.uid && !incomingIds.value.has(x.uid)))
 
 function closeDetail() { selectedId.value = '' }
+function zoomCanvas(event: WheelEvent) {
+  const viewport = event.currentTarget as HTMLElement
+  const previous = canvasZoom.value
+  const next = Math.min(2.5, Math.max(0.35, previous * Math.exp(-event.deltaY * 0.001)))
+  if (next === previous) return
+  const rect = viewport.getBoundingClientRect()
+  const pointerX = event.clientX - rect.left
+  const pointerY = event.clientY - rect.top
+  const contentX = (viewport.scrollLeft + pointerX) / previous
+  const contentY = (viewport.scrollTop + pointerY) / previous
+  canvasZoom.value = next
+  void nextTick(() => {
+    viewport.scrollLeft = contentX * next - pointerX
+    viewport.scrollTop = contentY * next - pointerY
+  })
+}
+function toggleCanvasFullscreen() { canvasFullscreen.value = !canvasFullscreen.value }
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   const value = todo.status
@@ -142,8 +161,8 @@ function beginDrag(event: PointerEvent, todo: TodoDto) {
   const point = positions.value[todo.uid]
   const rect = canvas.value?.getBoundingClientRect()
   if (!rect) return
-  const pointerX = event.clientX - rect.left + canvas.value!.scrollLeft
-  const pointerY = event.clientY - rect.top + canvas.value!.scrollTop
+  const pointerX = (event.clientX - rect.left + canvas.value!.scrollLeft) / canvasZoom.value
+  const pointerY = (event.clientY - rect.top + canvas.value!.scrollTop) / canvasZoom.value
   drag.value = { id: todo.uid, offsetX: pointerX - point.x, offsetY: pointerY - point.y, moved: false }
   event.preventDefault()
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
@@ -155,8 +174,8 @@ function moveDrag(event: PointerEvent) {
   localPositions.value = {
     ...localPositions.value,
     [drag.value.id]: {
-      x: Math.max(16, event.clientX - rect.left + canvas.value.scrollLeft - drag.value.offsetX),
-      y: Math.max(54, event.clientY - rect.top + canvas.value.scrollTop - drag.value.offsetY),
+      x: Math.max(16, (event.clientX - rect.left + canvas.value.scrollLeft) / canvasZoom.value - drag.value.offsetX),
+      y: Math.max(54, (event.clientY - rect.top + canvas.value.scrollTop) / canvasZoom.value - drag.value.offsetY),
     },
   }
 }
@@ -208,9 +227,17 @@ onBeforeUnmount(() => {
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
-    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected }" v-loading="loading">
-      <section ref="canvas" class="canvas-viewport">
-        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px' }">
+    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected, 'is-fullscreen': canvasFullscreen }" v-loading="loading">
+      <section ref="canvas" class="canvas-viewport" @wheel.prevent="zoomCanvas">
+        <div class="canvas-controls">
+          <ElButton size="small" @click="toggleCanvasFullscreen">{{ canvasFullscreen ? '退出全屏' : '全屏画布' }}</ElButton>
+          <ElButton size="small" :disabled="canvasZoom <= 0.35" @click="canvasZoom = Math.max(0.35, canvasZoom - 0.1)">−</ElButton>
+          <span>{{ Math.round(canvasZoom * 100) }}%</span>
+          <ElButton size="small" :disabled="canvasZoom >= 2.5" @click="canvasZoom = Math.min(2.5, canvasZoom + 0.1)">+</ElButton>
+          <ElButton size="small" @click="canvasZoom = 1">重置</ElButton>
+        </div>
+        <div class="canvas-zoom-layer" :style="{ width: canvasWidth * canvasZoom + 'px', height: canvasHeight * canvasZoom + 'px' }">
+        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})` }">
         <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
           <defs><marker id="roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
           <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#roadmap-arrow)" />
@@ -225,6 +252,7 @@ onBeforeUnmount(() => {
           <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid).length }} 项前置</span><span v-if="node.uncompletedDependencyCount">{{ node.uncompletedDependencyCount }} 项未完成</span></div>
         </article>
         <div v-if="!nodes.length" class="empty-canvas"><MgsPageState state="empty" description="当前计划还没有任务节点，请先在 Todo 管理页创建任务。" compact /></div>
+        </div>
         </div>
       </section>
       <aside class="detail-panel" v-if="selected">
@@ -274,7 +302,13 @@ onBeforeUnmount(() => {
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
 .roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); min-height: 680px; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
 .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
-.canvas-viewport { min-width: 0; min-height: 680px; overflow: auto; }
+.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
+.roadmap-workspace.is-fullscreen .detail-panel { display:none; }
+.canvas-viewport { position:relative; min-width:0; min-height:680px; overflow:auto; }
+.roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
+.canvas-controls { position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
+.canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position: relative; overflow: visible; min-width: 0; min-height: 680px; background-image: linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
 .edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .dependency-edge { fill: none; stroke: var(--el-color-primary); stroke-width: 2.2; opacity: .8; }
