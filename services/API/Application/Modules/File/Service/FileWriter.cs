@@ -3,6 +3,7 @@ using AqLife.Application.Abstractions.Persistence.Modules;
 using AqLife.Application.File;
 using AqLife.Domain.Entities.File;
 using AqLife.Shared.Tools;
+using System.Security.Cryptography;
 
 namespace AqLife.Application.File.Service
 {
@@ -13,8 +14,45 @@ namespace AqLife.Application.File.Service
         IFilePersistence persistence,
         Abstractions.Contracts.File.Storage.IFileStorage fileStorage,
         UploadContext uploadContext,
+        Abstractions.Contracts.File.Storage.IDirectFileStorage directFileStorage,
         ICreateMapper<FileMetaEntity, CreateFileCommand> fileMapper)
     {
+        public async Task<Guid> WriteDirectAsync(DirectUploadPayload payload, CancellationToken ct)
+        {
+            var metadata = await ((Abstractions.Contracts.File.Storage.IDirectFileStorage)directFileStorage)
+                .GetMetadataAsync(payload.StorageKey, ct);
+
+            if (metadata.ContentLength != payload.FileSize
+                || (!string.IsNullOrWhiteSpace(metadata.ContentType)
+                    && !string.Equals(metadata.ContentType, payload.ContentType, StringComparison.OrdinalIgnoreCase)))
+                throw new AqLife.Shared.Exceptions.RequestCheckException("R2 对象元数据与上传授权不匹配。");
+
+            uploadContext.SavePath.Add(payload.StorageKey);
+            await using var stream = await fileStorage.OpenReadAsync(payload.StorageKey, ct);
+            using var sha256 = SHA256.Create();
+            var hashBytes = await sha256.ComputeHashAsync(stream, ct);
+            var hash = Convert.ToHexString(hashBytes).ToLowerInvariant();
+
+            var existingFiles = await persistence.FindExistingFilesAsync([hash], payload.IsTemplate, ct);
+            if (existingFiles.TryGetValue(hash, out var existingId))
+            {
+                await fileStorage.DeleteAsync(payload.StorageKey, ct);
+                uploadContext.SavePath.Remove(payload.StorageKey);
+                return existingId;
+            }
+
+            var meta = new FileMetaEntity(payload.FileName, payload.FileSize, payload.CategoryId, payload.IsTemplate)
+                .UpdateHash(hash);
+
+            if (payload.ScheduledTime is DateTimeOffset scheduledTime)
+                meta.PublishMeta.Schedule(scheduledTime);
+            else
+                meta.PublishMeta.Publish();
+
+            await persistence.AddFileAsync(meta, ct);
+            return meta.UID;
+        }
+
         public async Task<List<Guid>> WriteAsync(UploadFilesCommand command, CancellationToken ct)
         {
             if (command.Files.Length == 0) return [];
