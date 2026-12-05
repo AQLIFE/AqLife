@@ -16,6 +16,11 @@ const login: Reactive<LoginCommand> = reactive({ accountName: '', secretKey: '' 
 const submitting = ref(false)
 const request = new AccountApi(apiConfiguration)
 
+function loginWithGitHub() {
+  const url = new URL('/api/Auth/github/start', apiConfiguration.basePath)
+  window.location.assign(url)
+}
+
 async function submitLogin() {
   if (submitting.value) return
 
@@ -93,6 +98,10 @@ async function submitLogin() {
         </ElButton>
       </ElForm>
 
+      <ElButton class="github-login-button" size="large" plain @click="loginWithGitHub">
+        使用 GitHub 登录
+      </ElButton>
+
       <footer class="auth-footer">
         <span>还没有完成系统初始化？</span>
         <button type="button" class="text-link" @click="router.push('/register')">创建账户</button>
@@ -143,6 +152,7 @@ async function submitLogin() {
 .login-form :deep(.el-input__wrapper.is-focus) { box-shadow: 0 0 0 1px var(--mgs-accent) inset; }
 .submit-button { width: 100%; height: 46px; margin-top: 4px; border-radius: 9px; font-weight: 650; }
 .button-icon { margin-left: 8px; }
+.github-login-button { width: 100%; height: 44px; margin-top: 12px; border-radius: 9px; font-weight: 600; }
 .auth-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--mgs-border); color: var(--mgs-muted); font-size: 12px; }
 .text-link { padding: 0; border: 0; background: none; color: var(--mgs-accent); font: inherit; font-weight: 650; cursor: pointer; }
 .text-link:hover { text-decoration: underline; }
