@@ -147,7 +147,7 @@ import {
 import { CategoryApi, CategoryQueryType, FileApi, FileScope, FileStatus, type CategoryDto, type FileDto, type TagDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { tokenStore } from '@aqlife/api-client'
-import { onBeforeMount, ref, computed, watch, type Component } from 'vue'
+import { onBeforeMount, onMounted, onBeforeUnmount, ref, computed, watch, type Component } from 'vue'
 import { useFileStore } from '@/stores/useFileStore'
 import { CopyDocument, Delete, Plus, Upload } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
@@ -652,6 +652,19 @@ async function loadFilesForMode() {
     notify.error(error instanceof Error ? error.message : '文件列表加载失败')
   }
 }
+
+function handlePreviewKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || (!previewImageUrl.value && !previewVideoUrl.value)) return
+  closeImagePreview()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handlePreviewKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handlePreviewKeydown)
+})
 
 onBeforeMount(loadFilesForMode)
 
