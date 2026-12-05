@@ -91,7 +91,8 @@ onMounted(async () => {
 
     if (result.challengeRequired) {
       if (!result.challengeId) throw new Error('服务器未返回 MFA Challenge。')
-      await router.replace({ path: '/mfa/challenge', query: { challengeId: result.challengeId } })
+      sessionStorage.setItem('aqlife:mfa-challenge', result.challengeId)
+      await router.replace('/mfa/challenge')
       return
     }
 
