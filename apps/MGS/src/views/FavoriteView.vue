@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
   ElMessageBox, ElOption, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, ElUpload,
@@ -102,6 +102,13 @@ function openCreate() {
   selectedFileIds.value = []
   selectedTagIds.value = []
   dialogVisible.value = true
+}
+
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'n') return
+  event.preventDefault()
+  if (dialogVisible.value || detailDialogVisible.value || fileDialogVisible.value || saving.value) return
+  openCreate()
 }
 
 async function loadFilePreviews(fileIds: string[]) {
@@ -245,7 +252,11 @@ function fileName(fileId?: string) {
   return files.value.find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
 }
 
+onMounted(() => {
+  window.addEventListener('keydown', handleCreateShortcut)
+})
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleCreateShortcut)
   Object.values(previewUrls.value).forEach(url => URL.revokeObjectURL(url))
   Object.values(detailImageUrls.value).forEach(url => URL.revokeObjectURL(url))
 })
