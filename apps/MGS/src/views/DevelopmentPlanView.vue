@@ -34,9 +34,9 @@ const dependencyForm = reactive({ predecessorId: '' })
 const nodes = computed(() => roadmap.value?.nodes ?? [])
 const dependencies = computed(() => roadmap.value?.dependencies ?? [])
 const selected = computed(() => nodes.value.find(x => x.uid === selectedId.value) ?? null)
+const selectedPlan = computed(() => store.selectedPlan)
 const selectedNodes = computed(() => nodes.value.filter(x => x.uid && selectedNodeIds.value.includes(x.uid)))
 const canBatchAddDependency = computed(() => selectedNodes.value.length >= 2 && !selectedPlan.value?.isArchived && selectedNodes.value.every(x => !x.isArchived))
-const selectedPlan = computed(() => store.selectedPlan)
 const completedCount = computed(() => nodes.value.filter(x => Number(x.status) === TodoStatus.Completed || x.status === 'Completed').length)
 const progress = computed(() => nodes.value.length ? Math.round(completedCount.value / nodes.value.length * 100) : 0)
 const nodeById = computed(() => new Map(nodes.value.filter(x => x.uid).map(x => [x.uid!, x])))
@@ -63,7 +63,6 @@ const edges = computed(() => dependencies.value.flatMap(edge => {
   return [{ id: edge.predecessorId + ':' + edge.successorId, d: `M ${x1} ${y1} C ${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`, blocked }]
 }))
 const incoming = computed(() => dependencies.value.filter(x => x.successorId === selectedId.value))
-const incomingIds = computed(() => new Set(incoming.value.map(x => x.predecessorId)))
 const dependencyTargetIds = computed(() => selectedNodeIds.value.length ? selectedNodeIds.value : selectedId.value ? [selectedId.value] : [])
 const availablePredecessors = computed(() => nodes.value.filter(node => {
   if (!node.uid || node.isArchived || dependencyTargetIds.value.includes(node.uid)) return false
@@ -132,7 +131,7 @@ async function refreshViews() {
   await Promise.all([loadRoadmap(false), store.fetchTodos()])
 }
 async function loadRoadmap(clearSelection = true) {
-  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; return }
+  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; selectedNodeIds.value = []; return }
   loading.value = true
   loadError.value = ''
   if (clearSelection) { selectedId.value = ''; selectedNodeIds.value = [] }
@@ -255,7 +254,7 @@ onBeforeUnmount(() => {
   <div class="roadmap-page">
     <MgsPageHeader
       title="开发路线图"
-      description="选中节点后可设置前置依赖；拖动节点并松开即可保存手动布局。"
+      description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可保存手动布局。"
     >
       <template #actions>
         <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton>
