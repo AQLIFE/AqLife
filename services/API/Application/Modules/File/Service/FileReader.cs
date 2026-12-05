@@ -72,7 +72,7 @@ namespace AqLife.Application.File.Service
 
             var fileName = fileInfo.FileName + fileInfo.Extension;
             var contentType = GetFileMimeType(fileInfo.StorageKey);
-            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
+            var expiresAt = DateTimeOffset.UtcNow.Add(scope == FileScope.Video ? TimeSpan.FromHours(1) : TimeSpan.FromMinutes(5));
             var url = await directFileStorage.CreateReadUrlAsync(
                 fileInfo.StorageKey,
                 expiresAt,
