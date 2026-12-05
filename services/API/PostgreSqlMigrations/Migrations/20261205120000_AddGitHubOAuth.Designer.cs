@@ -10,7 +10,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace PostgreSqlMigrations.Migrations
 {
-    partial class AddGitHubOAuth
+    public partial class AddGitHubOAuth
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
