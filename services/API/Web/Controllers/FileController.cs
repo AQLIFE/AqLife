@@ -27,6 +27,21 @@ namespace AqLife.Web.Controllers
         public async Task<PageResult<FileDto>> SearchFile([FromQuery] FileQuery query, CancellationToken ct)
             => await mediator.Send(query, ct);
 
+        /// <summary>
+        /// Verifies the current caller's file visibility and returns a short-lived URL.
+        /// File bytes are then transferred directly between the browser and object storage.
+        /// </summary>
+        [HttpGet("access"), AllowAnonymous]
+        public async Task<FileAccessUrlDto> GetFileAccessUrl(
+            [FromQuery] Guid uid,
+            [FromQuery] FileScope scope = FileScope.Default,
+            [FromQuery] bool download = false,
+            CancellationToken ct = default)
+        {
+            if (uid == Guid.Empty) throw new ArgumentException("无效的文件 UID。", nameof(uid));
+            return await fileReader.CreateAccessUrlAsync(uid, scope, download, ct);
+        }
+
         [HttpGet("preview"), AllowAnonymous]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> PreviewFile([FromQuery] PreviewFileQuery query, CancellationToken ct)
