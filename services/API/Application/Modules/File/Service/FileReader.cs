@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.StaticFiles;
 
 namespace AqLife.Application.File.Service
 {
-    public class FileReader(FileExtensionContentTypeProvider extProvider, ISearch<FileQuery, PageResult<FileDto>, FileMetaEntity> fileSearch, IFileStorage fileStorage)
+    public class FileReader(FileExtensionContentTypeProvider extProvider, ISearch<FileQuery, PageResult<FileDto>, FileMetaEntity> fileSearch, IFileStorage fileStorage, IDirectFileStorage directFileStorage)
     {
         private string GetFileMimeType(string filename)
         {
@@ -54,6 +54,34 @@ namespace AqLife.Application.File.Service
 
             var range = await fileStorage.OpenReadRangeAsync(fileInfo.StorageKey, start, end, ct);
             return (GetFileMimeType(fileInfo.StorageKey), range);
+        }
+
+        /// <summary>
+        /// Verifies the caller's existing FileScope visibility and returns a short-lived R2 URL.
+        /// The API authorizes the request; the browser transfers the file bytes directly with R2.
+        /// </summary>
+        public async Task<FileAccessUrlDto> CreateAccessUrlAsync(
+            Guid id,
+            FileScope scope,
+            bool download,
+            CancellationToken ct = default)
+        {
+            FileMetaEntity fileInfo = (await fileSearch.SearchAsync(
+                query: new FileQuery(UID: id, Scope: scope), ct)).FirstOrDefault()
+                ?? throw new ResourceNotFoundException("不存在文件记录");
+
+            var fileName = fileInfo.FileName + fileInfo.Extension;
+            var contentType = GetFileMimeType(fileInfo.StorageKey);
+            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
+            var url = await directFileStorage.CreateReadUrlAsync(
+                fileInfo.StorageKey,
+                expiresAt,
+                contentType,
+                fileName,
+                download,
+                ct);
+
+            return new FileAccessUrlDto(url, expiresAt, contentType, fileName);
         }
 
         public async Task<string> GetContentAsync(string fileName, CancellationToken ct)
