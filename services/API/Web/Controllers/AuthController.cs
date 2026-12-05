@@ -247,6 +247,9 @@ public sealed class AuthController(
             var secret = totpMfa.UnprotectSecret(settings.SecretProtected);
             if (totpMfa.TryVerifyCode(secret, code, DateTimeOffset.UtcNow, out var step))
             {
+                if (settings.LastTotpStep is long lastAcceptedStep && step <= lastAcceptedStep)
+                    return false;
+
                 var query = storage.AccountMfa.Where(item =>
                     item.AccountUID == accountUid && item.Enabled);
                 query = settings.LastTotpStep is long lastStep
