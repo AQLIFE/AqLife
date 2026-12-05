@@ -4,6 +4,7 @@
     <MgsPageContainer>
     <div class="account-tabs" role="tablist" aria-label="Account sections">
       <RouterLink class="account-tab" :class="{ active: route.path === '/account/profile' }" to="/account/profile"><ElIcon><User /></ElIcon><span>Profile</span><small>个人资料</small></RouterLink>
+      <RouterLink class="account-tab" :class="{ active: route.path === '/account/security' }" to="/account/security"><ElIcon><Shield /></ElIcon><span>Security</span><small>账户安全</small></RouterLink>
       <RouterLink class="account-tab" :class="{ active: route.path === '/account/subscriptions' }" to="/account/subscriptions"><ElIcon><Link /></ElIcon><span>Subscriptions</span><small>订阅管理</small></RouterLink>
     </div>
     <section class="account-content"><RouterView /></section>
@@ -12,7 +13,7 @@
 </template>
 <script setup lang="ts">
 import { ElIcon } from 'element-plus'
-import { Link, User } from '@element-plus/icons-vue'
+import { Link, Shield, User } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
