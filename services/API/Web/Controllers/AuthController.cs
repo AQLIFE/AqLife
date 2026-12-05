@@ -2,7 +2,8 @@ using AqLife.Application.Abstractions.Authentication;
 using AqLife.Domain.Entities;
 using AqLife.Infrastructure.Persistence;
 using AqLife.Shared.Options;
-using AqLife.Shared.Tools;\nusing AqLife.Shared.Utils;
+using AqLife.Shared.Tools;
+using AqLife.Shared.Utils;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -383,7 +384,8 @@ public sealed class AuthController(
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    public sealed record OAuthUnlinkRequest(string Password);\n    public sealed record OAuthExchangeRequest(string Code);
+    public sealed record OAuthUnlinkRequest(string Password);
+    public sealed record OAuthExchangeRequest(string Code);
     public sealed record OAuthExchangeResponse(string AccessToken);
 
     private sealed record GitHubUserResponse(long Id, string Login);
