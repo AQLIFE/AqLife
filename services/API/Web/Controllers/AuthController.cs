@@ -54,7 +54,7 @@ public sealed class AuthController(
 
     [HttpPost("mfa/setup")]
     [Authorize]
-    public async Task<IActionResult> SetupMfa(CancellationToken ct)
+    public async Task<IActionResult> SetupMfa(\n        [FromBody] MfaSetupRequest request,\n        CancellationToken ct)
     {
         var accountUid = User.TryGetAccountId();
         if (accountUid is null || accountUid == Guid.Empty)
@@ -64,6 +64,12 @@ public sealed class AuthController(
             .SingleOrDefaultAsync(item => item.UID == accountUid && item.IsValid, ct);
         if (account is null)
             return Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.Password) ||
+            !CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(account.LoginPasswordHash),
+                Convert.FromHexString(FastHash.GetSha256Hash(request.Password))))
+            return BadRequest(new { Error = "invalid_password" });
 
         var settings = await storage.AccountMfa
             .SingleOrDefaultAsync(item => item.AccountUID == accountUid, ct);
@@ -637,7 +643,7 @@ public sealed class AuthController(
 
     public sealed record OAuthUnlinkRequest(string Password);
     public sealed record OAuthExchangeRequest(string Code);
-    public sealed record MfaCodeRequest(string Code);
+    public sealed record MfaSetupRequest(string Password);\n    public sealed record MfaCodeRequest(string Code);
     public sealed record MfaChallengeRequest(string ChallengeId, string Code);
 
     private sealed record GitHubUserResponse(long Id, string Login);
