@@ -229,8 +229,8 @@ async function archivePlan() {
       <ElSegmented v-model="statusFilter" :options="statuses" />
       <ElSwitch v-model="showArchived" active-text="显示归档任务" />
     </MgsToolbar>
-    <MgsPageContainer>
-      <ElTable :data="visibleTodos" v-loading="store.loadingPlans || store.loadingTodos" row-key="uid" class="todo-table" empty-text="此开发计划还没有任务">
+    <MgsPageContainer class="todo-table-container">
+      <ElTable :data="visibleTodos" v-loading="store.loadingPlans || store.loadingTodos" row-key="uid" height="100%" class="todo-table" empty-text="此开发计划还没有任务">
         <ElTableColumn label="任务" min-width="280">
           <template #default="{ row }">
             <div class="task-title">{{ row.title || '（未命名任务）' }}</div>
@@ -284,10 +284,11 @@ async function archivePlan() {
 </template>
 
 <style scoped>
-.todo-view-root { min-height: 100%; }
+.todo-view-root { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.todo-table-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .plan-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plan-toolbar :deep(.el-select) { width: 240px; }
-.todo-table { width: 100%; }
+.todo-table { width: 100%; flex: 1; min-height: 0; }
 .task-title { font-weight: 650; }
 .task-description { margin-top: 4px; color: var(--el-text-color-secondary); font-size: 12px; white-space: pre-wrap; }
 .task-meta { display: flex; gap: 10px; margin-top: 5px; color: var(--el-text-color-secondary); font-size: 12px; }
