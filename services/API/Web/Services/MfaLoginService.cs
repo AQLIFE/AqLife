@@ -15,6 +15,12 @@ public sealed class MfaLoginService(
 {
     public async Task<AuthLoginResponse> CreateAsync(AccountEntity account, CancellationToken ct)
     {
+        var now = DateTimeOffset.UtcNow;
+        await storage.MfaChallenges
+            .Where(item => item.ExpiresAt < now.AddDays(-1) ||
+                           (item.ConsumedAt != null && item.ConsumedAt < now.AddDays(-1)))
+            .ExecuteDeleteAsync(ct);
+
         var settings = await storage.AccountMfa.AsNoTracking()
             .SingleOrDefaultAsync(item => item.AccountUID == account.UID && item.Enabled, ct);
         if (settings is null)
@@ -25,7 +31,7 @@ public sealed class MfaLoginService(
         {
             ChallengeHash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(challengeId))),
             AccountUID = account.UID,
-            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+            ExpiresAt = now.AddMinutes(5)
         });
         await storage.SaveChangesAsync(ct);
 
