@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   ElButton, ElDialog, ElMessage, ElOption, ElSelect,
 } from 'element-plus'
-import { Plus, Refresh, Lock } from '@element-plus/icons-vue'
+import { Plus, Refresh, Close } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -61,6 +61,7 @@ const incoming = computed(() => dependencies.value.filter(x => x.successorId ===
 const incomingIds = computed(() => new Set(incoming.value.map(x => x.predecessorId)))
 const availablePredecessors = computed(() => nodes.value.filter(x => x.uid !== selectedId.value && x.uid && !incomingIds.value.has(x.uid)))
 
+function closeDetail() { selectedId.value = '' }
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   const value = todo.status
@@ -86,16 +87,17 @@ async function changePlan(planId: string) {
   await loadRoadmap()
 }
 async function refreshViews() {
-  await Promise.all([loadRoadmap(), store.fetchTodos()])
+  await Promise.all([loadRoadmap(false), store.fetchTodos()])
 }
-async function loadRoadmap() {
-  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; return }
+async function loadRoadmap(clearSelection = true) {
+  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; return }
   loading.value = true
   loadError.value = ''
   try {
     roadmap.value = await todoApi.apiTodoRoadmapGet({ planId: selectedPlanId.value })
     localPositions.value = {}
-    if (!nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = nodes.value[0]?.uid ?? ''
+    if (clearSelection) selectedId.value = ''
+    else if (!nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = ''
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '路线图加载失败'
   } finally { loading.value = false }
@@ -206,7 +208,7 @@ onBeforeUnmount(() => {
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
-    <main class="roadmap-workspace" v-loading="loading">
+    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected }" v-loading="loading">
       <section ref="canvas" class="canvas-viewport">
         <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px' }">
         <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
@@ -226,7 +228,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
       <aside class="detail-panel" v-if="selected">
-        <div class="detail-kicker">SELECTED TASK</div>
+        <div class="detail-header"><div class="detail-kicker">SELECTED TASK</div><ElButton text circle :icon="Close" aria-label="关闭任务详情" @click="closeDetail" /></div>
         <h2>{{ titleOf(selected) }}</h2>
         <p class="detail-description">{{ selected.description || '暂无任务说明' }}</p>
         <div class="detail-state" :class="statusClass(selected)">{{ selected.isBlocked ? '被前置任务阻塞' : statusLabel(selected) }}</div>
@@ -247,7 +249,6 @@ onBeforeUnmount(() => {
           <p class="hint">只有全部前置任务完成后，该节点才会解除阻塞。移除前置依赖后，阻塞状态会根据剩余依赖重新计算。</p>
         </div>
       </aside>
-      <aside class="detail-panel empty-detail" v-else><Lock /><p>选择一个任务节点查看详情</p></aside>
     </main>
     </template>
     </MgsPageContainer>
@@ -271,7 +272,8 @@ onBeforeUnmount(() => {
 .stats-row strong { font-size: 18px; }
 .progress-track { height: 4px; border-radius: 5px; background: var(--el-fill-color); overflow: hidden; }
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
-.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr) 300px; min-height: 680px; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
+.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); min-height: 680px; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
+.roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
 .canvas-viewport { min-width: 0; min-height: 680px; overflow: auto; }
 .roadmap-canvas { position: relative; overflow: visible; min-width: 0; min-height: 680px; background-image: linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
 .edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
@@ -288,6 +290,7 @@ onBeforeUnmount(() => {
 .roadmap-node p { margin: 0 0 8px; font-size: 11px; color: var(--el-text-color-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .empty-canvas { position: absolute; inset: 0; display: grid; place-items: center; color: var(--el-text-color-secondary); }
 .detail-panel { padding: 20px 16px; background: var(--el-bg-color); border-left: 1px solid var(--el-border-color); }
+.detail-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .detail-panel h2 { font-size: 19px; margin: 9px 0; overflow-wrap: anywhere; }
 .detail-description { color: var(--el-text-color-secondary); font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
 .detail-state { display: inline-block; margin: 8px 0 12px; padding: 4px 8px; border-radius: 5px; font-size: 12px; background: var(--el-fill-color); }
@@ -299,8 +302,7 @@ onBeforeUnmount(() => {
 .dependency-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 12px; }
 .muted,.hint { color: var(--el-text-color-secondary); font-size: 12px; }
 .hint { line-height: 1.6; }
-.empty-detail { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--el-text-color-secondary); }
 .full-width { width: 100%; }
-@media (max-width: 1050px) { .roadmap-workspace { grid-template-columns: minmax(0,1fr); }.detail-panel { border-left: 0; border-top: 1px solid var(--el-border-color); }.stats-row { grid-template-columns: repeat(2,minmax(120px,1fr)); } }
+@media (max-width: 1050px) { .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr); }.detail-panel { border-left: 0; border-top: 1px solid var(--el-border-color); }.stats-row { grid-template-columns: repeat(2,minmax(120px,1fr)); } }
 @media (max-width: 650px) { .plan-select { width: 100%; }.stats-row { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 </style>
