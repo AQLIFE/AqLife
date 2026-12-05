@@ -14,7 +14,7 @@ public sealed class LocalDirectFileStorage : IDirectFileStorage
     public Task<string> CreateUploadUrlAsync(string key, string contentType, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
         => Task.FromException<string>(Unsupported());
 
-    public Task<string> CreateDownloadUrlAsync(string key, DateTimeOffset expiresAt, string? downloadFileName = null, CancellationToken cancellationToken = default)
+    public Task<string> CreateReadUrlAsync(string key, DateTimeOffset expiresAt, string contentType, string fileName, bool download, CancellationToken cancellationToken = default)
         => Task.FromException<string>(Unsupported());
 
     public Task<DirectObjectMetadata> GetMetadataAsync(string key, CancellationToken cancellationToken = default)
