@@ -15,6 +15,22 @@
       </ElForm>
     </div>
 
+    <div class="profile-card github-card">
+      <div class="profile-intro">
+        <div><h2>GitHub 登录</h2><p>绑定 GitHub 账户后，可以使用 GitHub 登录 AqLife。</p></div>
+      </div>
+      <div class="github-status">
+        <p v-if="githubStatus.isLinked">已绑定 GitHub：<strong>{{ githubStatus.login }}</strong></p>
+        <p v-else>尚未绑定 GitHub 账户。</p>
+        <ElButton
+          v-if="!githubStatus.isLinked"
+          type="primary"
+          :loading="githubLoading"
+          @click="startGitHubLink"
+        >绑定 GitHub</ElButton>
+      </div>
+    </div>
+
     <div class="profile-card password-card">
       <div class="profile-intro"><div><h2>修改密码</h2><p>使用当前密码验证身份，并设置新密码。</p></div></div>
       <ElForm label-position="top" class="password-form">
@@ -31,7 +47,7 @@
 import { notify } from '@aqlife/ui-shared'
 import { ElButton, ElForm, ElFormItem, ElInput, ElTooltip } from 'element-plus'
 import { Lock, Unlock } from '@element-plus/icons-vue'
-import { reactive, ref, type Ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { useAccountStore } from '@/stores/useAccountStore'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { AccountApi, type AccountProfile } from '@/api'
@@ -43,7 +59,58 @@ const accountStore = useAccountStore()
 const accountApi = new AccountApi(apiConfiguration)
 const avatarFile: Ref<File | null> = ref(null)
 const passwordSaving = ref(false)
+const githubLoading = ref(false)
+const githubStatus = ref<{ isLinked: boolean; login?: string }>({ isLinked: false })
 const password = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+
+async function loadGitHubStatus() {
+  const token = accountStore.bearerToken
+  if (!token) return
+
+  githubLoading.value = true
+  try {
+    const response = await fetch(
+      new URL('/api/Auth/github/status', apiConfiguration.basePath),
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    if (!response.ok) throw new Error('无法读取 GitHub 绑定状态。')
+    githubStatus.value = await response.json() as { isLinked: boolean; login?: string }
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '读取 GitHub 绑定状态失败')
+  } finally {
+    githubLoading.value = false
+  }
+}
+
+function startGitHubLink() {
+  const url = new URL('/api/Auth/github/start', apiConfiguration.basePath)
+  url.searchParams.set('purpose', 'link')
+  const popup = window.open(
+    url.toString(),
+    'aqlife-github-link',
+    'popup,width=600,height=720',
+  )
+  if (!popup) notify.warning('浏览器阻止了授权弹窗，请允许此网站打开弹窗后重试。')
+}
+
+function handleOAuthMessage(event: MessageEvent) {
+  if (event.origin !== window.location.origin) return
+  if (event.data?.type === 'aqlife:github-linked') {
+    notify.success('GitHub 账户绑定成功')
+    void loadGitHubStatus()
+  } else if (event.data?.type === 'aqlife:github-link-error') {
+    notify.error(typeof event.data.error === 'string' ? event.data.error : 'GitHub 绑定失败。')
+  }
+}
+
+onMounted(() => {
+  void loadGitHubStatus()
+  window.addEventListener('message', handleOAuthMessage)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleOAuthMessage)
+})
 
 function preview(): string {
   const avatar = accountStore.systemAccount?.avatar
@@ -109,6 +176,10 @@ async function updatePassword() {
 .profile-avatar :deep(.el-form-item__content) { justify-content: center; }
 .profile-fields { min-width: 0; }
 .password-form { max-width: 520px; }
+.github-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.github-status p { margin: 0; color: var(--mgs-secondary); font-size: 13px; }
+.github-status strong { color: var(--mgs-text); }
+@media (max-width: 520px) { .github-status { align-items: flex-start; flex-direction: column; } }
 .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .hint { margin-right: auto; color: var(--mgs-muted); font-size: 12px; }
 @media (max-width: 640px) {
