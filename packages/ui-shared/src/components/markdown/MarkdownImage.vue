@@ -11,6 +11,7 @@
         :max-scale="5"
         :min-scale="0.2"
         preview-teleported
+        :close-on-press-escape="true"
         fit="contain"
       />
       <ElCol v-if="title || alt" class="title">{{ title || alt }}</ElCol>
