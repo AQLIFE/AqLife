@@ -13,9 +13,7 @@ const router = useRouter()
 const accountStore = useAccountStore()
 const code = ref('')
 const submitting = ref(false)
-const challengeId = computed(() =>
-  typeof route.query.challengeId === 'string' ? route.query.challengeId : '',
-)
+const challengeId = computed(() => sessionStorage.getItem('aqlife:mfa-challenge') ?? '')
 
 async function verifyMfa() {
   if (submitting.value) return
@@ -49,6 +47,7 @@ async function verifyMfa() {
     const result = await response.json() as { accessToken?: string }
     if (!result.accessToken) throw new Error('服务器未返回登录凭证。')
 
+    sessionStorage.removeItem('aqlife:mfa-challenge')
     tokenStore.set(result.accessToken)
     accountStore.setToken(result.accessToken)
     accountStore.systemAccount = await new AccountApi(apiConfiguration).apiAccountGet()
@@ -79,7 +78,7 @@ async function verifyMfa() {
       <ElButton type="primary" size="large" :loading="submitting" @click="verifyMfa">
         验证并登录
       </ElButton>
-      <button class="back-link" type="button" @click="router.replace('/login')">返回登录</button>
+      <button class="back-link" type="button" @click="sessionStorage.removeItem('aqlife:mfa-challenge'); router.replace('/login')">返回登录</button>
     </section>
   </main>
 </template>
