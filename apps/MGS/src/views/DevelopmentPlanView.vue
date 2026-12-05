@@ -93,11 +93,11 @@ async function loadRoadmap(clearSelection = true) {
   if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; return }
   loading.value = true
   loadError.value = ''
+  if (clearSelection) selectedId.value = ''
   try {
     roadmap.value = await todoApi.apiTodoRoadmapGet({ planId: selectedPlanId.value })
     localPositions.value = {}
-    if (clearSelection) selectedId.value = ''
-    else if (!nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = ''
+    if (!clearSelection && !nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = ''
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '路线图加载失败'
   } finally { loading.value = false }
