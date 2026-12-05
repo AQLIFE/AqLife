@@ -129,16 +129,23 @@ async function loadArticle(guid: string) {
   const finishLoading = editorLoading.begin()
 
   try {
-    const [previewResponse, metadata] = await Promise.all([
-      fileApi.apiFilePreviewGetRaw({ uID: guid }),
+    const [directUrl, metadata] = await Promise.all([
+      getDirectFileUrl(guid, FileScope.Blog),
       fileApi.apiFileGet({ uID: guid }),
     ])
 
-    if (previewResponse.raw.status !== 200) {
-      throw new Error(`无法加载博文（HTTP ${previewResponse.raw.status}）`)
+    let content: string
+    if (directUrl) {
+      const response = await fetch(directUrl)
+      if (!response.ok) throw new Error(`无法加载博文（HTTP ${response.status}）`)
+      content = await response.text()
+    } else {
+      const previewResponse = await fileApi.apiFilePreviewGetRaw({ uID: guid })
+      if (previewResponse.raw.status !== 200) {
+        throw new Error(`无法加载博文（HTTP ${previewResponse.raw.status}）`)
+      }
+      content = await previewResponse.raw.text()
     }
-
-    const content = await previewResponse.raw.text()
     if (version !== articleLoadVersion) return
 
     const dto = metadata.items?.[0]
