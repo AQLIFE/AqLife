@@ -6,6 +6,7 @@ import IconRegister from '~icons/aqlife/register-icon'
 import IconMarkdown from '~icons/aqlife/markdown-icon'
 import IconUnlink from  '~icons/aqlife/Unlink-icon'
 import IconArchive from  '~icons/aqlife/archive-icon'
+import IconSafe from '~icons/aqlife/safe-icon'
 import IconPlan from '~icons/aqlife/plan-icon'
 import IconArchitecture from '~icons/aqlife/architecture-icon'
 
@@ -20,5 +21,6 @@ export const mgsIconRegistry: Record<MgsIconName, Component> = {
   [MgsIconName.UnLink]: IconUnlink,  
   [MgsIconName.Plan]: IconPlan,
   [MgsIconName.Architecture]:IconArchitecture,
-  [MgsIconName.Archive]: IconArchive
+  [MgsIconName.Archive]: IconArchive,
+  [MgsIconName.Safe]: IconSafe
 }
