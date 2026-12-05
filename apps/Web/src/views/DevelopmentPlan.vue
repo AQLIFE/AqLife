@@ -69,8 +69,6 @@ async function loadRoadmap() {
   loading.value = true
   try {
     roadmap.value = await api.apiTodoRoadmapGet({ planId: selectedPlanId.value })
-    selectedId.value = ''
-    mobileDetailOpen.value = false
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
   } finally { loading.value = false }
