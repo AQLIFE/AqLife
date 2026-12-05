@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { useTagStore } from '@/stores/tagStore';
-import { onBeforeMount, ref } from 'vue';
+import { onBeforeMount, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElButton } from 'element-plus';
-import { FileOrder, FileScope, TagApi, FileApi, type BlogCategoryStatistics, type FileDto } from '@/api';
+import { FileOrder, FileScope, TagApi, CategoryApi, FileApi, CategoryQueryType, type CategoryDto, type FileDto } from '@/api';
 import { apiConfiguration } from '@/services/api';
 // import { View, Timer } from '@element-plus/icons-vue';
 import { useBlogStore } from '../stores/fileStore';
 
-const BlogCategoryView = ref<BlogCategoryStatistics[]>([])
+const BlogCategoryView = ref<CategoryDto[]>([])
 
 // const category = computed(() => useTagStore().tagList.filter(e => e.isCategory))
 const hotList = ref<FileDto[]>()
 const fileApi = new FileApi(apiConfiguration)
 const fileStore = useBlogStore()
+const route = useRoute()
 async function loadAllPublishedBlogCount(): Promise<number> {
     let page = 1
     const pageSize = 100
@@ -48,6 +50,7 @@ async function handleFilter(tagId: string) {
 
 onBeforeMount(async () => {
     const tagApi = new TagApi(apiConfiguration)
+    const categoryApi = new CategoryApi(apiConfiguration)
     const tagStore = useTagStore()
 
     if (tagStore.tagList.length === 0) {
@@ -55,17 +58,31 @@ onBeforeMount(async () => {
     }
 
     const [categories, allPublishedBlogCount, popular] = await Promise.all([
-        tagApi.apiTagOverviewGet(),
+        categoryApi.apiCategoryGet({ searchType: CategoryQueryType.File }),
         loadAllPublishedBlogCount(),
         fileApi.apiFileGet({ scope: FileScope.Blog, order: FileOrder.MostViewed, pageSize: 5 }),
     ])
 
     BlogCategoryView.value = [
-        ...categories,
-        { uid: '', categoryName: 'ALL', categoryCount: allPublishedBlogCount },
+        ...(categories.items ?? []),
+        { uid: '', categoryName: 'ALL', count: allPublishedBlogCount },
     ]
     hotList.value = popular.items ?? []
 })
+
+watch(
+    () => route.path,
+    async (path, previousPath) => {
+        if (previousPath?.startsWith('/preview/') && path === '/blog') {
+            const result = await fileApi.apiFileGet({
+                scope: FileScope.Blog,
+                order: FileOrder.MostViewed,
+                pageSize: 5,
+            })
+            hotList.value = result.items ?? []
+        }
+    },
+)
 </script>
 
 <template>
@@ -77,12 +94,12 @@ onBeforeMount(async () => {
             </h3>
 
             <div v-for="item in BlogCategoryView" :key="item.uid!" class="overview-item">
-                <ElButton type="info" link @click="handleFilter(item.uid??'')">
+                <ElButton type="info" link @click="handleFilter(item.uid ?? '')">
                     {{ item.categoryName }}
                 </ElButton>
 
                 <span>
-                    {{ item.categoryCount }}
+                    {{ item.count }}
                 </span>
             </div>
         </section>

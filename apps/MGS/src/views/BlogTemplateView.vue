@@ -7,6 +7,7 @@
       </template>
     </MgsPageHeader>
 
+    <MgsPageContainer class="workspace-container">
     <div class="workspace">
       <aside class="template-panel">
         <div class="panel-title">
@@ -60,6 +61,8 @@
               <ElButton type="primary" :disabled="!canSaveNewTemplate || saving" @click="saveNewTemplate">保存模板</ElButton>
             </template>
             <template v-else-if="creatingArticle">
+              <input ref="videoInput" type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple hidden @change="onVideoSelected">
+              <ElButton @click="chooseVideo">插入视频</ElButton>
               <ElButton @click="cancelCreatingArticle">取消</ElButton>
               <ElButton
                 type="primary"
@@ -116,27 +119,23 @@
 
 
 
+        <div v-if="creatingArticle && videoUploads.length" class="video-upload-queue">
+          <div v-for="item in videoUploads" :key="item.id" class="video-upload-item">
+            <span class="video-upload-name">{{ item.name }}</span>
+            <span>{{ item.state === 'queued' ? '排队中' : item.state === 'uploading' ? '上传中 ' + item.progress + '%' : item.state === 'completed' ? '已完成' : '上传失败' }}</span>
+            <span v-if="item.error" class="video-upload-error">{{ item.error }}</span>
+        <ElButton v-if="item.state === 'failed'" text type="primary" @click="retryVideoUpload(item.id)">重试</ElButton>
+          </div>
+        </div>
         <div class="sheet">
           <div class="sheet-toolbar">
-            <div class="sheet-cell row-number">#</div>
             <div class="sheet-cell">正文 / Markdown</div>
             <div class="sheet-cell preview-heading">实时预览</div>
           </div>
 
           <div class="sheet-body">
-            <div class="line-numbers">
-              <div v-for="(_, index) in bodyLines" :key="index">{{ index + 1 }}</div>
-            </div>
-            <div class="markdown-input">
-              <ElInput
-                v-model="draft.content"
-                type="textarea"
-                resize="none"
-                :readonly="!creatingTemplate && !editing && !creatingArticle"
-                :placeholder="creatingTemplate || editing || creatingArticle ? '编辑 Markdown 内容...' : '模板内容加载中...'"
-              />
-            </div>
-            <div class="preview" v-loading="markdownRenderRef?.loading">
+            <div ref="markdownEditorContainer" class="markdown-editor" v-loading="imageUploading" />
+            <div class="render" v-loading="markdownRenderRef?.loading">
               <MarkdownRender ref="markdownRenderRef" :markdown="draft.content" :baseurl="baseurl" :file-resolver="markdownFileResolver" />
             </div>
           </div>
@@ -151,11 +150,13 @@
         </div>
       </main>
     </div>
+    </MgsPageContainer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, reactive, ref } from 'vue'
+import { notify } from '@aqlife/ui-shared'
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ElButton,
@@ -163,18 +164,22 @@ import {
   ElFormItem,
   ElIcon,
   ElInput,
-  ElMessage,
   ElMessageBox,
   ElTag,
 } from 'element-plus'
 import { Edit, InfoFilled, Plus } from '@element-plus/icons-vue'
+import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
+import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { FileApi, FileScope, type FileDto, type TagDto } from '@/api'
+import { tokenStore } from '@aqlife/api-client'
 import { apiConfiguration } from '@/services/api'
 import { useFileStore } from '@/stores/useFileStore'
 import { FileContentUpdateWorkflow, FileDeleteWorkflow } from '@/workflow'
 import TagSelect from '@/components/TagSelect.vue'
+import { useMarkdownClipboardImagePaste } from '@/composables/useMarkdownClipboardImagePaste'
+import { useMarkdownVideoUploadQueue } from '@/composables/useMarkdownVideoUploadQueue'
 
 type BlogTemplate = FileDto
 
@@ -182,10 +187,34 @@ const baseurl = import.meta.env.VITE_API
 const router = useRouter()
 const fileApi = new FileApi(apiConfiguration)
 const fileStore = useFileStore()
+const videoInput = ref<HTMLInputElement>()
+const { items: videoUploads, busy: videoUploading, addFiles: queueVideos, retry: retryVideoUpload, waitForAll: waitForVideoUploads } = useMarkdownVideoUploadQueue(() => markdownEditor, fileApi)
+const newArticleDraftKey = 'aqlife:new-blog-draft'
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const articleBaselineContent = ref('')
+const articleDirty = computed(() => creatingArticle.value && (articleDraft.title.trim().length > 0 || draft.content !== articleBaselineContent.value || videoUploading.value))
 const markdownFileResolver = {
   async getFile(uid: string): Promise<FileDto | undefined> {
-    const result = await fileApi.apiFileGet({ uID: uid,scope:FileScope.Image })
-    return result.items?.[0]
+    const image = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Image })
+    if (image.items?.[0]) return image.items[0]
+    const video = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Video })
+    return video.items?.[0]
+  },
+  async getVideoUrl(uid: string): Promise<string | undefined> {
+    const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+    const headers = new Headers()
+    const token = tokenStore.get()
+    if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+    const response = await fetch(`${basePath}/api/File/video-preview-ticket?uid=${encodeURIComponent(uid)}`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+    })
+    if (!response.ok) return undefined
+    const result = await response.json() as { ticket?: string }
+    if (!result.ticket) return undefined
+    const playbackUrl = new URL(`${basePath}/api/File/video-stream?UID=${encodeURIComponent(uid)}&ticket=${encodeURIComponent(result.ticket)}`, window.location.href)
+    return playbackUrl.toString()
   },
 }
 
@@ -214,6 +243,68 @@ const articleDraft = reactive<{
 
 const draft = reactive({
   content: '',
+})
+
+const markdownEditorContainer = ref<HTMLElement>()
+let markdownEditor: monaco.editor.IStandaloneCodeEditor | undefined
+const markdownEditable = computed(() => creatingTemplate.value || editing.value || creatingArticle.value)
+const { uploading: imageUploading, onPaste: onMarkdownPaste } = useMarkdownClipboardImagePaste({
+  getEditor: () => markdownEditor,
+  isEnabled: () => markdownEditable.value,
+  uploadFiles: async files => {
+    const uids = await fileApi.apiFileUploadMultiplePost({ files })
+    await Promise.all(uids.map(uid =>
+      fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
+    ))
+    return uids
+  },
+})
+
+watch([() => draft.content, () => articleDraft.title], () => {
+  if (!articleDirty.value) return
+  try {
+    localStorage.setItem(newArticleDraftKey, JSON.stringify({ title: articleDraft.title, content: draft.content, savedAt: Date.now() }))
+  } catch { /* Storage may be unavailable or full. */ }
+}, { flush: 'sync' })
+
+watch(() => draft.content, content => {
+  if (markdownEditor && markdownEditor.getValue() !== content) {
+    markdownEditor.setValue(content)
+  }
+})
+
+watch(markdownEditable, editable => {
+  markdownEditor?.updateOptions({ readOnly: !editable })
+})
+
+onMounted(() => {
+  window.addEventListener('beforeunload', warnBeforeUnload)
+  if (!markdownEditorContainer.value) return
+
+  markdownEditor = monaco.editor.create(markdownEditorContainer.value, {
+    value: draft.content,
+    language: 'markdown',
+    theme: 'vs',
+    fontFamily: 'Cascadia Code PL',
+    automaticLayout: true,
+    minimap: { enabled: false },
+    wordWrap: 'on',
+    fontSize: 14,
+    readOnly: !markdownEditable.value,
+  })
+
+  markdownEditor.onDidChangeModelContent(() => {
+    const content = markdownEditor?.getValue()
+    if (content !== undefined && draft.content !== content) draft.content = content
+  })
+
+  markdownEditorContainer.value.addEventListener('paste', onMarkdownPaste, true)
+})
+
+onBeforeUnmount(() => {
+  markdownEditorContainer.value?.removeEventListener('paste', onMarkdownPaste, true)
+  window.removeEventListener('beforeunload', warnBeforeUnload)
+  markdownEditor?.dispose()
 })
 const markdownRenderRef = ref<{ loading: boolean } | null>(null)
 
@@ -267,7 +358,7 @@ async function selectTemplate(uid: string) {
     draft.content = content
     editing.value = false
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '模板加载失败')
+    notify.error(error instanceof Error ? error.message : '模板加载失败')
   } finally {
     loading.value = false
   }
@@ -315,13 +406,12 @@ async function saveNewTemplate() {
 
   saving.value = true
   try {
-    const contentFile = new File([draft.content], name, { type: 'text/markdown' })
-    const uids = await fileApi.apiFileUploadPost({
+    const resolvedContent = draft.content
+    const contentFile = new File([resolvedContent], name, { type: 'text/markdown' })
+    const uid = await fileApi.apiFileUploadPost({
       isTemplate: true,
-      file: [contentFile],
+      file: contentFile,
     })
-
-    const uid = uids[0]
     if (!uid) throw new Error('模板创建失败')
 
     const tagUids = templateTags.value
@@ -335,10 +425,11 @@ async function saveNewTemplate() {
 
     creatingTemplate.value = false
     templateDraft.name = ''
+    draft.content = resolvedContent
     await loadTemplates(uid)
-    ElMessage.success('模板已创建')
+    notify.success('模板已创建')
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '模板创建失败')
+    notify.error(error instanceof Error ? error.message : '模板创建失败')
   } finally {
     saving.value = false
   }
@@ -351,10 +442,12 @@ async function saveTemplate() {
   saving.value = true
   try {
     let updated = current
+    let resolvedContent = draft.content
 
     if (draft.content !== selectedTemplateContent.value) {
+      resolvedContent = draft.content
       const fileName = (current.fileName || 'template') + (current.fileType || '.md')
-      const contentFile = new File([draft.content], fileName, { type: 'text/markdown' })
+      const contentFile = new File([resolvedContent], fileName, { type: 'text/markdown' })
 
       updated = await new FileContentUpdateWorkflow(
         current,
@@ -376,13 +469,14 @@ async function saveTemplate() {
     }
 
     selectedTemplate.value = updated
-    selectedTemplateContent.value = draft.content
-    templateTags.value = [...(updated.tags ?? templateTags.value)]
+    draft.content = resolvedContent
+    selectedTemplateContent.value = resolvedContent
+      templateTags.value = [...(updated.tags ?? templateTags.value)]
     templates.value = templates.value.map(item => item.uid === updated.uid ? updated : item)
     editing.value = false
-    ElMessage.success('模板已保存')
+    notify.success('模板已保存')
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '模板保存失败')
+    notify.error(error instanceof Error ? error.message : '模板保存失败')
   } finally {
     saving.value = false
   }
@@ -417,13 +511,47 @@ async function deleteTemplate(template: BlogTemplate) {
       }
     }
 
-    ElMessage.success('模板已删除')
+    notify.success('模板已删除')
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(error instanceof Error ? error.message : '模板删除失败')
+    notify.error(error instanceof Error ? error.message : '模板删除失败')
   } finally {
     loading.value = false
   }
+}
+
+async function restoreNewArticleDraft() {
+  try {
+    const raw = localStorage.getItem(newArticleDraftKey)
+    if (!raw) return
+    const saved = JSON.parse(raw) as { title?: string; content?: string; savedAt?: number }
+    if (!saved.savedAt || Date.now() - saved.savedAt > DRAFT_TTL_MS || !saved.content || (saved.content === articleBaselineContent.value && !saved.title)) {
+      localStorage.removeItem(newArticleDraftKey)
+      return
+    }
+    try {
+      await ElMessageBox.confirm('发现 7 天内保存的本地未提交博文，是否恢复？', '恢复博文草稿', { confirmButtonText: '恢复草稿', cancelButtonText: '不恢复', type: 'info' })
+      articleDraft.title = saved.title ?? ''
+      draft.content = saved.content
+      markdownEditor?.setValue(saved.content)
+      notify.success('已恢复本地博文草稿')
+      if (saved.content.includes('pending-video:')) notify.warning('草稿中有尚未上传的视频占位符；浏览器未保存视频文件，请删除该占位行后重新插入视频。')
+    } catch { localStorage.removeItem(newArticleDraftKey) }
+  } catch { /* Ignore unavailable or malformed local drafts. */ }
+}
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (!articleDirty.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+function chooseVideo() { videoInput.value?.click() }
+function onVideoSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  try { queueVideos(files) } catch (error) { notify.warning(error instanceof Error ? error.message : '无法添加视频') }
 }
 
 function sameTagSelection(left: TagDto[], right: TagDto[]): boolean {
@@ -449,6 +577,8 @@ function startCreatingArticle() {
   creatingArticle.value = true
   articleDraft.title = ''
   articleDraft.tags = [...(template.tags ?? [])]
+  articleBaselineContent.value = draft.content
+  void restoreNewArticleDraft()
 }
 
 function startCreatingArticleWithoutTemplate() {
@@ -459,6 +589,8 @@ function startCreatingArticleWithoutTemplate() {
   articleDraft.title = ''
   articleDraft.tags = []
   draft.content = '# {{title}}\n\n'
+  articleBaselineContent.value = draft.content
+  void restoreNewArticleDraft()
 }
 
 function cancelCreatingArticle() {
@@ -476,19 +608,19 @@ async function createArticle() {
 
   if ((articleUsesTemplate.value && !template?.uid) || !draft.content || !title || creatingArticleBusy.value) return
 
-  const content = draft.content.replaceAll('{{title}}', title)
   const fileName = sanitizeFileName(title) + '.md'
 
   creatingArticleBusy.value = true
   loading.value = true
 
   try {
-    const uids = await fileApi.apiFileUploadPost({
+    await waitForVideoUploads()
+    if (draft.content.includes('pending-video:')) throw new Error('草稿中仍有未完成的视频占位符，请重新插入视频后再保存。')
+    const resolvedContent = draft.content.replaceAll('{{title}}', title)
+    const uid = await fileApi.apiFileUploadPost({
       isTemplate: false,
-      file: [new File([content], fileName, { type: 'text/markdown' })],
+      file: new File([resolvedContent], fileName, { type: 'text/markdown' }),
     })
-
-    const uid = uids[0]
     if (!uid) throw new Error('博文创建失败')
 
     let article = (await fileApi.apiFileGet({ uID: uid })).items?.[0]
@@ -507,10 +639,12 @@ async function createArticle() {
 
     article = (await fileApi.apiFileGet({ uID: uid })).items?.[0] ?? article
     creatingArticle.value = false
-    ElMessage.success('博文已创建')
+    localStorage.removeItem(newArticleDraftKey)
+    draft.content = resolvedContent
+    notify.success('博文已创建')
     await router.push('/file/' + uid)
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '博文创建失败')
+    notify.error(error instanceof Error ? error.message : '博文创建失败')
   } finally {
     creatingArticleBusy.value = false
     loading.value = false
@@ -522,7 +656,7 @@ onBeforeMount(async () => {
     loading.value = true
     await loadTemplates()
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '模板列表加载失败')
+    notify.error(error instanceof Error ? error.message : '模板列表加载失败')
   } finally {
     loading.value = false
   }
@@ -531,7 +665,8 @@ onBeforeMount(async () => {
 
 <style scoped>
 .template-view { min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--mgs-bg); }
-.workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); padding: 0 28px 18px; gap: 18px; }
+.workspace-container { flex:1; min-height:0; display:flex; padding-bottom:24px; }
+.workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); padding: 0; gap: 18px; }
 .template-panel { min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--mgs-border); border-radius: var(--mgs-radius); background: var(--mgs-surface); overflow: hidden; }
 .panel-title { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--mgs-border); }
 .title { font-size: 15px; font-weight: 650; }
@@ -557,25 +692,23 @@ onBeforeMount(async () => {
 .form-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 14px; }
 .article-form .form-row { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); }
 .meta-form :deep(.el-form-item) { margin-bottom: 12px; }
+.video-upload-queue { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0; font-size: 12px; }
+.video-upload-item { display: flex; align-items: center; gap: 8px; min-width: 240px; }
+.video-upload-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-upload-error { color: var(--el-color-danger); }
 .sheet { min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--mgs-border); border-radius: var(--mgs-radius); background: var(--mgs-surface); box-shadow: var(--mgs-shadow); }
-.sheet-toolbar { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); flex: 0 0 34px; border-bottom: 1px solid var(--mgs-border); background: var(--mgs-surface-soft); }
+.sheet-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 0 0 34px; border-bottom: 1px solid var(--mgs-border); background: var(--mgs-surface-soft); }
+.sheet-body { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .sheet-cell { display: flex; align-items: center; padding: 0 10px; border-right: 1px solid var(--mgs-border); color: var(--mgs-muted); font-size: 12px; }
-.row-number { justify-content: center; padding: 0; }
-.preview-heading { border-right: 0; }
-.sheet-body { min-height: 0; flex: 1; display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); }
-.line-numbers { overflow: hidden; padding-top: 8px; text-align: center; background: var(--mgs-surface-soft); color: var(--mgs-muted); font: 13px/22px monospace; user-select: none; }
-.markdown-input { min-width: 0; border-right: 1px solid var(--mgs-border); }
-.markdown-input :deep(.el-textarea), .markdown-input :deep(.el-textarea__inner) { height: 100%; }
-.markdown-input :deep(.el-textarea__inner) { border: 0; border-radius: 0; padding: 8px 12px; resize: none; box-shadow: none; font: 14px/22px 'Cascadia Code PL', monospace; }
-.markdown-input :deep(.el-textarea__inner[readonly]) { background: var(--mgs-surface); cursor: default; }
-.preview { min-width: 0; overflow: auto; padding: 10px 18px; }
+.markdown-editor { min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--mgs-border); }
+.render { min-width: 0; min-height: 0; overflow: auto; padding: 18px 24px 32px; background: var(--mgs-surface); }
 .status-bar { height: 30px; flex: 0 0 30px; display: flex; align-items: center; gap: 18px; color: var(--mgs-muted); font-size: 12px; }
 .status-bar span:last-child { margin-left: auto; }
 .status-ready { color: var(--mgs-success); }
 .status-editing { color: var(--mgs-accent); }
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 220px minmax(0, 1fr); padding: 0 16px 16px; }
-  .sheet-toolbar, .sheet-body { grid-template-columns: 36px minmax(0, 1fr); }
-  .preview, .preview-heading { display: none; }
+  .sheet-toolbar, .sheet-body { grid-template-columns: minmax(0, 1fr); }
+  .render, .preview-heading { display: none; }
 }
 </style>

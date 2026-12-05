@@ -1,10 +1,10 @@
-﻿using AqLife.Domain.Contracts;
-using AqLife.Shared.IView;
+﻿using AqLife.Application.Abstractions.Commands;
+using AqLife.Shared.Contracts;
 
 namespace AqLife.Application.Abstractions.Search
 {
-    public interface ISearch<TQuery, TEntity, TEntityDto>
-    //where TQuery : IQuery<IEnumerable<TEntityDto>>
+    public interface ISearch<TQuery,TReseponse, TEntity>
+    where TQuery : IQuery<TReseponse> // 备用吧,等待未来实现
     where TEntity : IEntity
     {
         Task<IQueryable<TEntity>> SearchAsync(TQuery query, CancellationToken ct);
