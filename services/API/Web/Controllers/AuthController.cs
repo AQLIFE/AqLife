@@ -25,7 +25,8 @@ public sealed class AuthController(
     IHttpClientFactory httpClientFactory,
     IOptions<GitHubOAuthOptions> options,
     ITokenProvider<AccountEntity> tokenProvider,
-    TotpMfaService totpMfa) : ControllerBase
+    TotpMfaService totpMfa,
+    MfaLoginService mfaLoginService) : ControllerBase
 {
     private const string GitHubProvider = "GitHub";
     private readonly GitHubOAuthOptions _options = options.Value;
@@ -219,27 +220,6 @@ public sealed class AuthController(
 
         await transaction.CommitAsync(ct);
         return Ok(new AuthLoginResponse(tokenProvider.CreateToken(account), false, null));
-    }
-
-    private async Task<AuthLoginResponse> CreateLoginResponseAsync(
-        AccountEntity account,
-        CancellationToken ct)
-    {
-        var settings = await storage.AccountMfa.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.AccountUID == account.UID && item.Enabled, ct);
-        if (settings is null)
-            return new AuthLoginResponse(tokenProvider.CreateToken(account), false, null);
-
-        var challengeId = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        storage.MfaChallenges.Add(new MfaChallengeEntity
-        {
-            ChallengeHash = Hash(challengeId),
-            AccountUID = account.UID,
-            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
-        });
-        await storage.SaveChangesAsync(ct);
-
-        return new AuthLoginResponse(null, true, challengeId);
     }
 
     private async Task<bool> ConsumeMfaFactorAsync(
@@ -596,7 +576,7 @@ public sealed class AuthController(
         if (account is null)
             return Unauthorized();
 
-        return Ok(await CreateLoginResponseAsync(account, ct));
+        return Ok(await mfaLoginService.CreateAsync(account, ct));
     }
 
     private async Task<string> ExchangeGitHubCodeAsync(
@@ -657,7 +637,6 @@ public sealed class AuthController(
 
     public sealed record OAuthUnlinkRequest(string Password);
     public sealed record OAuthExchangeRequest(string Code);
-    public sealed record AuthLoginResponse(string? AccessToken, bool ChallengeRequired, string? ChallengeId);
     public sealed record MfaCodeRequest(string Code);
     public sealed record MfaChallengeRequest(string ChallengeId, string Code);
 
