@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { ElButton, ElDialog, ElOption, ElSelect, ElTag, ElMessage } from 'element-plus'
 import { Refresh, Close } from '@element-plus/icons-vue'
 import { TodoApi, TodoStatus, type TodoDto, type TodoRoadmapDto } from '@/api'
@@ -12,6 +12,8 @@ const roadmap = ref<TodoRoadmapDto | null>(null)
 const loading = ref(false)
 const selectedId = ref('')
 const mobileDetailOpen = ref(false)
+const canvasZoom = ref(1)
+const canvasFullscreen = ref(false)
 const plans = computed(() => store.plans)
 const selectedPlanId = computed(() => store.selectedPlanId)
 const nodes = computed(() => roadmap.value?.nodes ?? [])
@@ -50,6 +52,23 @@ function closeDetail() {
   mobileDetailOpen.value = false
 }
 function clearSelection() { selectedId.value = '' }
+function zoomCanvas(event: WheelEvent) {
+  const viewport = event.currentTarget as HTMLElement
+  const previous = canvasZoom.value
+  const next = Math.min(2.5, Math.max(0.35, previous * Math.exp(-event.deltaY * 0.001)))
+  if (next === previous) return
+  const rect = viewport.getBoundingClientRect()
+  const pointerX = event.clientX - rect.left
+  const pointerY = event.clientY - rect.top
+  const contentX = (viewport.scrollLeft + pointerX) / previous
+  const contentY = (viewport.scrollTop + pointerY) / previous
+  canvasZoom.value = next
+  void nextTick(() => {
+    viewport.scrollLeft = contentX * next - pointerX
+    viewport.scrollTop = contentY * next - pointerY
+  })
+}
+function toggleCanvasFullscreen() { canvasFullscreen.value = !canvasFullscreen.value }
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   if (todo.status === 'Completed' || Number(todo.status) === TodoStatus.Completed) return 3
@@ -106,9 +125,17 @@ onMounted(refresh)
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
-    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected }" v-loading="loading || store.loadingPlans">
-      <section class="canvas-viewport">
-        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px' }">
+    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected, 'is-fullscreen': canvasFullscreen }" v-loading="loading || store.loadingPlans">
+      <section class="canvas-viewport" @wheel.prevent="zoomCanvas">
+        <div class="canvas-controls">
+          <ElButton size="small" @click="toggleCanvasFullscreen">{{ canvasFullscreen ? '退出全屏' : '全屏画布' }}</ElButton>
+          <ElButton size="small" :disabled="canvasZoom <= 0.35" @click="canvasZoom = Math.max(0.35, canvasZoom - 0.1)">−</ElButton>
+          <span>{{ Math.round(canvasZoom * 100) }}%</span>
+          <ElButton size="small" :disabled="canvasZoom >= 2.5" @click="canvasZoom = Math.min(2.5, canvasZoom + 0.1)">+</ElButton>
+          <ElButton size="small" @click="canvasZoom = 1">重置</ElButton>
+        </div>
+        <div class="canvas-zoom-layer" :style="{ width: canvasWidth * canvasZoom + 'px', height: canvasHeight * canvasZoom + 'px' }">
+        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})` }">
           <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
             <defs><marker id="public-roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
             <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#public-roadmap-arrow)" />
@@ -123,6 +150,7 @@ onMounted(refresh)
             <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid).length }} 项前置依赖</span><span v-if="node.uncompletedDependencyCount">{{ node.uncompletedDependencyCount }} 项未完成</span></div>
           </article>
           <div v-if="!nodes.length" class="empty-canvas">当前没有可公开展示的任务节点。</div>
+        </div>
         </div>
       </section>
       <aside class="detail-panel" v-if="selected">
@@ -190,7 +218,14 @@ onMounted(refresh)
 .progress-track { height:4px; border-radius:5px; background:var(--el-fill-color); overflow:hidden; }.progress-track i { display:block; height:100%; background:var(--el-color-success); }
 .roadmap-workspace { display:grid; grid-template-columns:minmax(0,1fr); min-height:600px; border:1px solid var(--el-border-color); border-radius:10px; overflow:hidden; background:var(--el-bg-color-page); }
 .roadmap-workspace.has-detail { grid-template-columns:minmax(0,1fr) 300px; }
-.canvas-viewport { min-width:0; min-height:600px; overflow:auto;scrollbar-width: none; }.roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
+.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
+.roadmap-workspace.is-fullscreen .detail-panel { display:none; }
+.canvas-viewport { position:relative; min-width:0; min-height:600px; overflow:auto; scrollbar-width:none; }
+.roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
+.canvas-controls { position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
+.canvas-zoom-layer { position:relative; }
+.roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
 .edge-layer { position:absolute; inset:0; pointer-events:none; overflow:visible; }.dependency-edge { fill:none; stroke:var(--el-color-primary); stroke-width:2.2; opacity:.8; }.dependency-edge.blocked { stroke:var(--el-color-warning); stroke-dasharray:6 5; }
 .roadmap-node { position:absolute; width:210px; min-height:108px; padding:12px; border:1px solid var(--el-border-color); border-left:4px solid var(--el-color-info); border-radius:8px; background:var(--el-bg-color); box-shadow:0 3px 12px #00000012; cursor:pointer; user-select:none; z-index:1; }
 .roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
