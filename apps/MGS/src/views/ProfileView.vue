@@ -130,11 +130,33 @@ async function requestMfaCode(title: string, message: string): Promise<string | 
 async function enableMfa() {
   const token = accountStore.bearerToken
   if (!token) return
+  let currentPassword: string
+  try {
+    const result = await ElMessageBox.prompt(
+      '请输入当前 AqLife 密码，以确认启用双重身份验证。',
+      '确认身份',
+      {
+        confirmButtonText: '继续',
+        cancelButtonText: '取消',
+        inputType: 'password',
+        inputPlaceholder: '当前 AqLife 密码',
+        inputValidator: value => !!value?.trim() || '请输入当前 AqLife 密码。',
+      },
+    )
+    currentPassword = result.value
+  } catch {
+    return
+  }
+
   mfaLoading.value = true
   try {
     const setupResponse = await fetch(
       new URL('/api/Auth/mfa/setup', apiConfiguration.basePath),
-      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: currentPassword }),
+      },
     )
     if (!setupResponse.ok) throw new Error('无法创建 TOTP 设置，请稍后重试。')
     const setup = await setupResponse.json() as { secret: string; otpauthUri: string; accountName: string }
