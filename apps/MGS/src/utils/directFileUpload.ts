@@ -33,7 +33,7 @@ export async function uploadFileDirect(
   options: DirectUploadOptions = {},
   fallback?: () => Promise<string>,
 ): Promise<string> {
-  const basePath = apiConfiguration.basePath.replace(/\\/+$/, '')
+  const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
   const intentResponse = await fetch(`${basePath}/api/File/direct-upload`, {
     method: 'POST',
     credentials: 'include',
