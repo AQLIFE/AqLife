@@ -5,3 +5,6 @@ public sealed record DirectObjectMetadata(long ContentLength, string? ETag, stri
 
 /// <summary>A completed part in an S3-compatible multipart upload.</summary>
 public sealed record DirectMultipartPart(int PartNumber, string ETag);
+
+/// <summary>Server-observed state for a completed Multipart part.</summary>
+public sealed record DirectMultipartPartInfo(int PartNumber, string ETag, long Size);
