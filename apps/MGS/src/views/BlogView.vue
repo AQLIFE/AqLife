@@ -18,6 +18,7 @@ import TagSelect from '@/components/TagSelect.vue'
 import { useMarkdownClipboardImagePaste } from '@/composables/useMarkdownClipboardImagePaste'
 import { useMarkdownVideoUploadQueue } from '@/composables/useMarkdownVideoUploadQueue'
 import { publishStatusOptions } from '@/types/TableFilterOption'
+import { uploadFilesDirect } from '@/utils/directFileUpload'
 
 
 const route = useRoute()
@@ -84,10 +85,12 @@ const { uploading: imageUploading, onPaste: onEditorPaste } = useMarkdownClipboa
   isEnabled: () => isEditing.value,
   uploadFiles: async files => {
     // CategoryEntity.DefaultCategoryId（后端默认分类），粘贴图片上传也必须归入一个分类。
-    const uids = await fileApi.apiFileUploadMultiplePost({
-      categoryId: '3B246A0E-ED94-45E0-930D-15643683D50D',
+    const categoryId = '3B246A0E-ED94-45E0-930D-15643683D50D'
+    const uids = await uploadFilesDirect(
       files,
-    })
+      { categoryId },
+      file => fileApi.apiFileUploadPost({ categoryId, file }),
+    )
     await Promise.all(uids.map(uid =>
       fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
     ))
