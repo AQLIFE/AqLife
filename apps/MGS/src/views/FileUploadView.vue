@@ -137,7 +137,6 @@ function onVideoFileChange(uploadFile: UploadFile) {
   uploadedBytes.value = 0
   uploadSpeed.value = 0
   remainingSeconds.value = null
-  sessionId.value = ''
   currentChunk.value = 0
   chunkCount.value = 0
 }
