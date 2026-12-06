@@ -105,7 +105,7 @@ public sealed class DirectMultipartVideoUploadService(
                 Enumerable.Range(0, session.PartCount).ToArray());
         }
 
-        var parts = await storage.ListMultipartPartsAsync(session.StorageKey, session.MultipartUploadId, ct);
+        var parts = await ListPartsAsync(session, ct);
         var uploaded = parts.Select(part => part.PartNumber - 1).Order().ToArray();
         return new ResumableUploadStatus(id, session.FileSize, session.CategoryId,
             session.PartSize, session.PartCount, uploaded);
@@ -130,7 +130,7 @@ public sealed class DirectMultipartVideoUploadService(
         if (session.CompletedPayload is not null)
             return session.CompletedPayload;
 
-        var parts = (await storage.ListMultipartPartsAsync(session.StorageKey, session.MultipartUploadId, ct))
+        var parts = (await ListPartsAsync(session, ct))
             .OrderBy(part => part.PartNumber)
             .ToArray();
 
@@ -188,6 +188,10 @@ public sealed class DirectMultipartVideoUploadService(
             Directory.Delete(path, recursive: true);
         return Task.CompletedTask;
     }
+
+    private async Task<IReadOnlyCollection<DirectMultipartPartInfo>> ListPartsAsync(SessionData session, CancellationToken ct)
+        => await storage.ListMultipartPartsAsync(session.StorageKey, session.MultipartUploadId, ct)
+            ?? Array.Empty<DirectMultipartPartInfo>();
 
     private async Task<SessionData> ReadSessionAsync(Guid id, Guid accountId, CancellationToken ct)
     {
