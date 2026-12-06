@@ -266,7 +266,7 @@ namespace AqLife.Web.Controllers
 
         /// <summary>创建浏览器直传 R2 的视频 Multipart 会话。</summary>
         [HttpPost("resumable-upload/direct"), ServiceFilter(typeof(FileUploadFilter))]
-        public async Task<ResumableUploadSession> StartDirectVideoUpload(
+        public async Task<IActionResult> StartDirectVideoUpload(
             [FromBody] StartVideoUploadCommand command, CancellationToken ct)
         {
             var accountId = User.TryGetAccountId()
@@ -276,13 +276,14 @@ namespace AqLife.Web.Controllers
 
             try
             {
-                return await directVideoUploads.StartAsync(
+                var session = await directVideoUploads.StartAsync(
                     new StartVideoUploadRequest(command.FileName, command.FileSize, command.CategoryId, command.ChunkSize),
                     accountId, ct);
+                return Ok(session);
             }
             catch (NotSupportedException)
             {
-                return (ResumableUploadSession)(object)StatusCode(
+                return StatusCode(
                     StatusCodes.Status501NotImplemented,
                     new { message = "当前存储配置不支持 R2 Multipart 直传。" });
             }
