@@ -19,6 +19,7 @@ import CategorySelect from '@/components/CategorySelect.vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { getFileFingerprint } from '@/utils/fileFingerprint'
+import { uploadFilesDirect } from '@/utils/directFileUpload'
 
 const router = useRouter()
 const route = useRoute()
@@ -441,7 +442,11 @@ async function commit() {
   }
   uploading.value = true
   try {
-    const tempGuidGroup = await fileApi.apiFileUploadMultiplePost({ categoryId: categoryId.value, files: blobs })
+    const tempGuidGroup = await uploadFilesDirect(
+      blobs,
+      { categoryId: categoryId.value },
+      file => fileApi.apiFileUploadPost({ categoryId: categoryId.value, file }),
+    )
     const updateTasks = tempGuidGroup.map(async uid => {
       const fileDtos = await fileApi.apiFileGet({ uID: uid })
       return fileDtos.items ?? []
