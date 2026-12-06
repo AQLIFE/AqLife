@@ -4,8 +4,11 @@ All URIs are relative to *http://localhost*
 
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
+| [**apiFileAccessGet**](FileApi.md#apifileaccessget) | **GET** /api/File/access |  |
 | [**apiFileCancelSchedulePatch**](FileApi.md#apifilecancelschedulepatch) | **PATCH** /api/File/CancelSchedule |  |
 | [**apiFileDelete**](FileApi.md#apifiledelete) | **DELETE** /api/File |  |
+| [**apiFileDirectUploadCompletePost**](FileApi.md#apifiledirectuploadcompletepost) | **POST** /api/File/direct-upload/complete |  |
+| [**apiFileDirectUploadPost**](FileApi.md#apifiledirectuploadpost) | **POST** /api/File/direct-upload |  |
 | [**apiFileDownloadGet**](FileApi.md#apifiledownloadget) | **GET** /api/File/download |  |
 | [**apiFileGet**](FileApi.md#apifileget) | **GET** /api/File |  |
 | [**apiFileHashCheckPost**](FileApi.md#apifilehashcheckpost) | **POST** /api/File/hash/check |  |
@@ -13,6 +16,11 @@ All URIs are relative to *http://localhost*
 | [**apiFilePatch**](FileApi.md#apifilepatch) | **PATCH** /api/File |  |
 | [**apiFilePreviewCompletePatch**](FileApi.md#apifilepreviewcompletepatch) | **PATCH** /api/File/preview/complete |  |
 | [**apiFilePreviewGet**](FileApi.md#apifilepreviewget) | **GET** /api/File/preview |  |
+| [**apiFileResumableUploadDirectPost**](FileApi.md#apifileresumableuploaddirectpost) | **POST** /api/File/resumable-upload/direct |  |
+| [**apiFileResumableUploadDirectUploadIdCompletePost**](FileApi.md#apifileresumableuploaddirectuploadidcompletepost) | **POST** /api/File/resumable-upload/direct/{uploadId}/complete |  |
+| [**apiFileResumableUploadDirectUploadIdDelete**](FileApi.md#apifileresumableuploaddirectuploadiddelete) | **DELETE** /api/File/resumable-upload/direct/{uploadId} |  |
+| [**apiFileResumableUploadDirectUploadIdGet**](FileApi.md#apifileresumableuploaddirectuploadidget) | **GET** /api/File/resumable-upload/direct/{uploadId} |  |
+| [**apiFileResumableUploadDirectUploadIdPartsIndexUrlGet**](FileApi.md#apifileresumableuploaddirectuploadidpartsindexurlget) | **GET** /api/File/resumable-upload/direct/{uploadId}/parts/{index}/url |  |
 | [**apiFileResumableUploadPost**](FileApi.md#apifileresumableuploadpost) | **POST** /api/File/resumable-upload |  |
 | [**apiFileResumableUploadUploadIdChunksIndexPut**](FileApi.md#apifileresumableuploaduploadidchunksindexput) | **PUT** /api/File/resumable-upload/{uploadId}/chunks/{index} |  |
 | [**apiFileResumableUploadUploadIdCompletePost**](FileApi.md#apifileresumableuploaduploadidcompletepost) | **POST** /api/File/resumable-upload/{uploadId}/complete |  |
@@ -24,6 +32,77 @@ All URIs are relative to *http://localhost*
 | [**apiFileVideoPreviewTicketPost**](FileApi.md#apifilevideopreviewticketpost) | **POST** /api/File/video-preview-ticket |  |
 | [**apiFileVideoStreamGet**](FileApi.md#apifilevideostreamget) | **GET** /api/File/video-stream |  |
 
+
+
+## apiFileAccessGet
+
+> FileAccessUrlDto apiFileAccessGet(uid, scope, download)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileAccessGetRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // string (optional)
+    uid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // FileScope | - 0 = Default：默认搜索策略，包含所有公开文件类型 - 1 = Image：Image 搜索策略 - 2 = Blog：Blog 搜索策略 - 3 = Template：模板搜索策略 - 4 = All：全集搜索策略 - 5 = Video：Video 搜索策略 (optional)
+    scope: ...,
+    // boolean (optional)
+    download: true,
+  } satisfies ApiFileAccessGetRequest;
+
+  try {
+    const data = await api.apiFileAccessGet(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **uid** | `string` |  | [Optional] [Defaults to `undefined`] |
+| **scope** | `FileScope` | - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略 | [Optional] [Defaults to `undefined`] [Enum: 0, 1, 2, 3, 4, 5] |
+| **download** | `boolean` |  | [Optional] [Defaults to `false`] |
+
+### Return type
+
+[**FileAccessUrlDto**](FileAccessUrlDto.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `text/plain`, `application/json`, `text/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
 ## apiFileCancelSchedulePatch
@@ -133,6 +212,136 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deleteFileCommand** | [DeleteFileCommand](DeleteFileCommand.md) |  | [Optional] |
+
+### Return type
+
+`void` (Empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`, `text/json`, `application/*+json`
+- **Accept**: Not defined
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileDirectUploadCompletePost
+
+> string apiFileDirectUploadCompletePost(completeDirectUploadRequest)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileDirectUploadCompletePostRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // CompleteDirectUploadRequest (optional)
+    completeDirectUploadRequest: ...,
+  } satisfies ApiFileDirectUploadCompletePostRequest;
+
+  try {
+    const data = await api.apiFileDirectUploadCompletePost(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **completeDirectUploadRequest** | [CompleteDirectUploadRequest](CompleteDirectUploadRequest.md) |  | [Optional] |
+
+### Return type
+
+**string**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`, `text/json`, `application/*+json`
+- **Accept**: `text/plain`, `application/json`, `text/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileDirectUploadPost
+
+> apiFileDirectUploadPost(directUploadIntentRequest)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileDirectUploadPostRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // DirectUploadIntentRequest (optional)
+    directUploadIntentRequest: ...,
+  } satisfies ApiFileDirectUploadPostRequest;
+
+  try {
+    const data = await api.apiFileDirectUploadPost(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **directUploadIntentRequest** | [DirectUploadIntentRequest](DirectUploadIntentRequest.md) |  | [Optional] |
 
 ### Return type
 
@@ -628,6 +837,334 @@ No authorization required
 
 - **Content-Type**: Not defined
 - **Accept**: `text/plain`, `application/json`, `text/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileResumableUploadDirectPost
+
+> apiFileResumableUploadDirectPost(startVideoUploadCommand)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileResumableUploadDirectPostRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // StartVideoUploadCommand (optional)
+    startVideoUploadCommand: ...,
+  } satisfies ApiFileResumableUploadDirectPostRequest;
+
+  try {
+    const data = await api.apiFileResumableUploadDirectPost(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **startVideoUploadCommand** | [StartVideoUploadCommand](StartVideoUploadCommand.md) |  | [Optional] |
+
+### Return type
+
+`void` (Empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`, `text/json`, `application/*+json`
+- **Accept**: Not defined
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileResumableUploadDirectUploadIdCompletePost
+
+> string apiFileResumableUploadDirectUploadIdCompletePost(uploadId)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileResumableUploadDirectUploadIdCompletePostRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // string
+    uploadId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies ApiFileResumableUploadDirectUploadIdCompletePostRequest;
+
+  try {
+    const data = await api.apiFileResumableUploadDirectUploadIdCompletePost(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **uploadId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+**string**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `text/plain`, `application/json`, `text/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileResumableUploadDirectUploadIdDelete
+
+> apiFileResumableUploadDirectUploadIdDelete(uploadId)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileResumableUploadDirectUploadIdDeleteRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // string
+    uploadId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies ApiFileResumableUploadDirectUploadIdDeleteRequest;
+
+  try {
+    const data = await api.apiFileResumableUploadDirectUploadIdDelete(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **uploadId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+`void` (Empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: Not defined
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileResumableUploadDirectUploadIdGet
+
+> ResumableUploadStatus apiFileResumableUploadDirectUploadIdGet(uploadId)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileResumableUploadDirectUploadIdGetRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // string
+    uploadId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies ApiFileResumableUploadDirectUploadIdGetRequest;
+
+  try {
+    const data = await api.apiFileResumableUploadDirectUploadIdGet(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **uploadId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**ResumableUploadStatus**](ResumableUploadStatus.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `text/plain`, `application/json`, `text/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | OK |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## apiFileResumableUploadDirectUploadIdPartsIndexUrlGet
+
+> apiFileResumableUploadDirectUploadIdPartsIndexUrlGet(uploadId, index)
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  FileApi,
+} from '@aqlife/api-contract';
+import type { ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest } from '@aqlife/api-contract';
+
+async function example() {
+  console.log("🚀 Testing @aqlife/api-contract SDK...");
+  const api = new FileApi();
+
+  const body = {
+    // string
+    uploadId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // number
+    index: 56,
+  } satisfies ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest;
+
+  try {
+    const data = await api.apiFileResumableUploadDirectUploadIdPartsIndexUrlGet(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **uploadId** | `string` |  | [Defaults to `undefined`] |
+| **index** | `number` |  | [Defaults to `undefined`] |
+
+### Return type
+
+`void` (Empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: Not defined
 
 
 ### HTTP response details

@@ -25,6 +25,67 @@ AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，�
 
 MGS 负责管理操作；Web 面向访客提供公开内容和开发计划浏览。具体权限以 API 的认证与授权规则为准，不能仅依赖前端隐藏操作入口。
 
+## 文件存储与传输
+
+AqLife 使用 Cloudflare R2 作为对象存储，并采用浏览器直传/直读方式处理文件内容：
+
+- **普通文件上传**：API 校验上传意图并签发短时效 Presigned PUT URL；浏览器将文件直接上传到 R2，随后由 API 校验对象信息、计算 SHA-256、处理去重并保存文件元数据。
+- **视频上传**：使用 R2 Multipart Upload。API 创建并管理上传会话、签发分片上传 URL、查询已上传分片并完成/取消会话；浏览器直接向 R2 上传分片。
+- **文件读取与下载**：先由 API 根据文件范围和当前访问者权限签发短时效 URL，再由浏览器直接从 R2 读取文件。视频可直接使用对象存储的 HTTP Range 能力进行按需加载。
+- **职责边界**：API 仍负责认证授权、短时 URL 签发、文件元数据、哈希去重和 Multipart 会话管理；文件字节本身不再经过 API 代理。
+
+### Cloudflare R2 Bucket CORS 配置（Dashboard）
+
+**首次部署或更换 Web/MGS 域名时，必须在 AqLife 使用的 R2 Bucket 上配置 CORS。** Presigned URL 只负责对象访问授权，不会绕过浏览器的 CORS 检查；如果没有正确配置，浏览器发起的文件 PUT、GET、视频 Range 或 Multipart 分片请求可能被拦截。
+
+使用 Cloudflare Dashboard 配置：
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)。
+2. 进入 **R2 object storage**，选择 AqLife 实际使用的 Bucket。
+3. 打开 Bucket 的 **Settings**。
+4. 找到 **CORS Policy**，点击 **Add CORS policy**。
+5. 切换到 JSON 编辑器，将下面的策略复制进去。
+6. 替换所有生产域名占位符，并按实际使用情况保留或删除本地开发来源，然后保存。
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://<你的 Web 域名>",
+      "https://<你的 MGS 域名>",
+      "http://localhost:5173",
+      "http://localhost:5200"
+    ],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Length",
+      "Content-Range",
+      "Accept-Ranges"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+配置时请注意：
+
+- 将生产域名替换为实际站点 Origin，例如 https://web.example.com。Origin 只包含协议、域名和可选端口，不包含路径，也不要添加末尾斜杠。
+- 当前仓库本地开发默认端口为 Web 5173、MGS 5200。如果部署环境不需要从本机开发服务器访问 R2，可以删除两条 localhost 来源；如果本地使用了不同端口或局域网 IP，则应改成浏览器地址栏中实际使用的 Origin。
+- 只添加实际需要的来源，不建议使用通配符 * 作为生产配置。
+- PUT 用于普通文件 Presigned PUT 和视频 Multipart 分片上传；GET 用于签名文件读取及视频 Range 请求；HEAD 用于对象元数据检查。
+- AllowedHeaders 中的 * 允许浏览器在预签名请求中发送所需请求头，避免预检请求因请求头不在允许列表中而失败。
+- 必须暴露 ETag 响应头，浏览器才能在需要时读取 Multipart 分片上传响应中的 ETag。当前服务端完成 Multipart 时会通过 R2 查询分片信息，不会信任浏览器提交的 ETag 列表。
+- Content-Range 和 Accept-Ranges 用于浏览器读取视频 Range 响应相关信息；Content-Length 便于读取对象长度。
+- 浏览器请求 R2 时不要附带 AqLife API 的 Cookie 或 Bearer Token；Presigned URL 本身就是短时效访问凭证。
+
+保存后，CORS 规则通常很快生效。如果浏览器仍然报 CORS 错误，可以稍等片刻再测试，并在浏览器 DevTools → Network 中检查请求的 Origin 是否与 AllowedOrigins 完全匹配。视频按需加载应能正常发起 GET Range 请求并收到 206 Partial Content；Multipart 分片 PUT 的响应应允许 JavaScript 读取 ETag。
+
+更多配置原理和故障排查见 [Cloudflare R2 CORS 配置说明](docs/storage/r2-cors.md)，以及 [Cloudflare 官方 CORS 文档](https://developers.cloudflare.com/r2/buckets/cors/)。
+
+当前旧文件流预览、视频流和下载接口仍保留兼容，但已标记为 `[Obsolete]`；新代码应使用 `GET /api/File/access` 获取短时效访问 URL。旧上传接口及旧视频断点上传接口暂时保留，以支持兼容回退。
+
 ## 仓库结构
 
 ```text

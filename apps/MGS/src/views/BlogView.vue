@@ -18,6 +18,7 @@ import TagSelect from '@/components/TagSelect.vue'
 import { useMarkdownClipboardImagePaste } from '@/composables/useMarkdownClipboardImagePaste'
 import { useMarkdownVideoUploadQueue } from '@/composables/useMarkdownVideoUploadQueue'
 import { publishStatusOptions } from '@/types/TableFilterOption'
+import { uploadFilesDirect } from '@/utils/directFileUpload'
 
 
 const route = useRoute()
@@ -34,6 +35,24 @@ const { items: videoUploads, busy: videoUploading, addFiles: queueVideos, retry:
 const draftStorageKey = (uid: string) => `aqlife:blog-draft:${uid}`
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const baseurl = import.meta.env.VITE_API
+async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
+  const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+  const headers = new Headers()
+  const token = tokenStore.get()
+  if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+  try {
+    const response = await fetch(`${basePath}/api/File/access?uid=${encodeURIComponent(uid)}&scope=${encodeURIComponent(String(scope))}`, {
+      headers,
+      credentials: 'include',
+    })
+    if (!response.ok) return undefined
+    const result = await response.json() as { url?: string }
+    return result.url
+  } catch {
+    return undefined
+  }
+}
+
 const markdownFileResolver = {
   async getFile(uid: string): Promise<FileDto | undefined> {
     const image = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Image })
@@ -41,21 +60,11 @@ const markdownFileResolver = {
     const video = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Video })
     return video.items?.[0]
   },
+  async getPreviewUrl(uid: string): Promise<string | undefined> {
+    return getDirectFileUrl(uid, FileScope.Image)
+  },
   async getVideoUrl(uid: string): Promise<string | undefined> {
-    const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
-    const headers = new Headers()
-    const token = tokenStore.get()
-    if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
-    const response = await fetch(`${basePath}/api/File/video-preview-ticket?uid=${encodeURIComponent(uid)}`, {
-      method: 'POST',
-      headers,
-      credentials: 'include',
-    })
-    if (!response.ok) return undefined
-    const result = await response.json() as { ticket?: string }
-    if (!result.ticket) return undefined
-    const playbackUrl = new URL(`${basePath}/api/File/video-stream?UID=${encodeURIComponent(uid)}&ticket=${encodeURIComponent(result.ticket)}`, window.location.href)
-    return playbackUrl.toString()
+    return getDirectFileUrl(uid, FileScope.Video)
   },
 }
 
@@ -76,10 +85,12 @@ const { uploading: imageUploading, onPaste: onEditorPaste } = useMarkdownClipboa
   isEnabled: () => isEditing.value,
   uploadFiles: async files => {
     // CategoryEntity.DefaultCategoryId（后端默认分类），粘贴图片上传也必须归入一个分类。
-    const uids = await fileApi.apiFileUploadMultiplePost({
-      categoryId: '3B246A0E-ED94-45E0-930D-15643683D50D',
+    const categoryId = '3B246A0E-ED94-45E0-930D-15643683D50D'
+    const uids = await uploadFilesDirect(
       files,
-    })
+      { categoryId },
+      file => fileApi.apiFileUploadPost({ categoryId, file }),
+    )
     await Promise.all(uids.map(uid =>
       fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
     ))
@@ -121,16 +132,23 @@ async function loadArticle(guid: string) {
   const finishLoading = editorLoading.begin()
 
   try {
-    const [previewResponse, metadata] = await Promise.all([
-      fileApi.apiFilePreviewGetRaw({ uID: guid }),
+    const [directUrl, metadata] = await Promise.all([
+      getDirectFileUrl(guid, FileScope.Blog),
       fileApi.apiFileGet({ uID: guid }),
     ])
 
-    if (previewResponse.raw.status !== 200) {
-      throw new Error(`无法加载博文（HTTP ${previewResponse.raw.status}）`)
+    let content: string
+    if (directUrl) {
+      const response = await fetch(directUrl)
+      if (!response.ok) throw new Error(`无法加载博文（HTTP ${response.status}）`)
+      content = await response.text()
+    } else {
+      const previewResponse = await fileApi.apiFilePreviewGetRaw({ uID: guid })
+      if (previewResponse.raw.status !== 200) {
+        throw new Error(`无法加载博文（HTTP ${previewResponse.raw.status}）`)
+      }
+      content = await previewResponse.raw.text()
     }
-
-    const content = await previewResponse.raw.text()
     if (version !== articleLoadVersion) return
 
     const dto = metadata.items?.[0]

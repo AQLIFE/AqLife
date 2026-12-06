@@ -138,7 +138,7 @@ async function resolveInternalLink(
   if (isImageType(file.fileType ?? '')) {
     return {
       type: 'image',
-      src: buildPreviewUrl(uid),
+      src: (await props.fileResolver.getPreviewUrl?.(uid)) || buildPreviewUrl(uid),
       alt: text,
     }
   }

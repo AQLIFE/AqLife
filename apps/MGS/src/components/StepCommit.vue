@@ -31,6 +31,7 @@ import { apiConfiguration } from '@/services/api';
 import { AccountApi, FileApi } from '@/api';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useRouter } from 'vue-router';
+import { uploadFilesDirect } from '@/utils/directFileUpload';
 const registerStore = useRegisterStore()
 const accountStore = useAccountStore()
 const router = useRouter()
@@ -63,7 +64,11 @@ async function commit(){
   }
   accountStore.setToken(loginResult.accessToken)
   await accountApi.apiAccountAvatarPatch({avatar:registerStore.avatar as Blob})
-  const gids = await fileApi.apiFileUploadMultiplePost({ files: registerStore.fileList })
+  const gids = await uploadFilesDirect(
+    registerStore.fileList,
+    {},
+    file => fileApi.apiFileUploadPost({ file }),
+  )
   registerStore.subscriptions.forEach((element,index) => {
     element.subscriptionIcon = gids[index]
   });

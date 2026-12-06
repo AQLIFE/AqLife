@@ -202,11 +202,11 @@ No authorization required
 
 ## apiAccountLoginPost
 
-> [AuthLoginResponse](AuthLoginResponse.md) apiAccountLoginPost(loginCommand)
+> AuthLoginResponse apiAccountLoginPost(loginCommand)
 
 
 
-密码验证成功后返回登录凭证，启用 MFA 时返回短时 Challenge
+验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
 
 ### Example
 
@@ -247,7 +247,7 @@ example().catch(console.error);
 
 ### Return type
 
-[AuthLoginResponse](AuthLoginResponse.md)
+[**AuthLoginResponse**](AuthLoginResponse.md)
 
 ### Authorization
 

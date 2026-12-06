@@ -69,8 +69,13 @@ public static class InfrastructureExtensions
             });
 
             services.AddScoped<IFileStorage, R2FileStorage>();
+            services.AddScoped<IDirectFileStorage>(sp => (R2FileStorage)sp.GetRequiredService<IFileStorage>());
         }
-        else services.AddScoped<IFileStorage, LocalFileStorage>();
+        else
+        {
+            services.AddScoped<IFileStorage, LocalFileStorage>();
+            services.AddScoped<IDirectFileStorage, LocalDirectFileStorage>();
+        }
         services.AddScoped<ITokenProvider<AccountEntity>, TokenProvider>();
 
         Log.Debug(

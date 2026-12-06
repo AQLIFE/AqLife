@@ -13,11 +13,17 @@ using System.Security.Cryptography;
 using AqLife.Application.File;
 using AqLife.Application.File.Service;
 using AqLife.Application.File.Upload;
+using AqLife.Application.Abstractions.Persistence;
+using AqLife.Domain.Entities;
+using AqLife.Shared.Tools;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace AqLife.Web.Controllers
 {
     [ApiController, Route("[Controller]"), Authorize]
-    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader) : ControllerBase
+    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider, IDirectMultipartVideoUploadService directVideoUploads) : ControllerBase
     {
         [HttpGet("overview")]
         public async Task<FileOverviewDto> GetOverview([FromQuery] FileOverviewQuery query, CancellationToken ct)
@@ -27,6 +33,25 @@ namespace AqLife.Web.Controllers
         public async Task<PageResult<FileDto>> SearchFile([FromQuery] FileQuery query, CancellationToken ct)
             => await mediator.Send(query, ct);
 
+        /// <summary>
+        /// Verifies the current caller's file visibility and returns a short-lived URL.
+        /// File bytes are then transferred directly between the browser and object storage.
+        /// </summary>
+        [HttpGet("access"), AllowAnonymous]
+        public async Task<FileAccessUrlDto> GetFileAccessUrl(
+            [FromQuery] Guid uid,
+            [FromQuery] FileScope scope = FileScope.Default,
+            [FromQuery] bool download = false,
+            CancellationToken ct = default)
+        {
+            if (uid == Guid.Empty) throw new ArgumentException("无效的文件 UID。", nameof(uid));
+            return await fileReader.CreateAccessUrlAsync(uid, scope, download, ct);
+        }
+
+        /// <summary>
+        /// 已弃用：文件内容应通过 GET /api/File/access 获取短时授权 URL，并由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取短时授权 URL，并由浏览器直接读取对象存储。")]
         [HttpGet("preview"), AllowAnonymous]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> PreviewFile([FromQuery] PreviewFileQuery query, CancellationToken ct)
@@ -35,7 +60,10 @@ namespace AqLife.Web.Controllers
             return File(result.FileStream, result.ContentType, enableRangeProcessing: true);
         }
 
-        /// <summary>为视频预览签发短时效播放凭证，供原生 video 发起 Range 请求。</summary>
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。")]
         [HttpPost("video-preview-ticket")]
         public async Task<IActionResult> CreateVideoPreviewTicket([FromQuery] Guid uid, CancellationToken ct)
         {
@@ -51,7 +79,10 @@ namespace AqLife.Web.Controllers
             return Ok(new { ticket });
         }
 
-        /// <summary>使用短时效凭证播放视频；允许匿名 HTTP 请求，但凭证必须由已鉴权接口签发。</summary>
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。")]
         [HttpGet("video-stream"), AllowAnonymous]
         public async Task<IActionResult> StreamVideoPreview([FromQuery] Guid uid,[FromQuery] string? ticket,CancellationToken ct)
         {
@@ -153,12 +184,86 @@ namespace AqLife.Web.Controllers
             }
         }
 
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access?download=true 获取下载用短时授权 URL，并由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access?download=true 获取下载用短时授权 URL，并由浏览器直接读取对象存储。")]
         [HttpGet("download")]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> DownloadFile([FromQuery] DownloadFileQuery query, CancellationToken ct)
         {
             var result = await mediator.Send(query, ct);
             return File(result.FileStream, result.ContentType, result.FileName, enableRangeProcessing: true);
+        }
+
+        /// <summary>
+        /// Creates a short-lived, user-bound authorization for a browser-direct R2 PUT.
+        /// Video uploads use the separate authenticated R2 Multipart session endpoints.
+        /// </summary>
+        [HttpPost("direct-upload"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<IActionResult> CreateDirectUploadIntent(
+            [FromBody] DirectUploadIntentRequest request,
+            CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var fileName = Path.GetFileName(request.FileName?.Trim());
+            if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 255 || request.FileSize <= 0)
+                throw new ArgumentException("文件名或文件大小无效。");
+
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
+            var policy = filePolicy.Value;
+            if (!policy.AllowedUpload.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("不允许上传此文件类型。");
+            if (policy.AllowedVideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("视频文件请暂时使用断点上传接口。");
+            if (request.FileSize > policy.DefaultFileSize)
+                throw new ArgumentException("文件大小超出上传限制。");
+            if (request.IsTemplate && !policy.AllowedBlogExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException("仅允许将 Markdown 类型文件标记为模板。");
+
+            var baseName = Path.GetFileNameWithoutExtension(fileName);
+            if (string.IsNullOrWhiteSpace(baseName) || baseName.Trim().Length > 64)
+                throw new ArgumentException("文件名主体不能超过 64 个字符。");
+            if (!contentTypeProvider.TryGetContentType(fileName, out var contentType))
+                throw new ArgumentException("无法识别文件 MIME 类型。");
+
+            var categoryId = request.CategoryId ?? CategoryEntity.DefaultCategoryId;
+            if (categoryId == Guid.Empty || !await categoryExistence.ExistsAsync(categoryId, ct))
+                throw new ArgumentException("请选择一个有效的文件分类。");
+
+            var uid = Guid.NewGuid();
+            var storageKey = uid + extension;
+            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+            var payload = new DirectUploadPayload(
+                accountId, uid, storageKey, fileName, request.FileSize, categoryId,
+                request.IsTemplate, request.ScheduledTime, contentType);
+            var protector = dataProtectionProvider
+                .CreateProtector("AqLife.File.DirectUpload.v1")
+                .ToTimeLimitedDataProtector();
+            var token = protector.Protect(JsonSerializer.Serialize(payload), TimeSpan.FromMinutes(15));
+            string uploadUrl;
+            try
+            {
+                uploadUrl = await directFileStorage.CreateUploadUrlAsync(storageKey, contentType, expiresAt, ct);
+            }
+            catch (NotSupportedException)
+            {
+                return StatusCode(StatusCodes.Status501NotImplemented, new { message = "当前存储配置不支持浏览器直传。" });
+            }
+
+            return Ok(new DirectUploadIntentDto(uid, uploadUrl, token, expiresAt, contentType, storageKey));
+        }
+
+        /// <summary>Verifies the completed R2 object and persists its metadata.</summary>
+        [HttpPost("direct-upload/complete")]
+        public async Task<Guid> CompleteDirectUpload(
+            [FromBody] CompleteDirectUploadRequest request,
+            CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            return await mediator.Send(new CompleteDirectUploadCommand(request.UploadToken, accountId), ct);
         }
 
         [HttpPost("upload"), ServiceFilter(typeof(FileUploadFilter)), RequestFormLimits(ValueLengthLimit = 100 << 10)]
@@ -172,6 +277,75 @@ namespace AqLife.Web.Controllers
         [HttpPatch, ServiceFilter(typeof(FileUploadFilter)), RequestSizeLimit(100 << 10)]
         public async Task<Guid> UpdateFile([FromForm] UpdateFileCommand command, CancellationToken ct)
             => await mediator.Send(command, ct);
+
+        /// <summary>创建浏览器直传 R2 的视频 Multipart 会话。</summary>
+        [HttpPost("resumable-upload/direct"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<IActionResult> StartDirectVideoUpload(
+            [FromBody] StartVideoUploadCommand command, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            if (command.CategoryId == Guid.Empty || !await categoryExistence.ExistsAsync(command.CategoryId, ct))
+                throw new ArgumentException("请选择一个有效的视频分类。");
+
+            try
+            {
+                var session = await directVideoUploads.StartAsync(
+                    new StartVideoUploadRequest(command.FileName, command.FileSize, command.CategoryId, command.ChunkSize),
+                    accountId, ct);
+                return Ok(session);
+            }
+            catch (NotSupportedException)
+            {
+                return StatusCode(
+                    StatusCodes.Status501NotImplemented,
+                    new { message = "当前存储配置不支持 R2 Multipart 直传。" });
+            }
+        }
+
+        [HttpGet("resumable-upload/direct/{uploadId:guid}")]
+        public async Task<ResumableUploadStatus> GetDirectVideoUploadStatus(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            return await directVideoUploads.GetStatusAsync(uploadId, accountId, ct);
+        }
+
+        [HttpGet("resumable-upload/direct/{uploadId:guid}/parts/{index:int}/url")]
+        public async Task<IActionResult> GetDirectVideoPartUrl(Guid uploadId, int index, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var url = await directVideoUploads.CreatePartUploadUrlAsync(uploadId, index, accountId, ct);
+            return Ok(new { url });
+        }
+
+        [HttpPost("resumable-upload/direct/{uploadId:guid}/complete"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<Guid> CompleteDirectVideoUpload(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var payload = await directVideoUploads.CompleteAsync(uploadId, accountId, ct);
+            if (!await categoryExistence.ExistsAsync(payload.CategoryId, ct))
+                throw new ArgumentException("上传期间所选视频分类已不存在，请重新选择分类并上传。");
+
+            var protector = dataProtectionProvider
+                .CreateProtector("AqLife.File.DirectUpload.v1")
+                .ToTimeLimitedDataProtector();
+            var token = protector.Protect(JsonSerializer.Serialize(payload), TimeSpan.FromMinutes(15));
+            var uid = await mediator.Send(new CompleteDirectUploadCommand(token, accountId), ct);
+            await directVideoUploads.DeleteSessionAsync(uploadId);
+            return uid;
+        }
+
+        [HttpDelete("resumable-upload/direct/{uploadId:guid}")]
+        public async Task<IActionResult> AbortDirectVideoUpload(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            await directVideoUploads.AbortAsync(uploadId, accountId, ct);
+            return NoContent();
+        }
 
         /// <summary>创建视频断点上传任务。</summary>
         [HttpPost("resumable-upload"), ServiceFilter(typeof(FileUploadFilter))]

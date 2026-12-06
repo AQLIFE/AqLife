@@ -1,11 +1,38 @@
+
 # AuthLoginResponse
 
-Response returned after a successful primary authentication step.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `accessToken` | `string \| null` | AqLife JWT. Present when MFA is disabled. |
-| `challengeRequired` | `boolean` | Whether a second-factor challenge must be completed. |
-| `challengeId` | `string \| null` | Short-lived challenge identifier. Present when MFA is enabled. |
+## Properties
 
-When `challengeRequired` is true, the client must call `POST /api/Auth/mfa/verify` with the challenge ID and a TOTP or unused recovery code. The client must not treat primary authentication alone as a completed AqLife login.
+Name | Type
+------------ | -------------
+`accessToken` | string
+`challengeRequired` | boolean
+`challengeId` | string
+
+## Example
+
+```typescript
+import type { AuthLoginResponse } from '@aqlife/api-contract'
+
+// TODO: Update the object below with actual values
+const example = {
+  "accessToken": null,
+  "challengeRequired": null,
+  "challengeId": null,
+} satisfies AuthLoginResponse
+
+console.log(example)
+
+// Convert the instance to a JSON string
+const exampleJSON: string = JSON.stringify(example)
+console.log(exampleJSON)
+
+// Parse the JSON string back to an object
+const exampleParsed = JSON.parse(exampleJSON) as AuthLoginResponse
+console.log(exampleParsed)
+```
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

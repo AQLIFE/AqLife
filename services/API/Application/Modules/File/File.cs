@@ -6,6 +6,7 @@ using AqLife.Application.Abstractions.Search;
 using AqLife.Application.File.Search;
 using AqLife.Application.File.Service;
 using AqLife.Application.File.Validator;
+using AqLife.Application.File.Upload;
 using AqLife.Domain.Entities.File;
 using AqLife.Shared.Contracts;
 using AqLife.Shared.Tools;
@@ -42,6 +43,7 @@ namespace AqLife.Application.File
             services.AddSingleton<ISearchMapper<FileQuery, PageResult<FileDto>, FileSearchCriteria>>(sp => sp.GetRequiredService<FileMapper>());
 
             services.AddScoped<IResumableFileUploadService, ResumableFileUploadService>();
+            services.AddScoped<IDirectMultipartVideoUploadService, DirectMultipartVideoUploadService>();
 
             services.AddScoped(typeof(IValidator<>), typeof(FileTypeValidator<>));
             services.AddScoped(typeof(IValidator<>), typeof(FileSizeValidator<>));

@@ -19,6 +19,7 @@ import CategorySelect from '@/components/CategorySelect.vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { getFileFingerprint } from '@/utils/fileFingerprint'
+import { uploadFilesDirect } from '@/utils/directFileUpload'
 
 const router = useRouter()
 const route = useRoute()
@@ -67,6 +68,7 @@ interface UploadSession {
   chunkSize: number
   chunkCount: number
   createdAt?: string
+  direct?: boolean
 }
 interface UploadStatus {
   uploadId: string
@@ -92,9 +94,9 @@ async function apiJson<T>(url: string, init: RequestInit = {}): Promise<T> {
     let message = `请求失败（${response.status}）`
     try {
       const body = await response.clone().json() as { error?: string; title?: string }
-      message = body.error || body.title || message
+      message = body.error || body.title || (body as { message?: string }).message || message
     } catch { /* use status fallback */ }
-    throw new Error(message)
+    throw new Error(`${message} [HTTP ${response.status}]`)
   }
   if (response.status === 204) return undefined as T
   return await response.json() as T
@@ -135,8 +137,29 @@ function onVideoFileChange(uploadFile: UploadFile) {
   uploadedBytes.value = 0
   uploadSpeed.value = 0
   remainingSeconds.value = null
-  sessionId.value = ''
   currentChunk.value = 0
+  chunkCount.value = 0
+}
+
+async function removeVideoFile() {
+  const file = videoFile.value
+  const saved = file ? getSavedSession(file) : null
+  if (saved?.direct) {
+    try {
+      await apiJson<void>(`${videoApiBase}/direct/${saved.uploadId}`, { method: 'DELETE' })
+    } catch {
+      // The server-side session expiry and R2 lifecycle rule remain the cleanup fallback.
+    }
+  }
+  localStorage.removeItem(sessionStorageKey)
+  videoFile.value = null
+  videoFileList.value = []
+  categoryId.value = ''
+  sessionId.value = ''
+  uploadError.value = ''
+  progress.value = 0
+  uploadedBytes.value = 0
+  missingChunks.value = []
   chunkCount.value = 0
 }
 
@@ -186,8 +209,9 @@ async function createOrResumeSession(file: File, fingerprint: string): Promise<{
   const saved = getSavedSession(file)
   if (saved?.categoryId && saved.fingerprint === fingerprint && saved.categoryId === categoryId.value) {
     let status: UploadStatus | null = null
+    const savedApiBase = saved.direct ? `${videoApiBase}/direct` : videoApiBase
     try {
-      status = await apiJson<UploadStatus>(`${videoApiBase}/${saved.uploadId}`)
+      status = await apiJson<UploadStatus>(`${savedApiBase}/${saved.uploadId}`)
     } catch {
       localStorage.removeItem(sessionStorageKey)
     }
@@ -198,19 +222,52 @@ async function createOrResumeSession(file: File, fingerprint: string): Promise<{
       return { session: saved, status }
     }
   } else if (saved) {
-    // Sessions created before category binding cannot be completed safely; start a fresh upload.
     localStorage.removeItem(sessionStorageKey)
     sessionId.value = ''
   }
 
-  const session = await apiJson<UploadSession>(videoApiBase, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fileName: file.name, fileSize: file.size, categoryId: categoryId.value, chunkSize: 4 * 1024 * 1024 }),
-  })
+  let session: UploadSession
+  let direct = true
+  try {
+    session = await apiJson<UploadSession>(`${videoApiBase}/direct`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: file.name, fileSize: file.size, categoryId: categoryId.value, chunkSize: 16 * 1024 * 1024 }),
+    })
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('HTTP 501')) throw error
+    direct = false
+    session = await apiJson<UploadSession>(videoApiBase, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: file.name, fileSize: file.size, categoryId: categoryId.value, chunkSize: 4 * 1024 * 1024 }),
+    })
+  }
+
+  session = { ...session, direct }
   saveSession(session, fingerprint)
-  const status = await apiJson<UploadStatus>(`${videoApiBase}/${session.uploadId}`)
+  const statusApiBase = direct ? `${videoApiBase}/direct` : videoApiBase
+  const status = await apiJson<UploadStatus>(`${statusApiBase}/${session.uploadId}`)
   return { session: { ...session, fingerprint }, status }
+}
+
+function uploadDirectPart(url: string, chunk: Blob, onProgress: (loaded: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    // The presigned URL is the authorization; never send API cookies or bearer tokens to R2.
+    xhr.withCredentials = false
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(event.loaded)
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve()
+      else reject(new Error(`R2 分片上传失败（HTTP ${xhr.status}）`))
+    }
+    xhr.onerror = () => reject(new Error('R2 网络连接中断，查询服务端分片状态后可继续上传'))
+    xhr.onabort = () => reject(new Error('R2 分片上传请求已中断'))
+    xhr.send(chunk)
+  })
 }
 
 function uploadChunk(url: string, chunk: Blob, onProgress: (loaded: number) => void): Promise<void> {
@@ -339,9 +396,16 @@ async function startVideoUpload() {
       const end = Math.min(file.size, start + session.chunkSize)
       const chunk = file.slice(start, end)
       const baseBytes = totalUploadedBytes()
-      await uploadChunk(`${videoApiBase}/${session.uploadId}/chunks/${index}`, chunk, loaded => {
-        updateSpeed(loaded, baseBytes)
-      })
+      if (session.direct) {
+        const part = await apiJson<{ url: string }>(
+          `${videoApiBase}/direct/${session.uploadId}/parts/${index}/url`,
+        )
+        await uploadDirectPart(part.url, chunk, loaded => updateSpeed(loaded, baseBytes))
+      } else {
+        await uploadChunk(`${videoApiBase}/${session.uploadId}/chunks/${index}`, chunk, loaded => {
+          updateSpeed(loaded, baseBytes)
+        })
+      }
       uploaded.add(index)
       missingChunks.value = missingChunks.value.filter(missingIndex => missingIndex !== index)
       uploadedBytes.value = totalUploadedBytes()
@@ -372,9 +436,12 @@ async function startVideoUpload() {
       closeOnClickModal: false,
       closeOnPressEscape: false,
     }).catch(() => {})
-    const ids = await apiJson<string[]>(`${videoApiBase}/${session.uploadId}/complete`, { method: 'POST' })
+    const completeUrl = session.direct
+      ? `${videoApiBase}/direct/${session.uploadId}/complete`
+      : `${videoApiBase}/${session.uploadId}/complete`
+    const ids = await apiJson<string>(completeUrl, { method: 'POST' })
     const innerTags = tags.value.map(tag => tag.uid).filter((uid): uid is string => !!uid)
-    const updatedIds = await Promise.all(ids.map(async uid => {
+    const updatedIds = await Promise.all([ids].map(async uid => {
       const finalUid = innerTags.length
         ? await fileApi.apiFileTagPatch({ updateFileTagCommand: { uid, tags: innerTags } })
         : uid
@@ -396,7 +463,8 @@ async function startVideoUpload() {
     try {
       const saved = getSavedSession(file)
       if (saved) {
-        const status = await apiJson<UploadStatus>(`${videoApiBase}/${saved.uploadId}`)
+        const statusBase = saved.direct ? `${videoApiBase}/direct` : videoApiBase
+        const status = await apiJson<UploadStatus>(`${statusBase}/${saved.uploadId}`)
         chunkCount.value = status.chunkCount
         const uploaded = new Set(status.uploadedChunks)
         missingChunks.value = Array.from({ length: status.chunkCount }, (_, index) => index)
@@ -432,7 +500,7 @@ function handleUploadFile() {
 
 async function commit() {
   if (!canCommit.value) return
-  const blobs: Blob[] = fileList.value
+  const blobs: File[] = fileList.value
     .map(file => file.raw)
     .filter((raw): raw is UploadRawFile => !!raw)
   if (blobs.length === 0) {
@@ -441,7 +509,11 @@ async function commit() {
   }
   uploading.value = true
   try {
-    const tempGuidGroup = await fileApi.apiFileUploadMultiplePost({ categoryId: categoryId.value, files: blobs })
+    const tempGuidGroup = await uploadFilesDirect(
+      blobs,
+      { categoryId: categoryId.value },
+      file => fileApi.apiFileUploadPost({ categoryId: categoryId.value, file }),
+    )
     const updateTasks = tempGuidGroup.map(async uid => {
       const fileDtos = await fileApi.apiFileGet({ uID: uid })
       return fileDtos.items ?? []
@@ -493,7 +565,7 @@ watch(isVideoMode, () => {
             :auto-upload="false"
             :disabled="uploading || completed"
             :on-change="onVideoFileChange"
-            :on-remove="() => { videoFile = null; videoFileList = []; categoryId = ''; sessionId = '' }"
+            :on-remove="removeVideoFile"
           >
             <ElIcon class="upload-icon"><VideoCamera /></ElIcon>
             <div class="el-upload__text">将视频拖到这里，或 <em>点击选择视频</em></div>
