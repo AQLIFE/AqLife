@@ -9,7 +9,10 @@ const appRoot = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig(() => {
   const useHttps = getAqlifeAppEnvironment() === 'prod'
+  const isGitHubPages = process.env.GITHUB_PAGES === 'true'
+
   return mergeConfig(createAqlifeViteConfig(appRoot, { port: 5173 }), {
+    base: isGitHubPages ? '/AqLife/' : '/',
     plugins: [vueDevTools()],
     server: {
       ...(useHttps ? { https: getAqlifeHttpsOptions() } : {}),
