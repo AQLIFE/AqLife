@@ -125,7 +125,7 @@ jobs:
 
           fs.writeFileSync(
             'apps/Web/dist/runtime-config.json',
-            JSON.stringify({ apiBaseUrl: value.replace(/\\/+$/, '') }, null, 2) + '\\n',
+            JSON.stringify({ apiBaseUrl: value.replace(new RegExp('/+$'), '') }, null, 2),
           )
           NODE
 
