@@ -23,7 +23,7 @@ using System.Text.Json;
 namespace AqLife.Web.Controllers
 {
     [ApiController, Route("[Controller]"), Authorize]
-    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider) : ControllerBase
+    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider, IDirectMultipartVideoUploadService directVideoUploads) : ControllerBase
     {
         [HttpGet("overview")]
         public async Task<FileOverviewDto> GetOverview([FromQuery] FileOverviewQuery query, CancellationToken ct)
@@ -263,6 +263,65 @@ namespace AqLife.Web.Controllers
         [HttpPatch, ServiceFilter(typeof(FileUploadFilter)), RequestSizeLimit(100 << 10)]
         public async Task<Guid> UpdateFile([FromForm] UpdateFileCommand command, CancellationToken ct)
             => await mediator.Send(command, ct);
+
+        /// <summary>创建浏览器直传 R2 的视频 Multipart 会话。</summary>
+        [HttpPost("resumable-upload/direct"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<ResumableUploadSession> StartDirectVideoUpload(
+            [FromBody] StartVideoUploadCommand command, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            if (command.CategoryId == Guid.Empty || !await categoryExistence.ExistsAsync(command.CategoryId, ct))
+                throw new ArgumentException("请选择一个有效的视频分类。");
+
+            return await directVideoUploads.StartAsync(
+                new StartVideoUploadRequest(command.FileName, command.FileSize, command.CategoryId, command.ChunkSize),
+                accountId, ct);
+        }
+
+        [HttpGet("resumable-upload/direct/{uploadId:guid}")]
+        public async Task<ResumableUploadStatus> GetDirectVideoUploadStatus(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            return await directVideoUploads.GetStatusAsync(uploadId, accountId, ct);
+        }
+
+        [HttpGet("resumable-upload/direct/{uploadId:guid}/parts/{index:int}/url")]
+        public async Task<IActionResult> GetDirectVideoPartUrl(Guid uploadId, int index, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var url = await directVideoUploads.CreatePartUploadUrlAsync(uploadId, index, accountId, ct);
+            return Ok(new { url });
+        }
+
+        [HttpPost("resumable-upload/direct/{uploadId:guid}/complete"), ServiceFilter(typeof(FileUploadFilter))]
+        public async Task<Guid> CompleteDirectVideoUpload(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            var payload = await directVideoUploads.CompleteAsync(uploadId, accountId, ct);
+            if (!await categoryExistence.ExistsAsync(payload.CategoryId, ct))
+                throw new ArgumentException("上传期间所选视频分类已不存在，请重新选择分类并上传。");
+
+            var protector = dataProtectionProvider
+                .CreateProtector("AqLife.File.DirectUpload.v1")
+                .ToTimeLimitedDataProtector();
+            var token = protector.Protect(JsonSerializer.Serialize(payload), TimeSpan.FromMinutes(15));
+            var uid = await mediator.Send(new CompleteDirectUploadCommand(token, accountId), ct);
+            await directVideoUploads.DeleteSessionAsync(uploadId);
+            return uid;
+        }
+
+        [HttpDelete("resumable-upload/direct/{uploadId:guid}")]
+        public async Task<IActionResult> AbortDirectVideoUpload(Guid uploadId, CancellationToken ct)
+        {
+            var accountId = User.TryGetAccountId()
+                ?? throw new UnauthorizedAccessException("当前用户身份无效。");
+            await directVideoUploads.AbortAsync(uploadId, accountId, ct);
+            return NoContent();
+        }
 
         /// <summary>创建视频断点上传任务。</summary>
         [HttpPost("resumable-upload"), ServiceFilter(typeof(FileUploadFilter))]
