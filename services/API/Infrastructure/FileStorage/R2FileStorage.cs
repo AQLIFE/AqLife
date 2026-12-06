@@ -148,8 +148,14 @@ namespace AqLife.Infrastructure.FileStorage
                     cancellationToken);
 
                 parts.AddRange(response.Parts.Select(part =>
-                    new DirectMultipartPartInfo(part.PartNumber, part.ETag, part.Size)));
-                marker = response.IsTruncated ? response.NextPartNumberMarker : null;
+                    new DirectMultipartPartInfo(
+                        part.PartNumber ?? throw new InvalidDataException("R2 返回了缺少序号的 Multipart 分片。"),
+                        part.ETag,
+                        part.Size ?? throw new InvalidDataException("R2 返回了缺少大小的 Multipart 分片。"))));
+
+                if (response.IsTruncated == true && string.IsNullOrWhiteSpace(response.NextPartNumberMarker))
+                    throw new InvalidDataException("R2 Multipart 分页响应缺少下一页标记。");
+                marker = response.IsTruncated == true ? response.NextPartNumberMarker : null;
             }
             while (marker.HasValue);
 
