@@ -19,6 +19,12 @@ namespace AqLife.Application.File.Service
     {
         public async Task<Guid> WriteDirectAsync(DirectUploadPayload payload, CancellationToken ct)
         {
+            // Completion tokens may be retried after a network timeout. If this UID has already
+            // been committed, return it without treating its object as a duplicate to delete.
+            var completed = await persistence.FindAsync(payload.Uid, ct);
+            if (completed is not null)
+                return completed.UID;
+
             var metadata = await directFileStorage.GetMetadataAsync(payload.StorageKey, ct);
 
             if (metadata.ContentLength != payload.FileSize
