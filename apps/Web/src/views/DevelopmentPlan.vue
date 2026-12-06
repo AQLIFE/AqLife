@@ -121,7 +121,7 @@ async function refresh() {
     await store.fetchPlans()
     await loadRoadmap()
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '公开开发计划加载失败')
+    ElMessage.error(error instanceof Error ? error.message : '公开计划加载失败')
   } finally { loading.value = false }
 }
 async function changePlan(planId: string) {
@@ -152,9 +152,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="roadmap-page">
     <header class="roadmap-header">
-      <div><div class="eyebrow">MONIREPO / PUBLIC DEVELOPMENT ROADMAP</div><h1>开发路线图</h1><p>公开浏览开发计划、任务进度与前置依赖关系。</p></div>
+      <div><div class="eyebrow">MONIREPO / PUBLIC DEVELOPMENT ROADMAP</div><h1>路线图</h1><p>公开浏览计划、任务进度与前置依赖关系。</p></div>
       <div class="header-actions">
-        <ElSelect :model-value="selectedPlanId" placeholder="选择开发计划" class="plan-select" @change="changePlan">
+        <ElSelect :model-value="selectedPlanId" placeholder="选择计划" class="plan-select" @change="changePlan">
           <ElOption v-for="plan in plans" :key="plan.uid" :label="plan.name ?? '未命名计划'" :value="plan.uid!" />
         </ElSelect>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>

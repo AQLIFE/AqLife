@@ -5,7 +5,7 @@ import { useTodoStore } from '@/stores/todoStore'
 import DevPlanTodoItem from './DevPlanTodoItem.vue'
 
 const todoStore = useTodoStore()
-const devPlanTitle = computed(() => todoStore.selectedPlan?.name ?? '开发计划')
+const devPlanTitle = computed(() => todoStore.selectedPlan?.name ?? '计划')
 
 onBeforeMount(() => {
   if (todoStore.plans.length === 0) {

@@ -101,7 +101,7 @@ export const routes = [
     path: '/development-plan',
     component: DevelopmentPlan,
     meta: {
-      navTitle: '开发计划',
+      navTitle: '计划',
       navIcon: WebIconName.Plan,
       showInNav: true,
       order: 6,

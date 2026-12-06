@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="roadmap-page">
     <MgsPageHeader
-      title="开发路线图"
+      title="路线图"
       description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可调整布局，拖动画布空白处可平移视野。"
     >
       <template #actions>
