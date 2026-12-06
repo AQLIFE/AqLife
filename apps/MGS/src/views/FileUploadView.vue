@@ -142,6 +142,28 @@ function onVideoFileChange(uploadFile: UploadFile) {
   chunkCount.value = 0
 }
 
+async function removeVideoFile() {
+  const file = videoFile.value
+  const saved = file ? getSavedSession(file) : null
+  if (saved?.direct) {
+    try {
+      await apiJson<void>(`${videoApiBase}/direct/${saved.uploadId}`, { method: 'DELETE' })
+    } catch {
+      // The server-side session expiry and R2 lifecycle rule remain the cleanup fallback.
+    }
+  }
+  localStorage.removeItem(sessionStorageKey)
+  videoFile.value = null
+  videoFileList.value = []
+  categoryId.value = ''
+  sessionId.value = ''
+  uploadError.value = ''
+  progress.value = 0
+  uploadedBytes.value = 0
+  missingChunks.value = []
+  chunkCount.value = 0
+}
+
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -544,7 +566,7 @@ watch(isVideoMode, () => {
             :auto-upload="false"
             :disabled="uploading || completed"
             :on-change="onVideoFileChange"
-            :on-remove="() => { videoFile = null; videoFileList = []; categoryId = ''; sessionId = '' }"
+            :on-remove="removeVideoFile"
           >
             <ElIcon class="upload-icon"><VideoCamera /></ElIcon>
             <div class="el-upload__text">将视频拖到这里，或 <em>点击选择视频</em></div>
