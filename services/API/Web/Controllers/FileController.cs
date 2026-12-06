@@ -184,7 +184,7 @@ namespace AqLife.Web.Controllers
 
         /// <summary>
         /// Creates a short-lived, user-bound authorization for a browser-direct R2 PUT.
-        /// Video uploads remain on the existing resumable endpoint until Multipart migration.
+        /// Video uploads use the separate authenticated R2 Multipart session endpoints.
         /// </summary>
         [HttpPost("direct-upload"), ServiceFilter(typeof(FileUploadFilter))]
         public async Task<IActionResult> CreateDirectUploadIntent(
