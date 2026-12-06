@@ -153,7 +153,7 @@ namespace AqLife.Infrastructure.FileStorage
                         part.ETag,
                         part.Size ?? throw new InvalidDataException("R2 返回了缺少大小的 Multipart 分片。"))));
 
-                if (response.IsTruncated == true && string.IsNullOrWhiteSpace(response.NextPartNumberMarker))
+                if (response.IsTruncated == true && response.NextPartNumberMarker is null)
                     throw new InvalidDataException("R2 Multipart 分页响应缺少下一页标记。");
                 marker = response.IsTruncated == true ? response.NextPartNumberMarker?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             }
