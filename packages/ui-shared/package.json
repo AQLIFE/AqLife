@@ -1,6 +1,6 @@
 {
   "name": "@aqlife/ui-shared",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "AqLife 共享 UI 资产与组件库",
   "main": "./index.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@aqlife/scripts",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Monorepo 开发与维护脚本",
   "type": "module",
