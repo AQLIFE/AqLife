@@ -274,9 +274,18 @@ namespace AqLife.Web.Controllers
             if (command.CategoryId == Guid.Empty || !await categoryExistence.ExistsAsync(command.CategoryId, ct))
                 throw new ArgumentException("请选择一个有效的视频分类。");
 
-            return await directVideoUploads.StartAsync(
-                new StartVideoUploadRequest(command.FileName, command.FileSize, command.CategoryId, command.ChunkSize),
-                accountId, ct);
+            try
+            {
+                return await directVideoUploads.StartAsync(
+                    new StartVideoUploadRequest(command.FileName, command.FileSize, command.CategoryId, command.ChunkSize),
+                    accountId, ct);
+            }
+            catch (NotSupportedException)
+            {
+                return (ResumableUploadSession)(object)StatusCode(
+                    StatusCodes.Status501NotImplemented,
+                    new { message = "当前存储配置不支持 R2 Multipart 直传。" });
+            }
         }
 
         [HttpGet("resumable-upload/direct/{uploadId:guid}")]
