@@ -19,8 +19,7 @@ namespace AqLife.Application.File.Service
     {
         public async Task<Guid> WriteDirectAsync(DirectUploadPayload payload, CancellationToken ct)
         {
-            var metadata = await ((Abstractions.Contracts.File.Storage.IDirectFileStorage)directFileStorage)
-                .GetMetadataAsync(payload.StorageKey, ct);
+            var metadata = await directFileStorage.GetMetadataAsync(payload.StorageKey, ct);
 
             if (metadata.ContentLength != payload.FileSize
                 || (!string.IsNullOrWhiteSpace(metadata.ContentType)
@@ -41,7 +40,7 @@ namespace AqLife.Application.File.Service
                 return existingId;
             }
 
-            var meta = new FileMetaEntity(payload.FileName, payload.FileSize, payload.CategoryId, payload.IsTemplate)
+            var meta = new FileMetaEntity(payload.Uid, payload.FileName, payload.FileSize, payload.CategoryId, payload.IsTemplate)
                 .UpdateHash(hash);
 
             if (payload.ScheduledTime is DateTimeOffset scheduledTime)
