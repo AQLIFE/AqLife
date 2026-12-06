@@ -134,7 +134,7 @@ namespace AqLife.Infrastructure.FileStorage
             string key, string uploadId, CancellationToken cancellationToken = default)
         {
             var parts = new List<DirectMultipartPartInfo>();
-            int? marker = null;
+            string? marker = null;
             do
             {
                 var response = await client.ListPartsAsync(
