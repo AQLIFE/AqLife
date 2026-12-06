@@ -187,7 +187,7 @@ namespace AqLife.Web.Controllers
         /// Video uploads remain on the existing resumable endpoint until Multipart migration.
         /// </summary>
         [HttpPost("direct-upload"), ServiceFilter(typeof(FileUploadFilter))]
-        public async Task<DirectUploadIntentDto> CreateDirectUploadIntent(
+        public async Task<IActionResult> CreateDirectUploadIntent(
             [FromBody] DirectUploadIntentRequest request,
             CancellationToken ct)
         {
@@ -228,9 +228,17 @@ namespace AqLife.Web.Controllers
                 .CreateProtector("AqLife.File.DirectUpload.v1")
                 .ToTimeLimitedDataProtector();
             var token = protector.Protect(JsonSerializer.Serialize(payload), TimeSpan.FromMinutes(15));
-            var uploadUrl = await directFileStorage.CreateUploadUrlAsync(storageKey, contentType, expiresAt, ct);
+            string uploadUrl;
+            try
+            {
+                uploadUrl = await directFileStorage.CreateUploadUrlAsync(storageKey, contentType, expiresAt, ct);
+            }
+            catch (NotSupportedException)
+            {
+                return StatusCode(StatusCodes.Status501NotImplemented, new { message = "当前存储配置不支持浏览器直传。" });
+            }
 
-            return new DirectUploadIntentDto(uid, uploadUrl, token, expiresAt, contentType, storageKey);
+            return Ok(new DirectUploadIntentDto(uid, uploadUrl, token, expiresAt, contentType, storageKey));
         }
 
         /// <summary>Verifies the completed R2 object and persists its metadata.</summary>
