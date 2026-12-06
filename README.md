@@ -25,6 +25,19 @@ AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，�
 
 MGS 负责管理操作；Web 面向访客提供公开内容和开发计划浏览。具体权限以 API 的认证与授权规则为准，不能仅依赖前端隐藏操作入口。
 
+## 文件存储与传输
+
+AqLife 使用 Cloudflare R2 作为对象存储，并采用浏览器直传/直读方式处理文件内容：
+
+- **普通文件上传**：API 校验上传意图并签发短时效 Presigned PUT URL；浏览器将文件直接上传到 R2，随后由 API 校验对象信息、计算 SHA-256、处理去重并保存文件元数据。
+- **视频上传**：使用 R2 Multipart Upload。API 创建并管理上传会话、签发分片上传 URL、查询已上传分片并完成/取消会话；浏览器直接向 R2 上传分片。
+- **文件读取与下载**：先由 API 根据文件范围和当前访问者权限签发短时效 URL，再由浏览器直接从 R2 读取文件。视频可直接使用对象存储的 HTTP Range 能力进行按需加载。
+- **职责边界**：API 仍负责认证授权、短时 URL 签发、文件元数据、哈希去重和 Multipart 会话管理；文件字节本身不再经过 API 代理。
+
+R2 Bucket 必须配置允许 Web/MGS 来源的 CORS 策略，否则浏览器的 PUT、GET 或 Multipart 分片请求可能被浏览器拦截。配置步骤、示例策略和排错方式见 [Cloudflare R2 CORS 配置](docs/storage/r2-cors.md)。
+
+当前旧文件流预览、视频流和下载接口仍保留兼容，但已标记为 `[Obsolete]`；新代码应使用 `GET /api/File/access` 获取短时效访问 URL。旧上传接口及旧视频断点上传接口暂时保留，以支持兼容回退。
+
 ## 仓库结构
 
 ```text
