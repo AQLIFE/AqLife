@@ -36,6 +36,11 @@ public interface IDirectFileStorage
         DateTimeOffset expiresAt,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyCollection<DirectMultipartPartInfo>> ListMultipartPartsAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default);
+
     Task CompleteMultipartUploadAsync(
         string key,
         string uploadId,
