@@ -97,14 +97,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate production Web API configuration
+        if: github.event_name == 'push'
+        env:
+          VITE_API: ${{ vars.VITE_API }}
+        run: |
+          if [ -z "$VITE_API" ]; then
+            echo "::error::Repository variable VITE_API is required to deploy the Web site."
+            exit 1
+          fi
+
       - name: Build WEB (Production)
-        run: npm run build --workspace=@aqlife/web
-
-      - name: Build MGS (Production)
-        run: npm run build --workspace=@aqlife/mgs
-
-      - name: Publish API (Release)
-        run: dotnet publish services/API/Web/Web.csproj --configuration Release --output artifacts/api
+        env:
+          APP_ENV: prod
+          GITHUB_PAGES: 'true'
+          VITE_API: ${{ vars.VITE_API }}
+        run: |
+          npm run type-check --workspace=@aqlife/web
+          npm run build-only --workspace=@aqlife/web -- --mode prod
+          cp apps/Web/dist/index.html apps/Web/dist/404.html
 
       - name: Upload WEB runtime
         if: github.event_name == 'push'
@@ -114,6 +125,18 @@ jobs:
           path: apps/Web/dist/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/Web/dist/
+
+      - name: Build MGS (Production)
+        run: npm run build --workspace=@aqlife/mgs
+
+      - name: Publish API (Release)
+        run: dotnet publish services/API/Web/Web.csproj --configuration Release --output artifacts/api
 
       - name: Upload MGS runtime
         if: github.event_name == 'push'
@@ -132,3 +155,19 @@ jobs:
           path: artifacts/api/
           if-no-files-found: error
           retention-days: 14
+
+  deploy-pages:
+    name: Deploy GitHub Pages
+    runs-on: ubuntu-latest
+    needs: production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/pop'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
