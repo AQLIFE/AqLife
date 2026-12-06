@@ -1,6 +1,6 @@
 {
   "name": "@aqlife/icons",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "AqLife 共享 SVG 图标与 registry",
   "type": "module",

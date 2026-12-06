@@ -2,7 +2,7 @@
 
 AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，包含后端 API、公开 Web 前端和管理端 MGS。
 
-> 当前版本：**v1.0.1**
+> 当前版本：**v1.0.2**
 
 ## 项目组成
 
