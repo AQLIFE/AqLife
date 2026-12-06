@@ -1,4 +1,6 @@
 import { createApiConfiguration, resolveApiBasePath } from '@aqlife/api-client'
+import { getRuntimeConfig } from '@/runtime-config'
+
 export const apiConfiguration = createApiConfiguration({
-  basePath: resolveApiBasePath(import.meta.env.VITE_API),
+  basePath: resolveApiBasePath(getRuntimeConfig().apiBaseUrl),
 })
