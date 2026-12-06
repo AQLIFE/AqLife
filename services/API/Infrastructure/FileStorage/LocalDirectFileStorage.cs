@@ -26,6 +26,9 @@ public sealed class LocalDirectFileStorage : IDirectFileStorage
     public Task<string> CreateMultipartPartUploadUrlAsync(string key, string uploadId, int partNumber, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
         => Task.FromException<string>(Unsupported());
 
+    public Task<IReadOnlyCollection<DirectMultipartPartInfo>> ListMultipartPartsAsync(string key, string uploadId, CancellationToken cancellationToken = default)
+        => Task.FromException<IReadOnlyCollection<DirectMultipartPartInfo>>(Unsupported());
+
     public Task CompleteMultipartUploadAsync(string key, string uploadId, IReadOnlyCollection<DirectMultipartPart> parts, CancellationToken cancellationToken = default)
         => Task.FromException(Unsupported());
 
