@@ -433,7 +433,7 @@ function handleUploadFile() {
 
 async function commit() {
   if (!canCommit.value) return
-  const blobs: Blob[] = fileList.value
+  const blobs: File[] = fileList.value
     .map(file => file.raw)
     .filter((raw): raw is UploadRawFile => !!raw)
   if (blobs.length === 0) {
