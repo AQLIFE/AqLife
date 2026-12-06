@@ -31,7 +31,9 @@ export function createAqlifeViteConfig(appRoot: string, options?: { port?: numbe
       vue(),
       Icons({
         compiler: 'vue3',
-        autoInstall: true,
+        // AqLife icons are loaded from the local SVG collection; do not try to
+        // resolve the private collection as an @iconify-json npm package.
+        autoInstall: false,
         customCollections: {
           aqlife: FileSystemIconLoader(iconsDir, (svg) =>
             svg.replace(/^<svg /, '<svg fill="currentColor" '),
