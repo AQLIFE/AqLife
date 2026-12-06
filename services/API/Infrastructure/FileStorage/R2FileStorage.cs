@@ -155,9 +155,9 @@ namespace AqLife.Infrastructure.FileStorage
 
                 if (response.IsTruncated == true && string.IsNullOrWhiteSpace(response.NextPartNumberMarker))
                     throw new InvalidDataException("R2 Multipart 分页响应缺少下一页标记。");
-                marker = response.IsTruncated == true ? response.NextPartNumberMarker : null;
+                marker = response.IsTruncated == true ? response.NextPartNumberMarker?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             }
-            while (marker.HasValue);
+            while (!string.IsNullOrEmpty(marker));
 
             return parts;
         }
