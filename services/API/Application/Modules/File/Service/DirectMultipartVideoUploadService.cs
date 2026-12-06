@@ -47,9 +47,13 @@ public sealed class DirectMultipartVideoUploadService(
         if (accountId == Guid.Empty)
             throw new UnauthorizedAccessException("当前用户身份无效。");
 
-        var fileName = Path.GetFileName(request.FileName?.Trim());
+        var requestedName = request.FileName?.Trim();
+        if (string.IsNullOrWhiteSpace(requestedName))
+            throw new ArgumentException("视频文件名不能为空。");
+
+        var fileName = Path.GetFileName(requestedName);
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(fileName) || !policy.AllowedVideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        if (!policy.AllowedVideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("仅允许创建视频文件的断点上传任务。");
 
         var limit = policy.VideoFileSize;
