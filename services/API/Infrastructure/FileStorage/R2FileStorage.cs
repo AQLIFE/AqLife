@@ -147,7 +147,9 @@ namespace AqLife.Infrastructure.FileStorage
                     },
                     cancellationToken);
 
-                parts.AddRange(response.Parts.Select(part =>
+                // R2 may return a null Parts collection when a newly created upload has no parts.
+                // Treat that as an empty upload rather than passing null to LINQ (ArgumentNullException: source).
+                parts.AddRange((response.Parts ?? []).Select(part =>
                     new DirectMultipartPartInfo(
                         part.PartNumber ?? throw new InvalidDataException("R2 返回了缺少序号的 Multipart 分片。"),
                         part.ETag,
