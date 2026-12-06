@@ -14,10 +14,6 @@
 
 import * as runtime from '../runtime';
 import {
-    type AuthLoginResponse,
-    AuthLoginResponseFromJSON,
-} from '../models/AuthLoginResponse';
-import {
     type AccountDto,
     AccountDtoFromJSON,
     AccountDtoToJSON,
@@ -27,6 +23,11 @@ import {
     AccountProfileFromJSON,
     AccountProfileToJSON,
 } from '../models/AccountProfile';
+import {
+    type AuthLoginResponse,
+    AuthLoginResponseFromJSON,
+    AuthLoginResponseToJSON,
+} from '../models/AuthLoginResponse';
 import {
     type CreateAccountCommand,
     CreateAccountCommandFromJSON,
@@ -150,7 +151,7 @@ export interface AccountApiInterface {
     apiAccountLoginPostRequestOpts(requestParameters: ApiAccountLoginPostRequest): Promise<runtime.RequestOpts>;
 
     /**
-     * 登录账户成功后返回 JWT Beearer Token
+     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
      * @param {LoginCommand} [loginCommand] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -159,7 +160,7 @@ export interface AccountApiInterface {
     apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>>;
 
     /**
-     * 登录账户成功后返回 JWT Beearer Token
+     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
      */
     apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse>;
 
@@ -415,21 +416,17 @@ export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
     }
 
     /**
-     * 登录账户成功后返回 JWT Beearer Token
+     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
      */
     async apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>> {
         const requestOptions = await this.apiAccountLoginPostRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<AuthLoginResponse>(response, (jsonValue) => AuthLoginResponseFromJSON(jsonValue));
-        } else {
-            return new runtime.TextApiResponse(response) as any;
-        }
+        return new runtime.JSONApiResponse(response, (jsonValue) => AuthLoginResponseFromJSON(jsonValue));
     }
 
     /**
-     * 登录账户成功后返回 JWT Beearer Token
+     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
      */
     async apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse> {
         const response = await this.apiAccountLoginPostRaw(requestParameters, initOverrides);

@@ -24,10 +24,25 @@ import {
     CheckFileHashQueryToJSON,
 } from '../models/CheckFileHashQuery';
 import {
+    type CompleteDirectUploadRequest,
+    CompleteDirectUploadRequestFromJSON,
+    CompleteDirectUploadRequestToJSON,
+} from '../models/CompleteDirectUploadRequest';
+import {
     type DeleteFileCommand,
     DeleteFileCommandFromJSON,
     DeleteFileCommandToJSON,
 } from '../models/DeleteFileCommand';
+import {
+    type DirectUploadIntentRequest,
+    DirectUploadIntentRequestFromJSON,
+    DirectUploadIntentRequestToJSON,
+} from '../models/DirectUploadIntentRequest';
+import {
+    type FileAccessUrlDto,
+    FileAccessUrlDtoFromJSON,
+    FileAccessUrlDtoToJSON,
+} from '../models/FileAccessUrlDto';
 import {
     type FileDtoPageResult,
     FileDtoPageResultFromJSON,
@@ -84,12 +99,26 @@ import {
     UpdateFileTagCommandToJSON,
 } from '../models/UpdateFileTagCommand';
 
+export interface ApiFileAccessGetRequest {
+    uid?: string;
+    scope?: FileScope;
+    download?: boolean;
+}
+
 export interface ApiFileCancelSchedulePatchRequest {
     cancelScheduledFileCommand?: CancelScheduledFileCommand;
 }
 
 export interface ApiFileDeleteRequest {
     deleteFileCommand?: DeleteFileCommand;
+}
+
+export interface ApiFileDirectUploadCompletePostRequest {
+    completeDirectUploadRequest?: CompleteDirectUploadRequest;
+}
+
+export interface ApiFileDirectUploadPostRequest {
+    directUploadIntentRequest?: DirectUploadIntentRequest;
 }
 
 export interface ApiFileDownloadGetRequest {
@@ -127,6 +156,27 @@ export interface ApiFilePreviewCompletePatchRequest {
 export interface ApiFilePreviewGetRequest {
     uID?: string;
     isTemplate?: boolean;
+}
+
+export interface ApiFileResumableUploadDirectPostRequest {
+    startVideoUploadCommand?: StartVideoUploadCommand;
+}
+
+export interface ApiFileResumableUploadDirectUploadIdCompletePostRequest {
+    uploadId: string;
+}
+
+export interface ApiFileResumableUploadDirectUploadIdDeleteRequest {
+    uploadId: string;
+}
+
+export interface ApiFileResumableUploadDirectUploadIdGetRequest {
+    uploadId: string;
+}
+
+export interface ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest {
+    uploadId: string;
+    index: number;
 }
 
 export interface ApiFileResumableUploadPostRequest {
@@ -185,6 +235,31 @@ export interface ApiFileVideoStreamGetRequest {
  */
 export interface FileApiInterface {
     /**
+     * Creates request options for apiFileAccessGet without sending the request
+     * @param {string} [uid] 
+     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
+     * @param {boolean} [download] 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileAccessGetRequestOpts(requestParameters: ApiFileAccessGetRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {string} [uid] 
+     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
+     * @param {boolean} [download] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileAccessGetRaw(requestParameters: ApiFileAccessGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileAccessUrlDto>>;
+
+    /**
+     */
+    apiFileAccessGet(requestParameters: ApiFileAccessGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileAccessUrlDto>;
+
+    /**
      * Creates request options for apiFileCancelSchedulePatch without sending the request
      * @param {CancelScheduledFileCommand} [cancelScheduledFileCommand] 
      * @throws {RequiredError}
@@ -225,6 +300,48 @@ export interface FileApiInterface {
     /**
      */
     apiFileDelete(requestParameters: ApiFileDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
+
+    /**
+     * Creates request options for apiFileDirectUploadCompletePost without sending the request
+     * @param {CompleteDirectUploadRequest} [completeDirectUploadRequest] 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileDirectUploadCompletePostRequestOpts(requestParameters: ApiFileDirectUploadCompletePostRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {CompleteDirectUploadRequest} [completeDirectUploadRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileDirectUploadCompletePostRaw(requestParameters: ApiFileDirectUploadCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
+
+    /**
+     */
+    apiFileDirectUploadCompletePost(requestParameters: ApiFileDirectUploadCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
+
+    /**
+     * Creates request options for apiFileDirectUploadPost without sending the request
+     * @param {DirectUploadIntentRequest} [directUploadIntentRequest] 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileDirectUploadPostRequestOpts(requestParameters: ApiFileDirectUploadPostRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {DirectUploadIntentRequest} [directUploadIntentRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileDirectUploadPostRaw(requestParameters: ApiFileDirectUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
+
+    /**
+     */
+    apiFileDirectUploadPost(requestParameters: ApiFileDirectUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
      * Creates request options for apiFileDownloadGet without sending the request
@@ -390,6 +507,113 @@ export interface FileApiInterface {
     /**
      */
     apiFilePreviewGet(requestParameters: ApiFilePreviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob>;
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectPost without sending the request
+     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectPostRequestOpts(requestParameters: ApiFileResumableUploadDirectPostRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectPostRaw(requestParameters: ApiFileResumableUploadDirectPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
+
+    /**
+     */
+    apiFileResumableUploadDirectPost(requestParameters: ApiFileResumableUploadDirectPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdCompletePost without sending the request
+     * @param {string} uploadId 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdCompletePostRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {string} uploadId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdCompletePostRaw(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
+
+    /**
+     */
+    apiFileResumableUploadDirectUploadIdCompletePost(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdDelete without sending the request
+     * @param {string} uploadId 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdDeleteRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {string} uploadId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdDeleteRaw(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
+
+    /**
+     */
+    apiFileResumableUploadDirectUploadIdDelete(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdGet without sending the request
+     * @param {string} uploadId 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {string} uploadId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResumableUploadStatus>>;
+
+    /**
+     */
+    apiFileResumableUploadDirectUploadIdGet(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResumableUploadStatus>;
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdPartsIndexUrlGet without sending the request
+     * @param {string} uploadId 
+     * @param {number} index 
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @param {string} uploadId 
+     * @param {number} index 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
+
+    /**
+     */
+    apiFileResumableUploadDirectUploadIdPartsIndexUrlGet(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
      * Creates request options for apiFileResumableUploadPost without sending the request
@@ -625,6 +849,53 @@ export interface FileApiInterface {
 export class FileApi extends runtime.BaseAPI implements FileApiInterface {
 
     /**
+     * Creates request options for apiFileAccessGet without sending the request
+     */
+    async apiFileAccessGetRequestOpts(requestParameters: ApiFileAccessGetRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters['uid'] != null) {
+            queryParameters['uid'] = requestParameters['uid'];
+        }
+
+        if (requestParameters['scope'] != null) {
+            queryParameters['scope'] = requestParameters['scope'];
+        }
+
+        if (requestParameters['download'] != null) {
+            queryParameters['download'] = requestParameters['download'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/access`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileAccessGetRaw(requestParameters: ApiFileAccessGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileAccessUrlDto>> {
+        const requestOptions = await this.apiFileAccessGetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => FileAccessUrlDtoFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiFileAccessGet(requestParameters: ApiFileAccessGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileAccessUrlDto> {
+        const response = await this.apiFileAccessGetRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for apiFileCancelSchedulePatch without sending the request
      */
     async apiFileCancelSchedulePatchRequestOpts(requestParameters: ApiFileCancelSchedulePatchRequest): Promise<runtime.RequestOpts> {
@@ -701,6 +972,85 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
      */
     async apiFileDelete(requestParameters: ApiFileDeleteRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.apiFileDeleteRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for apiFileDirectUploadCompletePost without sending the request
+     */
+    async apiFileDirectUploadCompletePostRequestOpts(requestParameters: ApiFileDirectUploadCompletePostRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/File/direct-upload/complete`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: CompleteDirectUploadRequestToJSON(requestParameters['completeDirectUploadRequest']),
+        };
+    }
+
+    /**
+     */
+    async apiFileDirectUploadCompletePostRaw(requestParameters: ApiFileDirectUploadCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.apiFileDirectUploadCompletePostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     */
+    async apiFileDirectUploadCompletePost(requestParameters: ApiFileDirectUploadCompletePostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.apiFileDirectUploadCompletePostRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileDirectUploadPost without sending the request
+     */
+    async apiFileDirectUploadPostRequestOpts(requestParameters: ApiFileDirectUploadPostRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/File/direct-upload`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: DirectUploadIntentRequestToJSON(requestParameters['directUploadIntentRequest']),
+        };
+    }
+
+    /**
+     */
+    async apiFileDirectUploadPostRaw(requestParameters: ApiFileDirectUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.apiFileDirectUploadPostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async apiFileDirectUploadPost(requestParameters: ApiFileDirectUploadPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.apiFileDirectUploadPostRaw(requestParameters, initOverrides);
     }
 
     /**
@@ -1034,6 +1384,225 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     async apiFilePreviewGet(requestParameters: ApiFilePreviewGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
         const response = await this.apiFilePreviewGetRaw(requestParameters, initOverrides);
         return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectPost without sending the request
+     */
+    async apiFileResumableUploadDirectPostRequestOpts(requestParameters: ApiFileResumableUploadDirectPostRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/File/resumable-upload/direct`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: StartVideoUploadCommandToJSON(requestParameters['startVideoUploadCommand']),
+        };
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectPostRaw(requestParameters: ApiFileResumableUploadDirectPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.apiFileResumableUploadDirectPostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectPost(requestParameters: ApiFileResumableUploadDirectPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.apiFileResumableUploadDirectPostRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdCompletePost without sending the request
+     */
+    async apiFileResumableUploadDirectUploadIdCompletePostRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['uploadId'] == null) {
+            throw new runtime.RequiredError(
+                'uploadId',
+                'Required parameter "uploadId" was null or undefined when calling apiFileResumableUploadDirectUploadIdCompletePost().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/resumable-upload/direct/{uploadId}/complete`;
+        urlPath = urlPath.replace('{uploadId}', encodeURIComponent(String(requestParameters['uploadId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdCompletePostRaw(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.apiFileResumableUploadDirectUploadIdCompletePostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdCompletePost(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.apiFileResumableUploadDirectUploadIdCompletePostRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdDelete without sending the request
+     */
+    async apiFileResumableUploadDirectUploadIdDeleteRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['uploadId'] == null) {
+            throw new runtime.RequiredError(
+                'uploadId',
+                'Required parameter "uploadId" was null or undefined when calling apiFileResumableUploadDirectUploadIdDelete().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/resumable-upload/direct/{uploadId}`;
+        urlPath = urlPath.replace('{uploadId}', encodeURIComponent(String(requestParameters['uploadId'])));
+
+        return {
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdDeleteRaw(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.apiFileResumableUploadDirectUploadIdDeleteRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdDelete(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.apiFileResumableUploadDirectUploadIdDeleteRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdGet without sending the request
+     */
+    async apiFileResumableUploadDirectUploadIdGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['uploadId'] == null) {
+            throw new runtime.RequiredError(
+                'uploadId',
+                'Required parameter "uploadId" was null or undefined when calling apiFileResumableUploadDirectUploadIdGet().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/resumable-upload/direct/{uploadId}`;
+        urlPath = urlPath.replace('{uploadId}', encodeURIComponent(String(requestParameters['uploadId'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResumableUploadStatus>> {
+        const requestOptions = await this.apiFileResumableUploadDirectUploadIdGetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ResumableUploadStatusFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdGet(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResumableUploadStatus> {
+        const response = await this.apiFileResumableUploadDirectUploadIdGetRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileResumableUploadDirectUploadIdPartsIndexUrlGet without sending the request
+     */
+    async apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['uploadId'] == null) {
+            throw new runtime.RequiredError(
+                'uploadId',
+                'Required parameter "uploadId" was null or undefined when calling apiFileResumableUploadDirectUploadIdPartsIndexUrlGet().'
+            );
+        }
+
+        if (requestParameters['index'] == null) {
+            throw new runtime.RequiredError(
+                'index',
+                'Required parameter "index" was null or undefined when calling apiFileResumableUploadDirectUploadIdPartsIndexUrlGet().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/resumable-upload/direct/{uploadId}/parts/{index}/url`;
+        urlPath = urlPath.replace('{uploadId}', encodeURIComponent(String(requestParameters['uploadId'])));
+        urlPath = urlPath.replace('{index}', encodeURIComponent(String(requestParameters['index'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async apiFileResumableUploadDirectUploadIdPartsIndexUrlGet(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRaw(requestParameters, initOverrides);
     }
 
     /**

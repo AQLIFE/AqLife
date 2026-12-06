@@ -1,6 +1,6 @@
 {
   "name": "@aqlife/api-contract",
-  "version": "1.0.1",
+  "version": "1.0",
   "description": "OpenAPI client for @aqlife/api-contract",
   "author": "OpenAPI-Generator",
   "repository": {
