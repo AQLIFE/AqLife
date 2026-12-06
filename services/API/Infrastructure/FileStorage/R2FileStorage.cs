@@ -130,6 +130,32 @@ namespace AqLife.Infrastructure.FileStorage
             return Task.FromResult(client.GetPreSignedURL(request));
         }
 
+        public async Task<IReadOnlyCollection<DirectMultipartPartInfo>> ListMultipartPartsAsync(
+            string key, string uploadId, CancellationToken cancellationToken = default)
+        {
+            var parts = new List<DirectMultipartPartInfo>();
+            int? marker = null;
+            do
+            {
+                var response = await client.ListPartsAsync(
+                    new ListPartsRequest
+                    {
+                        BucketName = bucketName,
+                        Key = key,
+                        UploadId = uploadId,
+                        PartNumberMarker = marker
+                    },
+                    cancellationToken);
+
+                parts.AddRange(response.Parts.Select(part =>
+                    new DirectMultipartPartInfo(part.PartNumber, part.ETag, part.Size)));
+                marker = response.IsTruncated ? response.NextPartNumberMarker : null;
+            }
+            while (marker.HasValue);
+
+            return parts;
+        }
+
         public async Task CompleteMultipartUploadAsync(
             string key, string uploadId, IReadOnlyCollection<DirectMultipartPart> parts, CancellationToken cancellationToken = default)
         {
