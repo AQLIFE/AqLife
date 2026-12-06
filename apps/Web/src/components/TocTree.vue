@@ -87,13 +87,14 @@ function toggleRoot(node: TocNode) {
 
 .toc-title {
   flex: 0 0 auto;
-  height: 36px;
-  line-height: 36px;
+  min-height: 36px;
+  line-height: 1.3;
   padding: 0 16px;
   font-size: 14px;
   font-weight: 600;
   color: #303133;
   border-bottom: 1px solid #ebeef5;
+  word-wrap:break-word;
 }
 
 .toc-list {

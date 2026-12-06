@@ -110,11 +110,11 @@ watch(
             </h3>
 
             <div v-for="item in hotList" :key="item.uid!" class="overview-item">
-                <ElButton type="info" link @click="$router.push({ path: `/preview/${item.uid}` })">
+                <ElButton class="blog-title" :title="item.fileName" type="info" link @click="$router.push({ path: `/preview/${item.uid}` })">
                     {{ item.fileName }}
                 </ElButton>
 
-                <span>
+                <span class="blog-view-count">
                     {{ item.viewCount }}
                 </span>
             </div>
@@ -144,6 +144,33 @@ watch(
     font-size: 12px;
 
     font-weight: 600;
+}
+
+
+.overview-item>.blog-title {
+    width: 90%;
+    min-width: 0;
+    white-space: nowrap;
+    /* align-self: flex-start; */
+    /* align-items: start; */
+    /* align-content: start; */
+    /* justify-self: start; */
+    justify-content: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.overview-item>.blog-title :deep(span) {
+    display: inline-block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.overview-item>.blog-view-count {
+    width: 10%;
+    height: auto;
+    text-align: right;
 }
 
 .overview-item {
