@@ -175,6 +175,7 @@ import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { FileApi, FileScope, type FileDto, type TagDto } from '@/api'
 import { tokenStore } from '@aqlife/api-client'
 import { apiConfiguration } from '@/services/api'
+import { uploadFileDirect, uploadFilesDirect } from '@/utils/directFileUpload'
 import { useFileStore } from '@/stores/useFileStore'
 import { FileContentUpdateWorkflow, FileDeleteWorkflow } from '@/workflow'
 import TagSelect from '@/components/TagSelect.vue'
@@ -260,7 +261,11 @@ const { uploading: imageUploading, onPaste: onMarkdownPaste } = useMarkdownClipb
   getEditor: () => markdownEditor,
   isEnabled: () => markdownEditable.value,
   uploadFiles: async files => {
-    const uids = await fileApi.apiFileUploadMultiplePost({ files })
+    const uids = await uploadFilesDirect(
+      files,
+      {},
+      file => fileApi.apiFileUploadPost({ file }),
+    )
     await Promise.all(uids.map(uid =>
       fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
     ))
@@ -423,10 +428,11 @@ async function saveNewTemplate() {
   try {
     const resolvedContent = draft.content
     const contentFile = new File([resolvedContent], name, { type: 'text/markdown' })
-    const uid = await fileApi.apiFileUploadPost({
-      isTemplate: true,
-      file: contentFile,
-    })
+    const uid = await uploadFileDirect(
+      contentFile,
+      { isTemplate: true },
+      () => fileApi.apiFileUploadPost({ isTemplate: true, file: contentFile }),
+    )
     if (!uid) throw new Error('模板创建失败')
 
     const tagUids = templateTags.value
