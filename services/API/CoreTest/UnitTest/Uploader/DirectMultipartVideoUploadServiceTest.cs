@@ -1,4 +1,5 @@
 using AqLife.Application.Abstractions.Contracts.File.Storage;
+using AqLife.Application.File;
 using AqLife.Application.File.Service;
 using AqLife.Application.File.Upload;
 using AqLife.Shared.Options;
@@ -59,7 +60,7 @@ public sealed class DirectMultipartVideoUploadServiceTest : IDisposable
         ];
 
         var payload = await _service.CompleteAsync(session.UploadId, _accountId, CancellationToken.None);
-        Assert.Equal(session.UploadId == Guid.Empty, false);
+        Assert.NotEqual(Guid.Empty, session.UploadId);
         Assert.Equal(_accountId, payload.AccountId);
         Assert.Equal(session.FileSize, payload.FileSize);
         Assert.Equal(2, _storage.CompletedParts.Count);
