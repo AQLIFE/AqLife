@@ -10,6 +10,7 @@ import {
   type CategoryDto, type FavoriteDto, type FavoriteMediaInput, type FileDto, type TagDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
+import { uploadFileDirect } from '@/utils/directFileUpload'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -227,7 +228,7 @@ async function handleQuickUpload(uploadFile: UploadFile) {
 
   quickUploading.value = true
   try {
-    const uid = await fileApi.apiFileUploadPost({ file: raw })
+    const uid = await uploadFileDirect(raw, {}, () => fileApi.apiFileUploadPost({ file: raw }))
     if (!uid) throw new Error('上传成功，但服务端未返回文件标识')
     const result = await fileApi.apiFileGet({ uID: uid })
     const uploaded = result.items?.[0]
