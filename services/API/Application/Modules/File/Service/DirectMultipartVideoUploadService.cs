@@ -95,6 +95,16 @@ public sealed class DirectMultipartVideoUploadService(
     public async Task<ResumableUploadStatus> GetStatusAsync(Guid id, Guid accountId, CancellationToken ct)
     {
         var session = await ReadSessionAsync(id, accountId, ct);
+        if (session.CompletedPayload is not null)
+        {
+            // CompleteMultipartUpload consumes the R2 uploadId. Keep the session resumable
+            // until the metadata pipeline commits, even if the client's completion response
+            // was lost and it needs to retry.
+            return new ResumableUploadStatus(
+                id, session.FileSize, session.CategoryId, session.PartSize, session.PartCount,
+                Enumerable.Range(0, session.PartCount).ToArray());
+        }
+
         var parts = await storage.ListMultipartPartsAsync(session.StorageKey, session.MultipartUploadId, ct);
         var uploaded = parts.Select(part => part.PartNumber - 1).Order().ToArray();
         return new ResumableUploadStatus(id, session.FileSize, session.CategoryId,
