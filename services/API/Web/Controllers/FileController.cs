@@ -48,6 +48,10 @@ namespace AqLife.Web.Controllers
             return await fileReader.CreateAccessUrlAsync(uid, scope, download, ct);
         }
 
+        /// <summary>
+        /// 已弃用：文件内容应通过 GET /api/File/access 获取短时授权 URL，并由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取短时授权 URL，并由浏览器直接读取对象存储。")]
         [HttpGet("preview"), AllowAnonymous]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> PreviewFile([FromQuery] PreviewFileQuery query, CancellationToken ct)
@@ -56,7 +60,10 @@ namespace AqLife.Web.Controllers
             return File(result.FileStream, result.ContentType, enableRangeProcessing: true);
         }
 
-        /// <summary>为视频预览签发短时效播放凭证，供原生 video 发起 Range 请求。</summary>
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。")]
         [HttpPost("video-preview-ticket")]
         public async Task<IActionResult> CreateVideoPreviewTicket([FromQuery] Guid uid, CancellationToken ct)
         {
@@ -72,7 +79,10 @@ namespace AqLife.Web.Controllers
             return Ok(new { ticket });
         }
 
-        /// <summary>使用短时效凭证播放视频；允许匿名 HTTP 请求，但凭证必须由已鉴权接口签发。</summary>
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access 获取视频的短时授权 URL，由浏览器直接读取对象存储。")]
         [HttpGet("video-stream"), AllowAnonymous]
         public async Task<IActionResult> StreamVideoPreview([FromQuery] Guid uid,[FromQuery] string? ticket,CancellationToken ct)
         {
@@ -174,6 +184,10 @@ namespace AqLife.Web.Controllers
             }
         }
 
+        /// <summary>
+        /// 已弃用：请改用 GET /api/File/access?download=true 获取下载用短时授权 URL，并由浏览器直接读取对象存储。
+        /// </summary>
+        [Obsolete("已弃用：请改用 GET /api/File/access?download=true 获取下载用短时授权 URL，并由浏览器直接读取对象存储。")]
         [HttpGet("download")]
         [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> DownloadFile([FromQuery] DownloadFileQuery query, CancellationToken ct)
