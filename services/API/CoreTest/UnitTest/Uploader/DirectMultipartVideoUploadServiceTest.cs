@@ -47,6 +47,19 @@ public sealed class DirectMultipartVideoUploadServiceTest : IDisposable
     }
 
     [Fact]
+    public async Task GetStatusAsync_ShouldTreatNullPartCollectionAsAnEmptyUpload()
+    {
+        var session = await _service.StartAsync(
+            new StartVideoUploadRequest("movie.mp4", PartSize + 1, _categoryId, PartSize),
+            _accountId, CancellationToken.None);
+        _storage.ReturnNullParts = true;
+
+        var status = await _service.GetStatusAsync(session.UploadId, _accountId, CancellationToken.None);
+
+        Assert.Empty(status.UploadedChunks);
+    }
+
+    [Fact]
     public async Task CompleteAsync_ShouldValidateServerObservedParts_AndKeepCompletedSessionResumable()
     {
         var session = await _service.StartAsync(
@@ -105,6 +118,7 @@ public sealed class DirectMultipartVideoUploadServiceTest : IDisposable
         public IReadOnlyCollection<DirectMultipartPart> CompletedParts { get; private set; } = [];
         public int ListPartsCalls { get; private set; }
         public bool WasCompleted { get; private set; }
+        public bool ReturnNullParts { get; set; }
 
         public Task<string> CreateUploadUrlAsync(string key, string contentType, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
             => Task.FromResult("https://example.invalid/upload");
@@ -127,7 +141,7 @@ public sealed class DirectMultipartVideoUploadServiceTest : IDisposable
         public Task<IReadOnlyCollection<DirectMultipartPartInfo>> ListMultipartPartsAsync(string key, string uploadId, CancellationToken cancellationToken = default)
         {
             ListPartsCalls++;
-            return Task.FromResult(Parts);
+            return Task.FromResult(ReturnNullParts ? null! : Parts);
         }
 
         public Task CompleteMultipartUploadAsync(string key, string uploadId, IReadOnlyCollection<DirectMultipartPart> parts, CancellationToken cancellationToken = default)
