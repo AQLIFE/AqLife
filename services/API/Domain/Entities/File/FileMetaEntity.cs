@@ -71,8 +71,10 @@ namespace AqLife.Domain.Entities.File
         /// Creates file metadata after an object has already been uploaded to object storage.
         /// </summary>
         [SetsRequiredMembers]
-        public FileMetaEntity(string fileName, long fileSize, Guid categoryId, bool isTemplate = false) : this()
+        public FileMetaEntity(Guid uid, string fileName, long fileSize, Guid categoryId, bool isTemplate = false) : this()
         {
+            if (uid == Guid.Empty) throw new ArgumentException("文件 UID 不能为空。", nameof(uid));
+            UID = uid;
             FileName = (Path.GetFileNameWithoutExtension(fileName) ?? "未命名文件").Trim();
             Extension = Path.GetExtension(fileName).ToLowerInvariant();
             if (fileSize <= 0) throw new ArgumentOutOfRangeException(nameof(fileSize));
@@ -81,6 +83,12 @@ namespace AqLife.Domain.Entities.File
             PublishMeta = new(this.UID);
             SetCategory(categoryId);
             IsTemplate = isTemplate;
+        }
+
+        [SetsRequiredMembers]
+        public FileMetaEntity(string fileName, long fileSize, Guid categoryId, bool isTemplate = false)
+            : this(Guid.NewGuid(), fileName, fileSize, categoryId, isTemplate)
+        {
         }
 
         /// <summary>
