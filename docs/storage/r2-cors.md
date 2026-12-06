@@ -50,36 +50,6 @@ AqLife 的浏览器直传/直读使用服务端签发的短时效 S3 Presigned U
 - `ExposeHeaders` 中的 `ETag` 便于浏览器/调试工具读取 Part PUT 响应。当前实现由 API 使用 R2 `ListParts` 获取服务端观察到的 ETag 和分片大小，再完成 Multipart；不会信任浏览器提交的 ETag 列表。
 - 浏览器请求 R2 时不要附带 AqLife API 的 Cookie 或 Bearer Token；预签名 URL 本身就是短时效 bearer credential。
 
-## Wrangler CLI
-
-也可以使用 Wrangler 管理 CORS。Wrangler 使用自己的配置结构（与 Dashboard JSON 的字段命名不同），例如：
-
-```json
-{
-  "rules": [
-    {
-      "allowed": {
-        "origins": [
-          "https://<你的 Web 域名>",
-          "https://<你的 MGS 域名>"
-        ],
-        "methods": ["GET", "HEAD", "PUT"],
-        "headers": ["*"]
-      },
-      "exposeHeaders": ["ETag", "Content-Length", "Content-Range", "Accept-Ranges"],
-      "maxAgeSeconds": 3600
-    }
-  ]
-}
-```
-
-应用并检查：
-
-```bash
-npx wrangler r2 bucket cors set <BUCKET_NAME> --file cors.json
-npx wrangler r2 bucket cors list <BUCKET_NAME>
-```
-
 ## Multipart 额外注意事项
 
 Cloudflare R2 的 Multipart 规则要求除最后一个 Part 外，每个 Part 至少为 5 MiB，单个 Part 最大 5 GiB，最多 10,000 个 Part。视频上传前端的分片大小必须满足该约束；不能直接沿用旧 API 断点上传的 4 MiB 分片配置。当前 API 将视频 Multipart 会话元数据保存在 `FilePolicyOption.StoragePath/.r2-multipart-uploads`，会话绑定创建者账号，默认 24 小时有效。多实例部署时，该目录必须由所有 API 实例共享，否则请求可能无法找到其他实例创建的会话。用户取消上传时应用会主动调用 Abort；未完成的 Multipart 上传仍由 R2 7 天生命周期规则作为最终清理保障。
