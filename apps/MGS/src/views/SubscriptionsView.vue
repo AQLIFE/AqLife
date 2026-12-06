@@ -19,6 +19,7 @@ import { AccountApi, FileApi, type SubscriptionDto } from '@/api'
 import SubscriptionAddCard from '@/components/SubscriptionAddCard.vue'
 import ScriptionCard from '@/components/ScriptionViewCard.vue'
 import { apiConfiguration } from '@/services/api'
+import { uploadFileDirect } from '@/utils/directFileUpload'
 
 const accountStore = useAccountStore()
 const subscriptDtos = computed(() => accountStore.systemAccount?.subscriptions)
@@ -63,7 +64,7 @@ async function update() {
     const uploadTasks = files.value.map(async (item, index) => {
       if (!item) return
 
-      const iconGuid = await fileApi.apiFileUploadPost({ file: item })
+      const iconGuid = await uploadFileDirect(item, {}, () => fileApi.apiFileUploadPost({ file: item }))
       if (!iconGuid) {
         throw new Error('第 ' + (index + 1) + ' 个订阅图标上传失败')
       }

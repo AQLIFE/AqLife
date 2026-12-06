@@ -15,15 +15,7 @@
       </ElForm>
     </div>
 
-    <div class="profile-card password-card">
-      <div class="profile-intro"><div><h2>修改密码</h2><p>使用当前密码验证身份，并设置新密码。</p></div></div>
-      <ElForm label-position="top" class="password-form">
-        <ElFormItem label="当前密码" required><ElInput v-model="password.oldPassword" type="password" show-password autocomplete="current-password" /></ElFormItem>
-        <ElFormItem label="新密码" required><ElInput v-model="password.newPassword" type="password" show-password autocomplete="new-password" /></ElFormItem>
-        <ElFormItem label="确认新密码" required><ElInput v-model="password.confirmPassword" type="password" show-password autocomplete="new-password" /></ElFormItem>
-        <div class="form-actions"><ElButton type="primary" :loading="passwordSaving" @click="updatePassword">更新密码</ElButton></div>
-      </ElForm>
-    </div>
+
   </div>
 </template>
 
@@ -31,7 +23,7 @@
 import { notify } from '@aqlife/ui-shared'
 import { ElButton, ElForm, ElFormItem, ElInput, ElTooltip } from 'element-plus'
 import { Lock, Unlock } from '@element-plus/icons-vue'
-import { reactive, ref, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import { useAccountStore } from '@/stores/useAccountStore'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { AccountApi, type AccountProfile } from '@/api'
@@ -42,8 +34,6 @@ const isActive = ref(true)
 const accountStore = useAccountStore()
 const accountApi = new AccountApi(apiConfiguration)
 const avatarFile: Ref<File | null> = ref(null)
-const passwordSaving = ref(false)
-const password = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
 function preview(): string {
   const avatar = accountStore.systemAccount?.avatar
@@ -69,34 +59,6 @@ async function update() {
   }
 }
 
-async function updatePassword() {
-  if (!password.oldPassword || !password.newPassword || !password.confirmPassword) {
-    notify.warning('请完整填写密码信息')
-    return
-  }
-  if (password.newPassword !== password.confirmPassword) {
-    notify.warning('两次输入的新密码不一致')
-    return
-  }
-
-  passwordSaving.value = true
-  try {
-    await accountApi.apiAccountPwdPatch({
-      updatePwdCommand: {
-        oldPassword: password.oldPassword,
-        newPassword: password.newPassword,
-      },
-    })
-    password.oldPassword = ''
-    password.newPassword = ''
-    password.confirmPassword = ''
-    notify.success('密码已更新')
-  } catch (error) {
-    notify.error(error instanceof Error ? error.message : '密码更新失败')
-  } finally {
-    passwordSaving.value = false
-  }
-}
 </script>
 
 <style scoped>

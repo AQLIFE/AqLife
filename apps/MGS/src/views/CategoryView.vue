@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue'
 import {
   ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
   ElMessageBox, ElOption, ElSelect, ElTable, ElTableColumn, ElTag,
@@ -89,6 +89,13 @@ function openCreate() {
   dialogVisible.value = true
 }
 
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.key.toLowerCase() !== 'n' || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (dialogVisible.value || saving.value) return
+  openCreate()
+}
+
 function openEdit(category: CategoryDto) {
   editing.value = category
   form.value = {
@@ -159,6 +166,9 @@ async function deleteCategory(category: CategoryDto) {
 }
 
 onBeforeMount(loadCategories)
+
+onMounted(() => window.addEventListener('keydown', handleCreateShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleCreateShortcut))
 </script>
 
 <template>

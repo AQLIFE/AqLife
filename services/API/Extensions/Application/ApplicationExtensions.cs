@@ -1,5 +1,4 @@
 using AqLife.Application.Abstractions.Pipeline.Markers;
-using AqLife.Application.Abstractions.Commands;
 using AqLife.Shared.Contracts;
 using Core.Mappers;
 using Core.Pipeline.Behaviors;
@@ -14,11 +13,11 @@ public static class ApplicationExtensions
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         // Register each module's own services, mappers, search strategies and module-specific validators.
-        AqLife.Application.Application.AddApplication(services);
+        global::AqLife.Application.Application.AddApplication(services);
 
         services.AddScoped(typeof(PageResultMapper<,>));
 
-        var applicationAssemblies = AqLife.Application.Application.Assemblies.ToArray();
+        var applicationAssemblies = global::AqLife.Application.Application.Assemblies.ToArray();
 
         services.AddMediatR(cfg =>
         {
@@ -29,7 +28,8 @@ public static class ApplicationExtensions
         });
 
         // The host defines global pipeline ordering; Plan owns the registration of its behavior.
-        AqLife.Application.Plan.Plan.AddPlanPipelineBehaviors(services);
+        //AqLife.Application.Plan.Plan.AddPlanPipelineBehaviors(services);
+        global::AqLife.Application.Application.AddApplicationPipelineBehaviors(services);
 
         var applicationTypes = applicationAssemblies
             .SelectMany(assembly => assembly.GetTypes())

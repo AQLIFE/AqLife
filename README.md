@@ -2,7 +2,7 @@
 
 AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，包含后端 API、公开 Web 前端和管理端 MGS。
 
-> 当前版本：**v1.0.1**
+> 当前版本：**v1.0.2**
 
 ## 项目组成
 
@@ -24,6 +24,67 @@ AqLife 是一个基于 **.NET 8、Vue 3 和 PostgreSQL** 的 Monorepo 项目，�
 - **前后端契约**：通过 OpenAPI 生成 TypeScript API 契约和客户端，减少手写接口定义造成的不一致。
 
 MGS 负责管理操作；Web 面向访客提供公开内容和开发计划浏览。具体权限以 API 的认证与授权规则为准，不能仅依赖前端隐藏操作入口。
+
+## 文件存储与传输
+
+AqLife 使用 Cloudflare R2 作为对象存储，并采用浏览器直传/直读方式处理文件内容：
+
+- **普通文件上传**：API 校验上传意图并签发短时效 Presigned PUT URL；浏览器将文件直接上传到 R2，随后由 API 校验对象信息、计算 SHA-256、处理去重并保存文件元数据。
+- **视频上传**：使用 R2 Multipart Upload。API 创建并管理上传会话、签发分片上传 URL、查询已上传分片并完成/取消会话；浏览器直接向 R2 上传分片。
+- **文件读取与下载**：先由 API 根据文件范围和当前访问者权限签发短时效 URL，再由浏览器直接从 R2 读取文件。视频可直接使用对象存储的 HTTP Range 能力进行按需加载。
+- **职责边界**：API 仍负责认证授权、短时 URL 签发、文件元数据、哈希去重和 Multipart 会话管理；文件字节本身不再经过 API 代理。
+
+### Cloudflare R2 Bucket CORS 配置（Dashboard）
+
+**首次部署或更换 Web/MGS 域名时，必须在 AqLife 使用的 R2 Bucket 上配置 CORS。** Presigned URL 只负责对象访问授权，不会绕过浏览器的 CORS 检查；如果没有正确配置，浏览器发起的文件 PUT、GET、视频 Range 或 Multipart 分片请求可能被拦截。
+
+使用 Cloudflare Dashboard 配置：
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)。
+2. 进入 **R2 object storage**，选择 AqLife 实际使用的 Bucket。
+3. 打开 Bucket 的 **Settings**。
+4. 找到 **CORS Policy**，点击 **Add CORS policy**。
+5. 切换到 JSON 编辑器，将下面的策略复制进去。
+6. 替换所有生产域名占位符，并按实际使用情况保留或删除本地开发来源，然后保存。
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://<你的 Web 域名>",
+      "https://<你的 MGS 域名>",
+      "http://localhost:5173",
+      "http://localhost:5200"
+    ],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Length",
+      "Content-Range",
+      "Accept-Ranges"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+配置时请注意：
+
+- 将生产域名替换为实际站点 Origin，例如 https://web.example.com。Origin 只包含协议、域名和可选端口，不包含路径，也不要添加末尾斜杠。
+- 当前仓库本地开发默认端口为 Web 5173、MGS 5200。如果部署环境不需要从本机开发服务器访问 R2，可以删除两条 localhost 来源；如果本地使用了不同端口或局域网 IP，则应改成浏览器地址栏中实际使用的 Origin。
+- 只添加实际需要的来源，不建议使用通配符 * 作为生产配置。
+- PUT 用于普通文件 Presigned PUT 和视频 Multipart 分片上传；GET 用于签名文件读取及视频 Range 请求；HEAD 用于对象元数据检查。
+- AllowedHeaders 中的 * 允许浏览器在预签名请求中发送所需请求头，避免预检请求因请求头不在允许列表中而失败。
+- 必须暴露 ETag 响应头，浏览器才能在需要时读取 Multipart 分片上传响应中的 ETag。当前服务端完成 Multipart 时会通过 R2 查询分片信息，不会信任浏览器提交的 ETag 列表。
+- Content-Range 和 Accept-Ranges 用于浏览器读取视频 Range 响应相关信息；Content-Length 便于读取对象长度。
+- 浏览器请求 R2 时不要附带 AqLife API 的 Cookie 或 Bearer Token；Presigned URL 本身就是短时效访问凭证。
+
+保存后，CORS 规则通常很快生效。如果浏览器仍然报 CORS 错误，可以稍等片刻再测试，并在浏览器 DevTools → Network 中检查请求的 Origin 是否与 AllowedOrigins 完全匹配。视频按需加载应能正常发起 GET Range 请求并收到 206 Partial Content；Multipart 分片 PUT 的响应应允许 JavaScript 读取 ETag。
+
+更多配置原理和故障排查见 [Cloudflare R2 CORS 配置说明](docs/storage/r2-cors.md)，以及 [Cloudflare 官方 CORS 文档](https://developers.cloudflare.com/r2/buckets/cors/)。
+
+当前旧文件流预览、视频流和下载接口仍保留兼容，但已标记为 `[Obsolete]`；新代码应使用 `GET /api/File/access` 获取短时效访问 URL。旧上传接口及旧视频断点上传接口暂时保留，以支持兼容回退。
 
 ## 仓库结构
 
@@ -163,6 +224,158 @@ dotnet ef database update \
 当前 PostgreSQL 迁移链以 `InitialNewBaseLinePostgreSQL` 为基线。基线之前的旧迁移不属于当前有效迁移链；新迁移应从当前基线继续生成。
 
 已有数据库切换到新基线时，应先核对数据库结构和迁移历史，再按受控流程同步迁移记录，不要直接对已有数据重复执行初始化建表。
+
+## 账户认证与安全
+
+AqLife 的账户认证由 API 负责，MGS 提供账户安全管理界面。当前支持账户密码登录、GitHub 快捷登录、GitHub 账户绑定，以及可选的 TOTP 双重身份验证（2FA/MFA）。
+
+### GitHub OAuth 应用配置
+
+GitHub 快捷登录和账户绑定使用 **GitHub OAuth App**。需要先在 GitHub 注册 OAuth App，再将应用的 Client ID 和 Client Secret 配置到 API。
+
+#### 1. 创建 GitHub OAuth App
+
+1. 登录 GitHub，打开 **Settings → Developer settings → OAuth Apps**。
+2. 选择 **New OAuth App**。
+3. 填写应用信息：
+   - **Application name**：例如 `AqLife`。
+   - **Homepage URL**：填写 AqLife MGS 的站点地址，例如开发环境 `https://localhost:5200`；生产环境填写实际 MGS 地址。
+   - **Authorization callback URL**：填写 API 的 OAuth 回调地址，开发环境默认是：
+
+     `https://localhost:7110/api/Auth/github/callback`
+
+     生产环境应填写实际 API 公网 HTTPS 地址，例如：
+
+     `https://api.example.com/api/Auth/github/callback`
+
+4. 创建应用后，在应用详情页获取 **Client ID**，并点击 **Generate a new client secret** 获取 **Client Secret**。
+
+> **重要：** GitHub 中的 Authorization callback URL 必须与 API 配置的 `GitHubOAuth:CallbackUrl` 完全一致，包括协议、域名、端口和路径。生产环境应使用 HTTPS。Client Secret 只配置在 API 服务端，绝不能放入 Vue 环境变量、前端代码或提交到 Git。
+
+#### 2. 配置 API 的 OAuth 参数
+
+API 通过 `GitHubOAuth` 配置节读取以下参数：
+
+| 配置项 | 作用 |
+|---|---|
+| `GitHubOAuth:ClientId` | GitHub OAuth App 的 Client ID |
+| `GitHubOAuth:ClientSecret` | GitHub OAuth App 的 Client Secret |
+| `GitHubOAuth:CallbackUrl` | GitHub 授权完成后回调的 API 地址，必须与 GitHub OAuth App 中的 Authorization callback URL 一致 |
+| `GitHubOAuth:FrontendCallbackUrl` | API 完成 GitHub 身份处理后，重定向回 MGS 的前端回调地址 |
+
+开发环境推荐使用 .NET User Secrets 保存配置。在仓库根目录执行：
+
+```bash
+dotnet user-secrets set "GitHubOAuth:ClientId" "YOUR_GITHUB_CLIENT_ID" --project services/API/Web/Web.csproj
+dotnet user-secrets set "GitHubOAuth:ClientSecret" "YOUR_GITHUB_CLIENT_SECRET" --project services/API/Web/Web.csproj
+dotnet user-secrets set "GitHubOAuth:CallbackUrl" "https://localhost:7110/api/Auth/github/callback" --project services/API/Web/Web.csproj
+dotnet user-secrets set "GitHubOAuth:FrontendCallbackUrl" "https://localhost:5200/oauth/callback" --project services/API/Web/Web.csproj
+```
+
+请将前两项替换为 GitHub OAuth App 页面提供的真实值。若本地 API 或 MGS 使用了不同的域名、端口或协议，也要同步修改后两项，并将对应前端来源加入 `Cors:AllowedOrigins`。
+
+生产环境不要依赖开发机的 User Secrets，应通过部署平台的 Secret 管理功能或环境变量注入。ASP.NET Core 环境变量使用双下划线映射配置层级，例如：
+
+```dotenv
+GitHubOAuth__ClientId=YOUR_GITHUB_CLIENT_ID
+GitHubOAuth__ClientSecret=YOUR_GITHUB_CLIENT_SECRET
+GitHubOAuth__CallbackUrl=https://api.example.com/api/Auth/github/callback
+GitHubOAuth__FrontendCallbackUrl=https://mgs.example.com/oauth/callback
+```
+
+这里的 `api.example.com` 和 `mgs.example.com` 仅为示例，请替换成实际部署地址。生产环境 GitHub OAuth App 中的 Authorization callback URL 也必须设置为相同的 API 回调地址。
+
+API 启动时会校验 Client ID、Client Secret 和两个绝对 URL；缺少必需配置或 URL 格式错误时，应用无法正常启动。
+
+#### 3. GitHub 快捷登录流程
+
+已绑定 GitHub 身份的用户可以在 MGS 登录页选择 GitHub 登录：
+
+1. 前端访问 API 的 `GET /api/Auth/github/start`，API 创建登录用途的 OAuth Transaction，并重定向到 GitHub 授权页面。
+2. 用户在 GitHub 确认授权。
+3. GitHub 将用户浏览器重定向到 API 的 `/api/Auth/github/callback`。
+4. API 校验一次性 State 和有效期，使用 PKCE verifier 交换授权码，再调用 GitHub `/user` 接口取得稳定的 GitHub 用户 ID 和登录名。
+5. API 根据 GitHub 用户 ID 查找已绑定的 AqLife 账户。成功后生成一个有效期 60 秒、只能交换一次的 handoff code，并重定向到 MGS 的 `/oauth/callback`。
+6. MGS 将 handoff code 提交到 `POST /api/Auth/oauth/exchange`。API 原子消费该 code，并继续执行 MFA 判断：
+   - 账户未启用 MFA：返回 AqLife 登录凭证。
+   - 账户已启用 MFA：返回短时 MFA Challenge，完成二次验证后才签发登录凭证。
+
+GitHub 授权只用于确认 GitHub 身份；AqLife 使用自己的账户和 JWT。当前流程不按邮箱自动关联账户，也不会因为 GitHub 登录而自动创建 AqLife 账户。GitHub Access Token 仅用于读取 GitHub 用户身份，不会作为 AqLife 登录凭证长期保存。
+
+#### 4. 将 GitHub 账户绑定到已有 AqLife 账户
+
+绑定操作必须先登录 AqLife，不能通过登录流程自动创建绑定：
+
+1. 登录 MGS，进入 **Account → Security（账户 → 安全）**。
+2. 在 GitHub 快捷登录区域选择 **绑定 GitHub**。
+3. 浏览器打开 GitHub 授权弹窗；用户登录 GitHub 并确认授权。
+4. GitHub 回调 API。API 校验本次绑定事务，并确认当前 AqLife 账户仍然有效。
+5. API 将 GitHub 的稳定用户 ID 绑定到当前 AqLife 账户；绑定完成后，弹窗通知原页面刷新绑定状态。
+
+绑定约束：
+
+- 一个 AqLife 账户最多绑定一个 GitHub 身份。
+- 一个 GitHub 身份最多绑定一个 AqLife 账户。
+- 不同账户不能绑定同一个 GitHub 身份；已有绑定也不能被另一个 GitHub 身份静默替换。
+- 解绑需要输入当前 AqLife 密码。解绑入口同样位于 **Account → Security**。
+- 解绑只移除 GitHub 身份关联，不会删除 AqLife 账户。
+
+### TOTP 双重身份验证（2FA/MFA）
+
+MFA 是账户可选的第二道登录验证。未启用 MFA 的账户仍按原有登录流程登录；启用后，无论使用 AqLife 密码还是 GitHub 快捷登录，都必须完成第二步验证。
+
+#### 1. 绑定身份验证器
+
+1. 使用 AqLife 账户登录 MGS，进入 **Account → Security**。
+2. 在双重身份验证区域选择启用。
+3. 输入当前 AqLife 密码，确认账户所有权。
+4. 页面显示 TOTP 二维码和手动设置密钥。使用 Microsoft Authenticator 等兼容 TOTP 的身份验证器扫描二维码；无法扫描时，也可以手动输入密钥。
+5. 在 MGS 输入身份验证器当前生成的 6 位验证码。
+6. 验证通过后，MFA 正式启用，页面会一次性显示 10 条恢复码。请立即复制并妥善保存。
+
+二维码由 MGS 在浏览器本地生成；API 返回的是标准 `otpauth://` URI 和设置密钥，不需要把密钥提交给第三方二维码生成服务。恢复码只在启用或重新生成时显示，关闭提示窗口后不能再次从服务器读取原文。
+
+当前 TOTP 参数：
+
+- 标准：RFC 6238。
+- 算法：HMAC-SHA1。
+- 验证码：6 位数字。
+- 时间步长：30 秒。
+- 校验窗口：当前时间步以及前后各一个时间步。
+- 同一时间步的验证码不能重复使用。
+
+#### 2. 登录时完成 MFA 验证
+
+启用 MFA 后，密码登录和 GitHub 快捷登录都会进入相同的二次验证流程：
+
+1. 第一阶段认证成功后，API 不会立即向前端发放 JWT，而是返回短时 Challenge。
+2. MGS 跳转到 MFA 验证页面。
+3. 输入身份验证器当前生成的 6 位 TOTP 验证码，或者输入一条尚未使用的恢复码。
+4. API 验证成功并消费 Challenge 后，才签发 AqLife 登录凭证。
+
+Challenge 有效期为 5 分钟，最多允许 5 次错误尝试，只能成功消费一次。Challenge ID 保存在浏览器的 `sessionStorage`，不放入 URL。MFA 验证相关接口按来源 IP 限制为每分钟最多 10 次请求。
+
+#### 3. 恢复码、关闭 MFA 与重新生成
+
+- **恢复码**：启用 MFA 时生成 10 条。每条只能使用一次；数据库只保存恢复码的 SHA-256 哈希，不保存可直接使用的原文。
+- **查看剩余数量**：在 **Account → Security** 页面查看剩余恢复码数量，服务器不会再次返回已有恢复码原文。
+- **重新生成**：输入当前 TOTP 验证码或一条未使用的恢复码进行确认。重新生成后，旧恢复码全部失效，并一次性显示新恢复码。
+- **关闭 MFA**：同样需要输入当前 TOTP 验证码或一条未使用的恢复码确认。关闭后，TOTP Secret、待确认 Secret、时间步记录和恢复码均被清除。
+- **丢失设备**：如果无法使用身份验证器，可使用尚未消费的恢复码登录、关闭 MFA 或重新生成恢复码。请妥善保存恢复码；如果设备和全部恢复码都丢失，目前没有自动化的管理员人工恢复流程。
+
+#### 4. MFA 数据保护与生产部署要求
+
+TOTP Secret 使用 ASP.NET Core Data Protection 加密后保存。API 将 Data Protection Application Name 固定为 `AqLife`，并支持通过 `DataProtection:KeysPath` 指定 Key Ring 的持久化目录。
+
+开发环境可以使用框架默认的本机 Key Ring 存储。生产环境必须显式配置持久化目录，例如：
+
+```dotenv
+DataProtection__KeysPath=/var/lib/aqlife/data-protection-keys
+```
+
+确保 API 运行账户对该目录具有读写权限，并将目录放在不会随容器或实例重建而丢失的持久化存储中。多实例部署时，所有实例必须共享同一套 Data Protection Key Ring，并使用相同的 Application Name（当前为 `AqLife`）。应限制密钥目录访问权限并做好备份；如果丢失或更换了用于保护现有数据的密钥，已有 TOTP Secret 可能无法解密，用户将无法通过原身份验证器完成验证。
+
+生产环境还应确保服务器时间通过 NTP 等方式保持准确，否则 TOTP 时间窗口校验可能失败。不要把 Data Protection 密钥目录、GitHub Client Secret、JWT Secret 或数据库凭证提交到仓库。
 
 ## 启动服务
 

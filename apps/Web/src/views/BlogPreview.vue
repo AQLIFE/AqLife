@@ -75,7 +75,6 @@ import {
 import {
   FileApi,
   FileScope,
-  type ApiFileDownloadGetRequest,
   type FileDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
@@ -116,6 +115,21 @@ async function shareArticle() {
   }
 }
 
+async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
+  const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+  try {
+    const response = await fetch(
+      `${basePath}/api/File/access?uid=${encodeURIComponent(uid)}&scope=${encodeURIComponent(String(scope))}`,
+      { credentials: 'include' },
+    )
+    if (!response.ok) return undefined
+    const result = await response.json() as { url?: string }
+    return result.url
+  } catch {
+    return undefined
+  }
+}
+
 const markdownFileResolver = {
   async getFile(uid: string): Promise<FileDto | undefined> {
     const image = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Image })
@@ -123,6 +137,12 @@ const markdownFileResolver = {
 
     const video = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Video })
     return video.items?.[0]
+  },
+  async getPreviewUrl(uid: string): Promise<string | undefined> {
+    return getDirectFileUrl(uid, FileScope.Image)
+  },
+  async getVideoUrl(uid: string): Promise<string | undefined> {
+    return getDirectFileUrl(uid, FileScope.Video)
   },
 }
 const sourceMarkdown = ref('')
@@ -190,24 +210,25 @@ const markdownRenderRef = ref<{
   loading: boolean
 } | null>(null)
 
-async function getPreview(
-  params: ApiFileDownloadGetRequest,
-): Promise<string> {
+async function getPreview(uid: string): Promise<string> {
   try {
-    const responseWrapper =
-      await fileApi.apiFilePreviewGetRaw(params)
-
-    const response = responseWrapper.raw
-
-    if (response.status === 204) {
-      return ''
+    const directUrl = await getDirectFileUrl(uid, FileScope.Blog)
+    if (directUrl) {
+      const response = await fetch(directUrl)
+      if (response.status === 204) return ''
+      if (!response.ok) {
+        console.error(await response.text())
+        return ''
+      }
+      return await response.text()
     }
 
+    const response = (await fileApi.apiFilePreviewGetRaw({ uID: uid })).raw
+    if (response.status === 204) return ''
     if (!response.ok) {
       console.error(await response.text())
       return ''
     }
-
     return await response.text()
   } catch (error) {
     console.error('获取文章内容失败:', error)
@@ -223,7 +244,7 @@ async function loadArticle(id: string) {
 
   try {
     const [markdown, meta] = await Promise.all([
-      getPreview({ uID: id }),
+      getPreview(id),
       fileApi.apiFileGet({ uID: id }),
     ])
 

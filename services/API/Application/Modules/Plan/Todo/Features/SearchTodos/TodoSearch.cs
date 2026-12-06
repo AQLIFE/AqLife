@@ -20,7 +20,7 @@ namespace AqLife.Application.Plan.Todo.Search
         => queryMapper.ToCriteria(query);
 
         protected override IQueryable<TodoEntity> ApplyDefaultOrder(IQueryable<TodoEntity> queryble, TodoQuery query)
-        => queryble.OrderBy(e => e.SortOrder);
+        => queryble.OrderByDescending(e => e.SortOrder);
 
         protected override IQueryable<TodoEntity> BuildBaseQuery(IQueryable<TodoEntity> queryable, TodoQuery query)
         => queryable

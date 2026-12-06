@@ -1,5 +1,7 @@
 import ErrorView from '@/views/ErrorView.vue'
 import LoginView from '@/views/LoginView.vue'
+import OAuthCallbackView from '@/views/OAuthCallbackView.vue'
+import MfaChallengeView from '@/views/MfaChallengeView.vue'
 import { MgsIconName, mgsIconRegistry } from '@aqlife/icons'
 import { User, Document, PriceTag, List, Collection, ChatLineRound, Folder } from '@element-plus/icons-vue'
 import HomeView from '@/views/HomeView.vue'
@@ -33,6 +35,16 @@ export const routes = [
     meta: { navTitle: '登录', navIcon: MgsIconName.Login, showInNav: false, order: 1, sidebarType: SidebarType.Login },
   },
   {
+    path: '/oauth/callback',
+    component: OAuthCallbackView,
+    meta: { navTitle: 'OAuth Callback', navIcon: MgsIconName.Login, showInNav: false, order: 0, sidebarType: SidebarType.Login },
+  },
+  {
+    path: '/mfa/challenge',
+    component: MfaChallengeView,
+    meta: { navTitle: 'MFA Challenge', navIcon: MgsIconName.Login, showInNav: false, order: 0, sidebarType: SidebarType.Login },
+  },
+  {
     path: '/register',
     component: RegisterView,
     meta: { navTitle: '注册', navIcon: MgsIconName.Register, showInNav: false, order: 2, sidebarType: SidebarType.Register },
@@ -49,6 +61,7 @@ export const routes = [
     meta: { navTitle: 'Account', navIcon: User, showInNav: false, order: 4, sidebarType: SidebarType.None },
     children: [
       { path: 'profile', component: ProfileView },
+      { path: 'security', component: () => import('@/views/SecurityView.vue') },
       { path: 'subscriptions', component: SubscriptionsView },
     ],
   },

@@ -1,4 +1,5 @@
-﻿using AqLife.Application.Abstractions.Persistence.Modules;
+﻿using AqLife.Application.Abstractions.Initialization;
+using AqLife.Application.Abstractions.Persistence.Modules;
 using AqLife.Application.Account;
 using AqLife.Application.Account.Services;
 using Core.Validators;
@@ -22,17 +23,17 @@ namespace AqLife.Application.Account.Validator
     {
         protected override string ErrorMessage { init; get; } = "仅允许注册一个账户";
         protected override async Task<bool> IsValidAsync(CreateAccountCommand command, CancellationToken ct)
-        => !await persistence.Accounts.AsNoTracking().AnyAsync(a => a.IsValid);
+        => !await persistence.Accounts.AsNoTracking().AnyAsync(a => a.IsValid,ct);
     }
 
     /// <summary>
     /// 必须具有系统密钥
     /// </summary>
     /// <param name="options"></param>
-    public class CreateAccountServerKeyValidator(SystemInitializationService initializationService) : AbstractValidator<CreateAccountCommand>
+    public class CreateAccountServerKeyValidator(ISystemInitializationService initializationService) : AbstractValidator<CreateAccountCommand>
     {
         protected override string ErrorMessage { init; get; } = "系统密钥不匹配";
         protected override async Task<bool> IsValidAsync(CreateAccountCommand command, CancellationToken ct)
-        => await initializationService.ValidateSystemKey(command.ServerKey);
+        => await initializationService.ValidateSystemKeyAsync(command.ServerKey,ct);
     }
 }

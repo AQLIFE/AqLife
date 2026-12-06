@@ -2,6 +2,8 @@ import { reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { FileScope, type FileApi, type FileDto } from '@/api'
 import { isImageType } from '@aqlife/domain'
+import { tokenStore } from '@aqlife/api-client'
+import { apiConfiguration } from '@/services/api'
 
 export type FileStore = ReturnType<typeof useFileStore>
 
@@ -38,7 +40,27 @@ export const useFileStore = defineStore('file', () => {
       if (version !== loadVersion || !item.uid || previewUrl.has(item.uid) || !isImageType(item.fileType ?? '')) return
 
       try {
-        const blob = await fileApi.apiFilePreviewGet({ uID: item.uid })
+        let blob: Blob | undefined
+        const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+        const headers = new Headers()
+        const token = tokenStore.get()
+        if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+        try {
+          const accessResponse = await fetch(
+            `${basePath}/api/File/access?uid=${encodeURIComponent(item.uid)}&scope=${encodeURIComponent(String(FileScope.Image))}`,
+            { headers, credentials: 'include' },
+          )
+          if (accessResponse.ok) {
+            const access = await accessResponse.json() as { url?: string }
+            if (access.url) {
+              const contentResponse = await fetch(access.url)
+              if (contentResponse.ok) blob = await contentResponse.blob()
+            }
+          }
+        } catch {
+          // Local storage does not issue browser-direct URLs; use the compatibility endpoint below.
+        }
+        if (!blob) blob = await fileApi.apiFilePreviewGet({ uID: item.uid })
         if (version !== loadVersion) return
         previewUrl.set(item.uid, URL.createObjectURL(blob))
       } catch (e) {

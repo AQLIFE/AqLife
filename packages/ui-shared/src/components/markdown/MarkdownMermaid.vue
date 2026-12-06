@@ -39,6 +39,7 @@
       v-model="isFullscreen"
       fullscreen
       destroy-on-close
+      :close-on-press-escape="true"
       title="图表详情预览"
       class="mermaid-fullscreen-dialog"
     >

@@ -75,6 +75,7 @@ function formatDate(value?: string) {
             :initial-index="Math.max(0, galleryUrls.indexOf(imageUrls[media.fileId]))"
             fit="cover"
             hide-on-click-modal
+            :close-on-press-escape="true"
             class="gallery-image"
           />
           <div v-else class="gallery-placeholder">图片暂不可用</div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElButton, ElDialog, ElOption, ElSelect, ElTag, ElMessage } from 'element-plus'
-import { Refresh, Lock } from '@element-plus/icons-vue'
+import { Refresh, Close } from '@element-plus/icons-vue'
 import { TodoApi, TodoStatus, type TodoDto, type TodoRoadmapDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useTodoStore } from '@/stores/todoStore'
@@ -12,6 +12,10 @@ const roadmap = ref<TodoRoadmapDto | null>(null)
 const loading = ref(false)
 const selectedId = ref('')
 const mobileDetailOpen = ref(false)
+const canvasZoom = ref(1)
+const canvasFullscreen = ref(false)
+const canvasViewport = ref<HTMLElement | null>(null)
+const canvasPan = ref<{ pointerX: number; pointerY: number; scrollLeft: number; scrollTop: number } | null>(null)
 const plans = computed(() => store.plans)
 const selectedPlanId = computed(() => store.selectedPlanId)
 const nodes = computed(() => roadmap.value?.nodes ?? [])
@@ -45,6 +49,49 @@ function selectNode(uid?: string) {
   selectedId.value = uid ?? ''
   if (window.matchMedia('(max-width: 650px)').matches) mobileDetailOpen.value = true
 }
+function closeDetail() {
+  selectedId.value = ''
+  mobileDetailOpen.value = false
+}
+function clearSelection() { selectedId.value = '' }
+function zoomCanvas(event: WheelEvent) {
+  const viewport = event.currentTarget as HTMLElement
+  const previous = canvasZoom.value
+  const next = Math.min(2.5, Math.max(0.35, previous * Math.exp(-event.deltaY * 0.001)))
+  if (next === previous) return
+  const rect = viewport.getBoundingClientRect()
+  const pointerX = event.clientX - rect.left
+  const pointerY = event.clientY - rect.top
+  const contentX = (viewport.scrollLeft + pointerX) / previous
+  const contentY = (viewport.scrollTop + pointerY) / previous
+  canvasZoom.value = next
+  void nextTick(() => {
+    viewport.scrollLeft = contentX * next - pointerX
+    viewport.scrollTop = contentY * next - pointerY
+  })
+}
+function beginCanvasPan(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return
+  const target = event.target as HTMLElement
+  if (target.closest('.roadmap-node, .canvas-controls')) return
+  const viewport = canvasViewport.value
+  if (!viewport) return
+  canvasPan.value = {
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    scrollLeft: viewport.scrollLeft,
+    scrollTop: viewport.scrollTop,
+  }
+  event.preventDefault()
+  viewport.setPointerCapture(event.pointerId)
+}
+function moveCanvasPan(event: PointerEvent) {
+  if (!canvasPan.value || !canvasViewport.value) return
+  canvasViewport.value.scrollLeft = canvasPan.value.scrollLeft - (event.clientX - canvasPan.value.pointerX)
+  canvasViewport.value.scrollTop = canvasPan.value.scrollTop - (event.clientY - canvasPan.value.pointerY)
+}
+function endCanvasPan() { canvasPan.value = null }
+function toggleCanvasFullscreen() { canvasFullscreen.value = !canvasFullscreen.value }
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   if (todo.status === 'Completed' || Number(todo.status) === TodoStatus.Completed) return 3
@@ -60,11 +107,10 @@ function statusClass(todo: TodoDto) {
   return 'pending'
 }
 async function loadRoadmap() {
-  if (!selectedPlanId.value) { roadmap.value = null; selectedId.value = ''; return }
+  if (!selectedPlanId.value) { roadmap.value = null; selectedId.value = ''; mobileDetailOpen.value = false; return }
   loading.value = true
   try {
     roadmap.value = await api.apiTodoRoadmapGet({ planId: selectedPlanId.value })
-    if (!nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = nodes.value[0]?.uid ?? ''
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
   } finally { loading.value = false }
@@ -82,7 +128,25 @@ async function changePlan(planId: string) {
   await store.selectPlan(planId)
   await loadRoadmap()
 }
-onMounted(refresh)
+function handleCanvasKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && canvasFullscreen.value && !mobileDetailOpen.value) {
+    canvasFullscreen.value = false
+  }
+}
+
+onMounted(() => {
+  refresh()
+  window.addEventListener('pointermove', moveCanvasPan)
+  window.addEventListener('pointerup', endCanvasPan)
+  window.addEventListener('pointercancel', endCanvasPan)
+  window.addEventListener('keydown', handleCanvasKeydown)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', moveCanvasPan)
+  window.removeEventListener('pointerup', endCanvasPan)
+  window.removeEventListener('pointercancel', endCanvasPan)
+  window.removeEventListener('keydown', handleCanvasKeydown)
+})
 </script>
 
 <template>
@@ -102,9 +166,17 @@ onMounted(refresh)
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
-    <main class="roadmap-workspace" v-loading="loading || store.loadingPlans">
-      <section class="canvas-viewport">
-        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px' }">
+    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected, 'is-fullscreen': canvasFullscreen }" v-loading="loading || store.loadingPlans">
+      <section ref="canvasViewport" class="canvas-viewport" :class="{ panning: !!canvasPan }" @wheel.prevent="zoomCanvas" @pointerdown="beginCanvasPan">
+        <div class="canvas-controls">
+          <ElButton size="small" @click="toggleCanvasFullscreen">{{ canvasFullscreen ? '退出全屏' : '全屏画布' }}</ElButton>
+          <ElButton size="small" :disabled="canvasZoom <= 0.35" @click="canvasZoom = Math.max(0.35, canvasZoom - 0.1)">−</ElButton>
+          <span>{{ Math.round(canvasZoom * 100) }}%</span>
+          <ElButton size="small" :disabled="canvasZoom >= 2.5" @click="canvasZoom = Math.min(2.5, canvasZoom + 0.1)">+</ElButton>
+          <ElButton size="small" @click="canvasZoom = 1">重置</ElButton>
+        </div>
+        <div class="canvas-zoom-layer" :style="{ width: canvasWidth * canvasZoom + 'px', height: canvasHeight * canvasZoom + 'px' }">
+        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})`, transformOrigin: 'top left' }">
           <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
             <defs><marker id="public-roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
             <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#public-roadmap-arrow)" />
@@ -120,9 +192,10 @@ onMounted(refresh)
           </article>
           <div v-if="!nodes.length" class="empty-canvas">当前没有可公开展示的任务节点。</div>
         </div>
+        </div>
       </section>
       <aside class="detail-panel" v-if="selected">
-        <div class="detail-kicker">PUBLIC TASK</div>
+        <div class="detail-header"><div class="detail-kicker">PUBLIC TASK</div><ElButton text circle :icon="Close" aria-label="关闭任务详情" @click="closeDetail" /></div>
         <h2>{{ titleOf(selected) }}</h2>
         <p class="detail-description">{{ selected.description || '暂无任务说明' }}</p>
         <div class="detail-state" :class="statusClass(selected)">{{ selected.isBlocked ? '被前置任务阻塞' : statusLabel(selected) }}</div>
@@ -139,7 +212,6 @@ onMounted(refresh)
           <p class="hint">依赖关系仅用于说明任务解锁条件，不代表父子归属。</p>
         </div>
       </aside>
-      <aside class="detail-panel empty-detail" v-else><Lock /><p>选择一个任务节点查看详情</p></aside>
     </main>
     <ElDialog
       v-model="mobileDetailOpen"
@@ -151,6 +223,7 @@ onMounted(refresh)
       :close-on-press-escape="true"
       width="100%"
       title="任务详情"
+      @closed="clearSelection"
     >
       <div v-if="selected" class="mobile-detail-content">
         <div class="detail-kicker">PUBLIC TASK</div>
@@ -184,19 +257,30 @@ onMounted(refresh)
 .stats-row > div { padding:12px 15px; background:var(--el-bg-color); border:1px solid var(--el-border-color-light); border-radius:8px; display:flex; flex-direction:column; gap:5px; }
 .stats-row span { color:var(--el-text-color-secondary); font-size:12px; }.stats-row strong { font-size:18px; }
 .progress-track { height:4px; border-radius:5px; background:var(--el-fill-color); overflow:hidden; }.progress-track i { display:block; height:100%; background:var(--el-color-success); }
-.roadmap-workspace { display:grid; grid-template-columns:minmax(0,1fr) 300px; min-height:600px; border:1px solid var(--el-border-color); border-radius:10px; overflow:hidden; background:var(--el-bg-color-page); }
-.canvas-viewport { min-width:0; min-height:600px; overflow:auto;scrollbar-width: none; }.roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
+.roadmap-workspace { display:grid; grid-template-columns:minmax(0,1fr); min-height:600px; border:1px solid var(--el-border-color); border-radius:10px; overflow:hidden; background:var(--el-bg-color-page); }
+.roadmap-workspace.has-detail { grid-template-columns:minmax(0,1fr) 300px; }
+.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
+.roadmap-workspace.is-fullscreen .detail-panel { display:none; }
+.canvas-viewport { position:relative; min-width:0; min-height:600px; overflow:auto; scrollbar-width:none; cursor:grab; }
+.canvas-viewport.panning { cursor:grabbing; user-select:none; }
+.roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
+.canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
+.canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
+.canvas-zoom-layer { position:relative; }
+.roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
 .edge-layer { position:absolute; inset:0; pointer-events:none; overflow:visible; }.dependency-edge { fill:none; stroke:var(--el-color-primary); stroke-width:2.2; opacity:.8; }.dependency-edge.blocked { stroke:var(--el-color-warning); stroke-dasharray:6 5; }
 .roadmap-node { position:absolute; width:210px; min-height:108px; padding:12px; border:1px solid var(--el-border-color); border-left:4px solid var(--el-color-info); border-radius:8px; background:var(--el-bg-color); box-shadow:0 3px 12px #00000012; cursor:pointer; user-select:none; z-index:1; }
 .roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
 .node-top,.node-bottom { display:flex; justify-content:space-between; gap:8px; color:var(--el-text-color-secondary); font-size:10px; }.roadmap-node h3 { margin:9px 0 5px; font-size:14px; }.roadmap-node p { margin:0 0 8px; font-size:11px; color:var(--el-text-color-secondary); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .empty-canvas { position:absolute; inset:0; display:grid; place-items:center; color:var(--el-text-color-secondary); }.detail-panel { padding:20px 16px; background:var(--el-bg-color); border-left:1px solid var(--el-border-color); }
+.detail-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .detail-panel h2 { font-size:19px; margin:9px 0; overflow-wrap:anywhere; }.detail-description { color:var(--el-text-color-secondary); font-size:13px; line-height:1.65; white-space:pre-wrap; }
 .detail-state { display:inline-block; margin:8px 0 12px; padding:4px 8px; border-radius:5px; font-size:12px; background:var(--el-fill-color); }.detail-state.done { color:var(--el-color-success); }.detail-state.blocked { color:var(--el-color-danger); }.detail-state.active { color:var(--el-color-warning); }
 .detail-meta { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--el-border-color-lighter); font-size:12px; }.detail-meta span,.muted,.hint { color:var(--el-text-color-secondary); }
 .dependency-section { border-top:1px solid var(--el-border-color); padding-top:12px; margin-top:14px; }.section-heading { display:flex; align-items:center; justify-content:space-between; }.dependency-item { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; font-size:12px; }.muted,.hint { font-size:12px; }.hint { line-height:1.6; }
-.empty-detail { display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--el-text-color-secondary); }
-@media (max-width:1050px) { .roadmap-workspace { grid-template-columns:minmax(0,1fr); }.detail-panel { border-left:0; border-top:1px solid var(--el-border-color); }.stats-row { grid-template-columns:repeat(2,minmax(120px,1fr)); } }
+@media (max-width:1050px) { .roadmap-workspace.has-detail { grid-template-columns:minmax(0,1fr); }.detail-panel { border-left:0; border-top:1px solid var(--el-border-color); }.stats-row { grid-template-columns:repeat(2,minmax(120px,1fr)); } }
+@media (max-width:650px) { .roadmap-workspace.has-detail .detail-panel { display:none; } }
 @media (max-width:650px) { .roadmap-header { align-items:stretch; }.header-actions { width:100%; }.plan-select { width:100%; }.stats-row { grid-template-columns:repeat(2,minmax(0,1fr)); }.roadmap-page { padding:14px; } }
 </style>
 

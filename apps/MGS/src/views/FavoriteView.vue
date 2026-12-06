@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
   ElMessageBox, ElOption, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, ElUpload,
@@ -10,6 +10,7 @@ import {
   type CategoryDto, type FavoriteDto, type FavoriteMediaInput, type FileDto, type TagDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
+import { uploadFileDirect } from '@/utils/directFileUpload'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -102,6 +103,13 @@ function openCreate() {
   selectedFileIds.value = []
   selectedTagIds.value = []
   dialogVisible.value = true
+}
+
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'n') return
+  event.preventDefault()
+  if (dialogVisible.value || detailDialogVisible.value || fileDialogVisible.value || saving.value) return
+  openCreate()
 }
 
 async function loadFilePreviews(fileIds: string[]) {
@@ -220,7 +228,7 @@ async function handleQuickUpload(uploadFile: UploadFile) {
 
   quickUploading.value = true
   try {
-    const uid = await fileApi.apiFileUploadPost({ file: raw })
+    const uid = await uploadFileDirect(raw, {}, () => fileApi.apiFileUploadPost({ file: raw }))
     if (!uid) throw new Error('上传成功，但服务端未返回文件标识')
     const result = await fileApi.apiFileGet({ uID: uid })
     const uploaded = result.items?.[0]
@@ -245,7 +253,11 @@ function fileName(fileId?: string) {
   return files.value.find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
 }
 
+onMounted(() => {
+  window.addEventListener('keydown', handleCreateShortcut)
+})
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleCreateShortcut)
   Object.values(previewUrls.value).forEach(url => URL.revokeObjectURL(url))
   Object.values(detailImageUrls.value).forEach(url => URL.revokeObjectURL(url))
 })
@@ -388,7 +400,7 @@ onBeforeMount(loadData)
 </template>
 
 <style scoped>
-.favorite-detail-dialog { max-height: 72vh; overflow-y: auto; padding: 0 8px; }
+.favorite-detail-dialog { max-height: 75vh; overflow-y: auto; padding: 0 8px; }
 .favorite-admin { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .table-container { flex:1; min-height:0; display:flex; flex-direction:column; }
 .favorite-admin :deep(.el-table) { flex: 1; min-height: 0; }

@@ -6,6 +6,7 @@ export enum MgsIconName {
   Markdown = 'MarkdownIcon',
   UnLink = 'UnLinkIcon',
   Archive = 'ArchiveIcon',
+  Safe = 'SafeIcon',
   Architecture = 'ArchitectureIcon',
   Plan = 'PlanIcon'
 }

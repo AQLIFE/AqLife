@@ -2,7 +2,7 @@
 import { notify, useLoadingTask } from '@aqlife/ui-shared'
 import { ElButton, ElCol, ElDialog, ElForm, ElFormItem, ElInput, ElMessageBox, ElOption, ElSegmented, ElSelect, ElTable, ElTableColumn, ElTag, ElText } from 'element-plus'
 import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
-import { computed, onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue'
 import { TagApi, type CreateTagCommand, type TagDto, type UpdateTagCommand } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useTagStore } from '@/stores/uuseTagStore'
@@ -28,6 +28,9 @@ onBeforeMount(async () => {
     notify.fromError(error, '标签数据加载失败')
   }
 })
+
+onMounted(() => window.addEventListener('keydown', handleCreateShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleCreateShortcut))
 // const tableColumns = computed(() => Object.keys(columnMap))
 const tempList = computed(() => Object.keys(columnMap))
 
@@ -45,6 +48,13 @@ function openCreate() {
   addTagDto.value = { name: '', aliasName: '' }
   dialogVisible.value = true
 }
+function handleCreateShortcut(event: KeyboardEvent) {
+  if (!event.ctrlKey || event.key.toLowerCase() !== 'n' || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (dialogVisible.value || isSaving.value) return
+  openCreate()
+}
+
 function openEdit(tag: TagDto) {
   editingTag.value = tag
   addTagDto.value = { name: tag.name ?? '', aliasName: tag.aliasName ?? '' }

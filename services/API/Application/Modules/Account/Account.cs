@@ -1,4 +1,5 @@
 ﻿using AqLife.Application.Abstractions.Contracts.File;
+using AqLife.Application.Abstractions.Initialization;
 using AqLife.Application.Abstractions.Mapping;
 using AqLife.Application.Abstractions.Search;
 using AqLife.Application.Account.Search;
@@ -28,7 +29,7 @@ namespace AqLife.Application.Account
             services.AddSingleton<ISearchMapper<AccountQuery, AccountDto, EntitySearchCriteria>>(sp => sp.GetRequiredService<AccountMapper>());
 
             services.AddScoped<IFileReferenceProvider, AccountFileReferenceProvider>();
-            services.AddScoped<SystemInitializationService>();
+            services.AddScoped<ISystemInitializationService,SystemInitializationService>();
 
 
             return services;

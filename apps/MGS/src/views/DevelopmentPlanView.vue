@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   ElButton, ElDialog, ElMessage, ElOption, ElSelect,
 } from 'element-plus'
-import { Plus, Refresh, Lock } from '@element-plus/icons-vue'
+import { Plus, Refresh, Close } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -22,9 +22,13 @@ const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
 const selectedId = ref('')
+const selectedNodeIds = ref<string[]>([])
 const dependencyDialog = ref(false)
 const canvas = ref<HTMLElement | null>(null)
+const canvasZoom = ref(1)
+const canvasFullscreen = ref(false)
 const drag = ref<{ id: string; offsetX: number; offsetY: number; moved: boolean } | null>(null)
+const pan = ref<{ pointerX: number; pointerY: number; scrollLeft: number; scrollTop: number } | null>(null)
 const localPositions = ref<Record<string, { x: number; y: number }>>({})
 const dependencyForm = reactive({ predecessorId: '' })
 
@@ -32,6 +36,8 @@ const nodes = computed(() => roadmap.value?.nodes ?? [])
 const dependencies = computed(() => roadmap.value?.dependencies ?? [])
 const selected = computed(() => nodes.value.find(x => x.uid === selectedId.value) ?? null)
 const selectedPlan = computed(() => store.selectedPlan)
+const selectedNodes = computed(() => nodes.value.filter(x => x.uid && selectedNodeIds.value.includes(x.uid)))
+const canBatchAddDependency = computed(() => selectedNodes.value.length >= 2 && !selectedPlan.value?.isArchived && selectedNodes.value.every(x => !x.isArchived))
 const completedCount = computed(() => nodes.value.filter(x => Number(x.status) === TodoStatus.Completed || x.status === 'Completed').length)
 const progress = computed(() => nodes.value.length ? Math.round(completedCount.value / nodes.value.length * 100) : 0)
 const nodeById = computed(() => new Map(nodes.value.filter(x => x.uid).map(x => [x.uid!, x])))
@@ -58,9 +64,46 @@ const edges = computed(() => dependencies.value.flatMap(edge => {
   return [{ id: edge.predecessorId + ':' + edge.successorId, d: `M ${x1} ${y1} C ${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`, blocked }]
 }))
 const incoming = computed(() => dependencies.value.filter(x => x.successorId === selectedId.value))
-const incomingIds = computed(() => new Set(incoming.value.map(x => x.predecessorId)))
-const availablePredecessors = computed(() => nodes.value.filter(x => x.uid !== selectedId.value && x.uid && !incomingIds.value.has(x.uid)))
+const dependencyTargetIds = computed(() => selectedNodeIds.value.length ? selectedNodeIds.value : selectedId.value ? [selectedId.value] : [])
+const availablePredecessors = computed(() => nodes.value.filter(node => {
+  if (!node.uid || node.isArchived || dependencyTargetIds.value.includes(node.uid)) return false
+  return dependencyTargetIds.value.some(targetId => !dependencies.value.some(edge => edge.predecessorId === node.uid && edge.successorId === targetId))
+}))
 
+function handleNodeClick(event: MouseEvent, todo: TodoDto) {
+  if (!todo.uid) return
+  if (event.ctrlKey) {
+    const current = selectedNodeIds.value.length
+      ? [...selectedNodeIds.value]
+      : selectedId.value && selectedId.value !== todo.uid ? [selectedId.value] : []
+    const index = current.indexOf(todo.uid)
+    if (index >= 0) current.splice(index, 1)
+    else current.push(todo.uid)
+    selectedNodeIds.value = current
+    selectedId.value = current.length === 1 ? current[0] : ''
+    return
+  }
+  selectedNodeIds.value = []
+  selectedId.value = todo.uid
+}
+function closeDetail() { selectedId.value = ''; selectedNodeIds.value = [] }
+function zoomCanvas(event: WheelEvent) {
+  const viewport = event.currentTarget as HTMLElement
+  const previous = canvasZoom.value
+  const next = Math.min(2.5, Math.max(0.35, previous * Math.exp(-event.deltaY * 0.001)))
+  if (next === previous) return
+  const rect = viewport.getBoundingClientRect()
+  const pointerX = event.clientX - rect.left
+  const pointerY = event.clientY - rect.top
+  const contentX = (viewport.scrollLeft + pointerX) / previous
+  const contentY = (viewport.scrollTop + pointerY) / previous
+  canvasZoom.value = next
+  void nextTick(() => {
+    viewport.scrollLeft = contentX * next - pointerX
+    viewport.scrollTop = contentY * next - pointerY
+  })
+}
+function toggleCanvasFullscreen() { canvasFullscreen.value = !canvasFullscreen.value }
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   const value = todo.status
@@ -86,16 +129,17 @@ async function changePlan(planId: string) {
   await loadRoadmap()
 }
 async function refreshViews() {
-  await Promise.all([loadRoadmap(), store.fetchTodos()])
+  await Promise.all([loadRoadmap(false), store.fetchTodos()])
 }
-async function loadRoadmap() {
-  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; return }
+async function loadRoadmap(clearSelection = true) {
+  if (!selectedPlanId.value) { roadmap.value = null; loadError.value = ''; selectedId.value = ''; selectedNodeIds.value = []; return }
   loading.value = true
   loadError.value = ''
+  if (clearSelection) { selectedId.value = ''; selectedNodeIds.value = [] }
   try {
     roadmap.value = await todoApi.apiTodoRoadmapGet({ planId: selectedPlanId.value })
     localPositions.value = {}
-    if (!nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = nodes.value[0]?.uid ?? ''
+    if (!clearSelection && !nodes.value.some(x => x.uid === selectedId.value)) selectedId.value = ''
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '路线图加载失败'
   } finally { loading.value = false }
@@ -122,6 +166,33 @@ async function addDependency() {
   finally { saving.value = false }
 }
 
+async function addDependencyToSelectedNodes() {
+  const targetIds = [...selectedNodeIds.value]
+  const predecessorId = dependencyForm.predecessorId
+  if (targetIds.length < 2 || !predecessorId || targetIds.includes(predecessorId) || !canBatchAddDependency.value) return
+  saving.value = true
+  let added = 0
+  try {
+    for (const successorId of targetIds) {
+      const exists = dependencies.value.some(edge => edge.predecessorId === predecessorId && edge.successorId === successorId)
+      if (exists) continue
+      await todoApi.apiTodoDependenciesPost({ addTodoDependencyCommand: {
+        planId: selectedPlanId.value, predecessorId, successorId,
+      } })
+      added++
+    }
+    dependencyDialog.value = false
+    dependencyForm.predecessorId = ''
+    await refreshViews()
+    ElMessage.success(added ? `已为 ${added} 个任务设置共同前置任务` : '所选任务均已存在该前置依赖')
+  } catch (error) {
+    await refreshViews()
+    ElMessage.error(added
+      ? `已成功设置 ${added} 个任务，后续操作失败：${error instanceof Error ? error.message : '添加依赖失败'}`
+      : error instanceof Error ? error.message : '批量添加依赖失败')
+  } finally { saving.value = false }
+}
+
 async function removeDependency(edge: TodoDependencyDto) {
   if (!edge.uid || !selectedPlanId.value) return
   saving.value = true
@@ -135,30 +206,54 @@ async function removeDependency(edge: TodoDependencyDto) {
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '移除依赖失败') }
   finally { saving.value = false }
 }
+function beginPan(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return
+  const target = event.target as HTMLElement
+  if (target.closest('.roadmap-node, .canvas-controls')) return
+  const viewport = canvas.value
+  if (!viewport) return
+  pan.value = {
+    pointerX: event.clientX,
+    pointerY: event.clientY,
+    scrollLeft: viewport.scrollLeft,
+    scrollTop: viewport.scrollTop,
+  }
+  event.preventDefault()
+  viewport.setPointerCapture(event.pointerId)
+}
 function beginDrag(event: PointerEvent, todo: TodoDto) {
   if (!todo.uid || (event.target as HTMLElement).closest('button')) return
   const point = positions.value[todo.uid]
   const rect = canvas.value?.getBoundingClientRect()
   if (!rect) return
-  const pointerX = event.clientX - rect.left + canvas.value!.scrollLeft
-  const pointerY = event.clientY - rect.top + canvas.value!.scrollTop
+  const pointerX = (event.clientX - rect.left + canvas.value!.scrollLeft) / canvasZoom.value
+  const pointerY = (event.clientY - rect.top + canvas.value!.scrollTop) / canvasZoom.value
   drag.value = { id: todo.uid, offsetX: pointerX - point.x, offsetY: pointerY - point.y, moved: false }
   event.preventDefault()
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
 }
 function moveDrag(event: PointerEvent) {
+  if (pan.value && canvas.value) {
+    canvas.value.scrollLeft = pan.value.scrollLeft - (event.clientX - pan.value.pointerX)
+    canvas.value.scrollTop = pan.value.scrollTop - (event.clientY - pan.value.pointerY)
+    return
+  }
   if (!drag.value || !canvas.value) return
   const rect = canvas.value.getBoundingClientRect()
   drag.value.moved = true
   localPositions.value = {
     ...localPositions.value,
     [drag.value.id]: {
-      x: Math.max(16, event.clientX - rect.left + canvas.value.scrollLeft - drag.value.offsetX),
-      y: Math.max(54, event.clientY - rect.top + canvas.value.scrollTop - drag.value.offsetY),
+      x: Math.max(16, (event.clientX - rect.left + canvas.value.scrollLeft) / canvasZoom.value - drag.value.offsetX),
+      y: Math.max(54, (event.clientY - rect.top + canvas.value.scrollTop) / canvasZoom.value - drag.value.offsetY),
     },
   }
 }
 async function endDrag() {
+  if (pan.value) {
+    pan.value = null
+    return
+  }
   const current = drag.value
   drag.value = null
   if (!current?.moved || !localPositions.value[current.id]) return
@@ -170,13 +265,21 @@ async function endDrag() {
     ElMessage.success('节点布局已保存')
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '节点位置保存失败') }
 }
+function handleCanvasKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && canvasFullscreen.value) {
+    canvasFullscreen.value = false
+  }
+}
+
 onMounted(() => {
   window.addEventListener('pointermove', moveDrag)
   window.addEventListener('pointerup', endDrag)
+  window.addEventListener('keydown', handleCanvasKeydown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointermove', moveDrag)
   window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('keydown', handleCanvasKeydown)
 })
 </script>
 
@@ -184,10 +287,11 @@ onBeforeUnmount(() => {
   <div class="roadmap-page">
     <MgsPageHeader
       title="开发路线图"
-      description="选中节点后可设置前置依赖；拖动节点并松开即可保存手动布局。"
+      description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可调整布局，拖动画布空白处可平移视野。"
     >
       <template #actions>
-        <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton>
+        <!-- <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton> -->
+        <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>
       </template>
     </MgsPageHeader>
@@ -206,17 +310,25 @@ onBeforeUnmount(() => {
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
-    <main class="roadmap-workspace" v-loading="loading">
-      <section ref="canvas" class="canvas-viewport">
-        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px' }">
+    <main class="roadmap-workspace" :class="{ 'has-detail': !!selected, 'is-fullscreen': canvasFullscreen }" v-loading="loading">
+      <section ref="canvas" class="canvas-viewport" :class="{ panning: !!pan }" @wheel.prevent="zoomCanvas" @pointerdown="beginPan">
+        <div class="canvas-controls">
+          <ElButton size="small" @click="toggleCanvasFullscreen">{{ canvasFullscreen ? '退出全屏' : '全屏画布' }}</ElButton>
+          <ElButton size="small" :disabled="canvasZoom <= 0.35" @click="canvasZoom = Math.max(0.35, canvasZoom - 0.1)">−</ElButton>
+          <span>{{ Math.round(canvasZoom * 100) }}%</span>
+          <ElButton size="small" :disabled="canvasZoom >= 2.5" @click="canvasZoom = Math.min(2.5, canvasZoom + 0.1)">+</ElButton>
+          <ElButton size="small" @click="canvasZoom = 1">重置</ElButton>
+        </div>
+        <div class="canvas-zoom-layer" :style="{ width: canvasWidth * canvasZoom + 'px', height: canvasHeight * canvasZoom + 'px' }">
+        <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})`, transformOrigin: 'top left' }">
         <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
           <defs><marker id="roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
           <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#roadmap-arrow)" />
         </svg>
         <article v-for="node in nodes" :key="node.uid" class="roadmap-node"
-          :class="[statusClass(node), { selected: selectedId === node.uid }]"
+          :class="[statusClass(node), { selected: selectedId === node.uid, 'multi-selected': selectedNodeIds.includes(node.uid ?? '') }]"
           :style="{ left: (positions[node.uid!]?.x ?? 0) + 'px', top: (positions[node.uid!]?.y ?? 0) + 'px' }"
-          @pointerdown="beginDrag($event, node)" @click="selectedId = node.uid ?? ''">
+          @pointerdown="beginDrag($event, node)" @click="handleNodeClick($event, node)">
           <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
           <h3>{{ titleOf(node) }}</h3>
           <p>{{ node.description || '暂无任务说明' }}</p>
@@ -224,9 +336,10 @@ onBeforeUnmount(() => {
         </article>
         <div v-if="!nodes.length" class="empty-canvas"><MgsPageState state="empty" description="当前计划还没有任务节点，请先在 Todo 管理页创建任务。" compact /></div>
         </div>
+        </div>
       </section>
       <aside class="detail-panel" v-if="selected">
-        <div class="detail-kicker">SELECTED TASK</div>
+        <div class="detail-header"><div class="detail-kicker">SELECTED TASK</div><ElButton text circle :icon="Close" aria-label="关闭任务详情" @click="closeDetail" /></div>
         <h2>{{ titleOf(selected) }}</h2>
         <p class="detail-description">{{ selected.description || '暂无任务说明' }}</p>
         <div class="detail-state" :class="statusClass(selected)">{{ selected.isBlocked ? '被前置任务阻塞' : statusLabel(selected) }}</div>
@@ -247,16 +360,16 @@ onBeforeUnmount(() => {
           <p class="hint">只有全部前置任务完成后，该节点才会解除阻塞。移除前置依赖后，阻塞状态会根据剩余依赖重新计算。</p>
         </div>
       </aside>
-      <aside class="detail-panel empty-detail" v-else><Lock /><p>选择一个任务节点查看详情</p></aside>
     </main>
     </template>
     </MgsPageContainer>
-    <ElDialog v-model="dependencyDialog" title="添加前置依赖" width="min(500px, 94vw)">
-      <p>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。父子层级不会自动产生依赖。</p>
+    <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : '添加前置依赖'" width="min(500px, 94vw)">
+      <p v-if="selectedNodeIds.length >= 2">已选择 {{ selectedNodeIds.length }} 个 Todo。所选任务将共同等待同一个前置任务完成；候选列表不会包含任何已选 Todo。</p>
+      <p v-else>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。父子层级不会自动产生依赖。</p>
       <ElSelect v-model="dependencyForm.predecessorId" filterable class="full-width" placeholder="选择必须先完成的任务">
         <ElOption v-for="node in availablePredecessors" :key="node.uid" :label="titleOf(node)" :value="node.uid!" />
       </ElSelect>
-      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId" @click="addDependency">确认添加前置依赖</ElButton></template>
+      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId || (selectedNodeIds.length >= 2 && !canBatchAddDependency)" @click="selectedNodeIds.length >= 2 ? addDependencyToSelectedNodes() : addDependency()">{{ selectedNodeIds.length >= 2 ? '批量设置前置任务' : '确认添加前置依赖' }}</ElButton></template>
     </ElDialog>
   </div>
 </template>
@@ -271,15 +384,25 @@ onBeforeUnmount(() => {
 .stats-row strong { font-size: 18px; }
 .progress-track { height: 4px; border-radius: 5px; background: var(--el-fill-color); overflow: hidden; }
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
-.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr) 300px; min-height: 680px; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
-.canvas-viewport { min-width: 0; min-height: 680px; overflow: auto; }
+.roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); height: calc(100vh - 320px); min-height: 0; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
+.roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
+.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
+.roadmap-workspace.is-fullscreen .detail-panel { display:none; }
+.canvas-viewport { position:relative; min-width:0; height:100%; min-height:0; overflow:auto; cursor:grab; }
+.canvas-viewport.panning { cursor:grabbing; user-select:none; }
+.roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
+.canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
+.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
+.canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
+.canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position: relative; overflow: visible; min-width: 0; min-height: 680px; background-image: linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
 .edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .dependency-edge { fill: none; stroke: var(--el-color-primary); stroke-width: 2.2; opacity: .8; }
 .dependency-edge.blocked { stroke: var(--el-color-warning); stroke-dasharray: 6 5; }
 .roadmap-node { position: absolute; width: 230px; min-height: 116px; padding: 12px; border: 1px solid var(--el-border-color); border-left: 4px solid var(--el-color-info); border-radius: 8px; background: var(--el-bg-color); box-shadow: 0 3px 12px #00000012; cursor: grab; user-select: none; z-index: 1; }
 .roadmap-node:active { cursor: grabbing; }
-.roadmap-node.selected { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.roadmap-node.selected,.roadmap-node.multi-selected { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.roadmap-node.multi-selected { border-color: var(--el-color-success); }
 .roadmap-node.done { border-left-color: var(--el-color-success); }
 .roadmap-node.active { border-left-color: var(--el-color-warning); }
 .roadmap-node.blocked { border-left-color: var(--el-color-danger); }
@@ -288,6 +411,7 @@ onBeforeUnmount(() => {
 .roadmap-node p { margin: 0 0 8px; font-size: 11px; color: var(--el-text-color-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .empty-canvas { position: absolute; inset: 0; display: grid; place-items: center; color: var(--el-text-color-secondary); }
 .detail-panel { padding: 20px 16px; background: var(--el-bg-color); border-left: 1px solid var(--el-border-color); }
+.detail-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .detail-panel h2 { font-size: 19px; margin: 9px 0; overflow-wrap: anywhere; }
 .detail-description { color: var(--el-text-color-secondary); font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
 .detail-state { display: inline-block; margin: 8px 0 12px; padding: 4px 8px; border-radius: 5px; font-size: 12px; background: var(--el-fill-color); }
@@ -299,8 +423,7 @@ onBeforeUnmount(() => {
 .dependency-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 12px; }
 .muted,.hint { color: var(--el-text-color-secondary); font-size: 12px; }
 .hint { line-height: 1.6; }
-.empty-detail { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--el-text-color-secondary); }
 .full-width { width: 100%; }
-@media (max-width: 1050px) { .roadmap-workspace { grid-template-columns: minmax(0,1fr); }.detail-panel { border-left: 0; border-top: 1px solid var(--el-border-color); }.stats-row { grid-template-columns: repeat(2,minmax(120px,1fr)); } }
+@media (max-width: 1050px) { .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr); }.detail-panel { border-left: 0; border-top: 1px solid var(--el-border-color); }.stats-row { grid-template-columns: repeat(2,minmax(120px,1fr)); } }
 @media (max-width: 650px) { .plan-select { width: 100%; }.stats-row { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 </style>

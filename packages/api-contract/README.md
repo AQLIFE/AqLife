@@ -58,6 +58,18 @@ All URIs are relative to *http://localhost*
 *AccountApi* | [**apiAccountProfilePatch**](docs/AccountApi.md#apiaccountprofilepatch) | **PATCH** /api/Account/profile | 
 *AccountApi* | [**apiAccountPwdPatch**](docs/AccountApi.md#apiaccountpwdpatch) | **PATCH** /api/Account/pwd | 
 *AccountApi* | [**apiAccountSubscriptionsPut**](docs/AccountApi.md#apiaccountsubscriptionsput) | **PUT** /api/Account/subscriptions | 
+*AuthApi* | [**apiAuthGithubCallbackGet**](docs/AuthApi.md#apiauthgithubcallbackget) | **GET** /api/Auth/github/callback | 
+*AuthApi* | [**apiAuthGithubLinkDelete**](docs/AuthApi.md#apiauthgithublinkdelete) | **DELETE** /api/Auth/github/link | 
+*AuthApi* | [**apiAuthGithubLinkStartPost**](docs/AuthApi.md#apiauthgithublinkstartpost) | **POST** /api/Auth/github/link/start | 
+*AuthApi* | [**apiAuthGithubStartGet**](docs/AuthApi.md#apiauthgithubstartget) | **GET** /api/Auth/github/start | 
+*AuthApi* | [**apiAuthGithubStatusGet**](docs/AuthApi.md#apiauthgithubstatusget) | **GET** /api/Auth/github/status | 
+*AuthApi* | [**apiAuthMfaDisablePost**](docs/AuthApi.md#apiauthmfadisablepost) | **POST** /api/Auth/mfa/disable | 
+*AuthApi* | [**apiAuthMfaEnablePost**](docs/AuthApi.md#apiauthmfaenablepost) | **POST** /api/Auth/mfa/enable | 
+*AuthApi* | [**apiAuthMfaRecoveryCodesRegeneratePost**](docs/AuthApi.md#apiauthmfarecoverycodesregeneratepost) | **POST** /api/Auth/mfa/recovery-codes/regenerate | 
+*AuthApi* | [**apiAuthMfaSetupPost**](docs/AuthApi.md#apiauthmfasetuppost) | **POST** /api/Auth/mfa/setup | 
+*AuthApi* | [**apiAuthMfaStatusGet**](docs/AuthApi.md#apiauthmfastatusget) | **GET** /api/Auth/mfa/status | 
+*AuthApi* | [**apiAuthMfaVerifyPost**](docs/AuthApi.md#apiauthmfaverifypost) | **POST** /api/Auth/mfa/verify | 
+*AuthApi* | [**apiAuthOauthExchangePost**](docs/AuthApi.md#apiauthoauthexchangepost) | **POST** /api/Auth/oauth/exchange | 
 *CategoryApi* | [**apiCategoryDelete**](docs/CategoryApi.md#apicategorydelete) | **DELETE** /api/Category | 
 *CategoryApi* | [**apiCategoryGet**](docs/CategoryApi.md#apicategoryget) | **GET** /api/Category | 
 *CategoryApi* | [**apiCategoryPost**](docs/CategoryApi.md#apicategorypost) | **POST** /api/Category | 
@@ -75,8 +87,11 @@ All URIs are relative to *http://localhost*
 *FavoriteApi* | [**apiFavoritePost**](docs/FavoriteApi.md#apifavoritepost) | **POST** /api/Favorite | 
 *FavoriteApi* | [**apiFavoritePublishPatch**](docs/FavoriteApi.md#apifavoritepublishpatch) | **PATCH** /api/Favorite/publish | 
 *FavoriteApi* | [**apiFavoritePut**](docs/FavoriteApi.md#apifavoriteput) | **PUT** /api/Favorite | 
+*FileApi* | [**apiFileAccessGet**](docs/FileApi.md#apifileaccessget) | **GET** /api/File/access | 
 *FileApi* | [**apiFileCancelSchedulePatch**](docs/FileApi.md#apifilecancelschedulepatch) | **PATCH** /api/File/CancelSchedule | 
 *FileApi* | [**apiFileDelete**](docs/FileApi.md#apifiledelete) | **DELETE** /api/File | 
+*FileApi* | [**apiFileDirectUploadCompletePost**](docs/FileApi.md#apifiledirectuploadcompletepost) | **POST** /api/File/direct-upload/complete | 
+*FileApi* | [**apiFileDirectUploadPost**](docs/FileApi.md#apifiledirectuploadpost) | **POST** /api/File/direct-upload | 
 *FileApi* | [**apiFileDownloadGet**](docs/FileApi.md#apifiledownloadget) | **GET** /api/File/download | 
 *FileApi* | [**apiFileGet**](docs/FileApi.md#apifileget) | **GET** /api/File | 
 *FileApi* | [**apiFileHashCheckPost**](docs/FileApi.md#apifilehashcheckpost) | **POST** /api/File/hash/check | 
@@ -84,6 +99,11 @@ All URIs are relative to *http://localhost*
 *FileApi* | [**apiFilePatch**](docs/FileApi.md#apifilepatch) | **PATCH** /api/File | 
 *FileApi* | [**apiFilePreviewCompletePatch**](docs/FileApi.md#apifilepreviewcompletepatch) | **PATCH** /api/File/preview/complete | 
 *FileApi* | [**apiFilePreviewGet**](docs/FileApi.md#apifilepreviewget) | **GET** /api/File/preview | 
+*FileApi* | [**apiFileResumableUploadDirectPost**](docs/FileApi.md#apifileresumableuploaddirectpost) | **POST** /api/File/resumable-upload/direct | 
+*FileApi* | [**apiFileResumableUploadDirectUploadIdCompletePost**](docs/FileApi.md#apifileresumableuploaddirectuploadidcompletepost) | **POST** /api/File/resumable-upload/direct/{uploadId}/complete | 
+*FileApi* | [**apiFileResumableUploadDirectUploadIdDelete**](docs/FileApi.md#apifileresumableuploaddirectuploadiddelete) | **DELETE** /api/File/resumable-upload/direct/{uploadId} | 
+*FileApi* | [**apiFileResumableUploadDirectUploadIdGet**](docs/FileApi.md#apifileresumableuploaddirectuploadidget) | **GET** /api/File/resumable-upload/direct/{uploadId} | 
+*FileApi* | [**apiFileResumableUploadDirectUploadIdPartsIndexUrlGet**](docs/FileApi.md#apifileresumableuploaddirectuploadidpartsindexurlget) | **GET** /api/File/resumable-upload/direct/{uploadId}/parts/{index}/url | 
 *FileApi* | [**apiFileResumableUploadPost**](docs/FileApi.md#apifileresumableuploadpost) | **POST** /api/File/resumable-upload | 
 *FileApi* | [**apiFileResumableUploadUploadIdChunksIndexPut**](docs/FileApi.md#apifileresumableuploaduploadidchunksindexput) | **PUT** /api/File/resumable-upload/{uploadId}/chunks/{index} | 
 *FileApi* | [**apiFileResumableUploadUploadIdCompletePost**](docs/FileApi.md#apifileresumableuploaduploadidcompletepost) | **POST** /api/File/resumable-upload/{uploadId}/complete | 
@@ -118,11 +138,13 @@ All URIs are relative to *http://localhost*
 - [AddTodoDependencyCommand](docs/AddTodoDependencyCommand.md)
 - [ArchiveDevelopmentPlanCommand](docs/ArchiveDevelopmentPlanCommand.md)
 - [ArchiveTodoCommand](docs/ArchiveTodoCommand.md)
+- [AuthLoginResponse](docs/AuthLoginResponse.md)
 - [CancelScheduledFileCommand](docs/CancelScheduledFileCommand.md)
 - [CategoryDto](docs/CategoryDto.md)
 - [CategoryDtoPageResult](docs/CategoryDtoPageResult.md)
 - [CategoryQueryType](docs/CategoryQueryType.md)
 - [CheckFileHashQuery](docs/CheckFileHashQuery.md)
+- [CompleteDirectUploadRequest](docs/CompleteDirectUploadRequest.md)
 - [CorpusDto](docs/CorpusDto.md)
 - [CorpusDtoPageResult](docs/CorpusDtoPageResult.md)
 - [CreateAccountCommand](docs/CreateAccountCommand.md)
@@ -137,10 +159,12 @@ All URIs are relative to *http://localhost*
 - [DeleteTagCommand](docs/DeleteTagCommand.md)
 - [DeleteTodoCommand](docs/DeleteTodoCommand.md)
 - [DevelopmentPlanDto](docs/DevelopmentPlanDto.md)
+- [DirectUploadIntentRequest](docs/DirectUploadIntentRequest.md)
 - [FavoriteDto](docs/FavoriteDto.md)
 - [FavoriteDtoPageResult](docs/FavoriteDtoPageResult.md)
 - [FavoriteMediaDto](docs/FavoriteMediaDto.md)
 - [FavoriteMediaInput](docs/FavoriteMediaInput.md)
+- [FileAccessUrlDto](docs/FileAccessUrlDto.md)
 - [FileDto](docs/FileDto.md)
 - [FileDtoPageResult](docs/FileDtoPageResult.md)
 - [FileHashCheckResult](docs/FileHashCheckResult.md)
@@ -150,6 +174,11 @@ All URIs are relative to *http://localhost*
 - [FileScope](docs/FileScope.md)
 - [FileStatus](docs/FileStatus.md)
 - [LoginCommand](docs/LoginCommand.md)
+- [MfaChallengeRequest](docs/MfaChallengeRequest.md)
+- [MfaCodeRequest](docs/MfaCodeRequest.md)
+- [MfaSetupRequest](docs/MfaSetupRequest.md)
+- [OAuthExchangeRequest](docs/OAuthExchangeRequest.md)
+- [OAuthUnlinkRequest](docs/OAuthUnlinkRequest.md)
 - [PublishStatusSearch](docs/PublishStatusSearch.md)
 - [RemoveTodoDependencyCommand](docs/RemoveTodoDependencyCommand.md)
 - [RestoreTodoCommand](docs/RestoreTodoCommand.md)

@@ -1,4 +1,4 @@
-using AqLife.Application.Account.Services;
+using AqLife.Application.Abstractions.Initialization;
 using AqLife.Infrastructure.Persistence;
 using AqLife.Shared.Exceptions;
 using AqLife.Shared.Options;
@@ -13,9 +13,7 @@ namespace AqLife.Extensions.Database;
 
 public static class DatabaseExtensions
 {
-    public static IServiceCollection AddDatabase(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddDatabase(this IServiceCollection services,IConfiguration configuration)
     {
         var dbConfig =
             configuration
@@ -134,19 +132,19 @@ public static class DatabaseExtensions
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
 
-        var logger = sp.GetRequiredService<ILogger<SystemInitializationService>>();
-        var initializationService = sp.GetRequiredService<SystemInitializationService>();
+        var logger = sp.GetRequiredService<ILogger<ISystemInitializationService>>();
+        var initializationService = sp.GetRequiredService<ISystemInitializationService>();
 
         logger.LogInformation(
             "[Serilog][{@BehavioralLevel}]=>{@LogDesc}",
             BehavioralLevel.DbType,
             "正在检查系统密钥");
 
-        var systemKey = await initializationService.GetSystemKey();
+        var systemKey = await initializationService.GetSystemKeyAsync();
 
         if (systemKey is null)
         {
-            if (!await initializationService.Initialization())
+            if (!await initializationService.InitializeAsync())
             {
                 logger.LogInformation(
                     "[Serilog][{@BehavioralLevel}]=>{@LogDesc}",
@@ -155,7 +153,7 @@ public static class DatabaseExtensions
                 return null;
             }
 
-            systemKey = await initializationService.GetSystemKey();
+            systemKey = await initializationService.GetSystemKeyAsync();
         }
 
         logger.LogInformation(

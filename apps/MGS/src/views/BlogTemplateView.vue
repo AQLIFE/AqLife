@@ -175,6 +175,7 @@ import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { FileApi, FileScope, type FileDto, type TagDto } from '@/api'
 import { tokenStore } from '@aqlife/api-client'
 import { apiConfiguration } from '@/services/api'
+import { uploadFileDirect, uploadFilesDirect } from '@/utils/directFileUpload'
 import { useFileStore } from '@/stores/useFileStore'
 import { FileContentUpdateWorkflow, FileDeleteWorkflow } from '@/workflow'
 import TagSelect from '@/components/TagSelect.vue'
@@ -193,6 +194,24 @@ const newArticleDraftKey = 'aqlife:new-blog-draft'
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const articleBaselineContent = ref('')
 const articleDirty = computed(() => creatingArticle.value && (articleDraft.title.trim().length > 0 || draft.content !== articleBaselineContent.value || videoUploading.value))
+async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
+  const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+  const headers = new Headers()
+  const token = tokenStore.get()
+  if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+  try {
+    const response = await fetch(`${basePath}/api/File/access?uid=${encodeURIComponent(uid)}&scope=${encodeURIComponent(String(scope))}`, {
+      headers,
+      credentials: 'include',
+    })
+    if (!response.ok) return undefined
+    const result = await response.json() as { url?: string }
+    return result.url
+  } catch {
+    return undefined
+  }
+}
+
 const markdownFileResolver = {
   async getFile(uid: string): Promise<FileDto | undefined> {
     const image = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Image })
@@ -200,21 +219,11 @@ const markdownFileResolver = {
     const video = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Video })
     return video.items?.[0]
   },
+  async getPreviewUrl(uid: string): Promise<string | undefined> {
+    return getDirectFileUrl(uid, FileScope.Image)
+  },
   async getVideoUrl(uid: string): Promise<string | undefined> {
-    const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
-    const headers = new Headers()
-    const token = tokenStore.get()
-    if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
-    const response = await fetch(`${basePath}/api/File/video-preview-ticket?uid=${encodeURIComponent(uid)}`, {
-      method: 'POST',
-      headers,
-      credentials: 'include',
-    })
-    if (!response.ok) return undefined
-    const result = await response.json() as { ticket?: string }
-    if (!result.ticket) return undefined
-    const playbackUrl = new URL(`${basePath}/api/File/video-stream?UID=${encodeURIComponent(uid)}&ticket=${encodeURIComponent(result.ticket)}`, window.location.href)
-    return playbackUrl.toString()
+    return getDirectFileUrl(uid, FileScope.Video)
   },
 }
 
@@ -252,7 +261,11 @@ const { uploading: imageUploading, onPaste: onMarkdownPaste } = useMarkdownClipb
   getEditor: () => markdownEditor,
   isEnabled: () => markdownEditable.value,
   uploadFiles: async files => {
-    const uids = await fileApi.apiFileUploadMultiplePost({ files })
+    const uids = await uploadFilesDirect(
+      files,
+      {},
+      file => fileApi.apiFileUploadPost({ file }),
+    )
     await Promise.all(uids.map(uid =>
       fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
     ))
@@ -346,12 +359,19 @@ async function selectTemplate(uid: string) {
 
   loading.value = true
   try {
-    const response = await fileApi.apiFilePreviewGetRaw({ uID: metadata.uid,isTemplate:true })
-    if (response.raw.status !== 200) {
-      throw new Error('模板加载失败（HTTP ' + response.raw.status + '）')
+    const directUrl = await getDirectFileUrl(metadata.uid, FileScope.Template)
+    let content: string
+    if (directUrl) {
+      const response = await fetch(directUrl)
+      if (!response.ok) throw new Error('模板加载失败（HTTP ' + response.status + '）')
+      content = await response.text()
+    } else {
+      const response = await fileApi.apiFilePreviewGetRaw({ uID: metadata.uid, isTemplate: true })
+      if (response.raw.status !== 200) {
+        throw new Error('模板加载失败（HTTP ' + response.raw.status + '）')
+      }
+      content = await response.raw.text()
     }
-
-    const content = await response.raw.text()
     selectedTemplate.value = metadata
     selectedTemplateContent.value = content
     templateTags.value = [...(metadata.tags ?? [])]
@@ -408,10 +428,11 @@ async function saveNewTemplate() {
   try {
     const resolvedContent = draft.content
     const contentFile = new File([resolvedContent], name, { type: 'text/markdown' })
-    const uid = await fileApi.apiFileUploadPost({
-      isTemplate: true,
-      file: contentFile,
-    })
+    const uid = await uploadFileDirect(
+      contentFile,
+      { isTemplate: true },
+      () => fileApi.apiFileUploadPost({ isTemplate: true, file: contentFile }),
+    )
     if (!uid) throw new Error('模板创建失败')
 
     const tagUids = templateTags.value
