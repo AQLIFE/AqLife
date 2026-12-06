@@ -80,6 +80,10 @@ npx wrangler r2 bucket cors set <BUCKET_NAME> --file cors.json
 npx wrangler r2 bucket cors list <BUCKET_NAME>
 ```
 
+## Multipart 额外注意事项
+
+Cloudflare R2 的 Multipart 规则要求除最后一个 Part 外，每个 Part 至少为 5 MiB，单个 Part 最大 5 GiB，最多 10,000 个 Part。视频上传前端的分片大小必须满足该约束；不能直接沿用旧 API 断点上传的 4 MiB 分片配置。未完成的 Multipart 上传默认会在 7 天后自动中止，但应用仍应在用户取消上传时主动调用 Abort，避免长期占用临时资源。
+
 ## 验证
 
 1. 在浏览器 DevTools → Network 中检查 R2 请求的 `Origin` 是否与配置完全匹配。
