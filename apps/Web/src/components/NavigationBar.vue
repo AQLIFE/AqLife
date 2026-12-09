@@ -52,4 +52,9 @@ const { navList } = useNavigation();
     border-radius: 6px;
   }
 }
+
+
+/* Shared AqLife guest UI theme */
+.navigation-bar { height: 64px; gap: 3px; padding: 0 10px; }
+@media (max-width: 900px) { .navigation-bar { padding: 8px 10px; gap: 4px; } }
 </style>

@@ -596,4 +596,19 @@ onUnmounted(() => {
 
   font-size: 13px;
 }
+
+
+/* Shared AqLife guest UI theme */
+.search-panel { padding: 16px 14px 12px; }
+.search-select :deep(.el-select__wrapper) { min-height: 44px; border-color: var(--app-border); border-radius: 10px; background: var(--app-surface-muted); }
+.search-select :deep(.el-select__wrapper:hover) { border-color: var(--el-color-primary-light-5); background: var(--app-surface); }
+.search-select :deep(.el-select__wrapper.is-focused) { border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-accent-soft); }
+.shortcut { border-color: var(--app-border); border-radius: 5px !important; color: var(--app-text-subtle); }
+.history-header { height: 44px; padding: 0 16px; color: var(--app-text-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.history-count { border: 1px solid var(--app-border); border-radius: 999px !important; background: var(--app-surface-muted); color: var(--app-text-muted); }
+.history-list { padding: 4px 9px 14px; }
+.history-item { padding: 9px; border: 1px solid transparent; border-radius: 9px; }
+.history-item:hover { border-color: var(--app-border); background: var(--app-surface-muted); }
+.history-title { color: var(--app-text); }
+.history-empty { align-items: center; padding: 28px 16px; color: var(--app-text-subtle); text-align: center; }
 </style>

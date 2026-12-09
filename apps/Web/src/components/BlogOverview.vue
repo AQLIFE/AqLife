@@ -190,4 +190,15 @@ watch(
 .overview-item+.overview-item {
     margin-top: 2px;
 }
+
+
+/* Shared AqLife guest UI theme */
+.overview { padding: 20px; }
+.overview-section { padding-bottom: 22px; }
+.overview-section + .overview-section { padding-top: 2px; }
+.overview-title { margin-bottom: 12px; color: var(--app-text-subtle); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.overview-item { min-height: 34px; padding: 0 9px; border-radius: 7px; color: var(--app-text-muted); transition: background var(--app-transition), color var(--app-transition); }
+.overview-item:hover { background: var(--app-surface-muted); color: var(--app-accent); }
+.overview-item > .blog-title { color: inherit; font-size: 12px; }
+.overview-item > .blog-view-count { color: var(--app-text-subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
 </style>

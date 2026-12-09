@@ -208,4 +208,16 @@ const previewRequest = (guid: string)=>{
 
   object-fit: contain;
 }
+
+
+/* Shared AqLife guest UI theme */
+.profile { padding: 22px 20px 16px; gap: 15px; }
+.avatar { border-radius: 50%; border: 3px solid var(--app-surface); box-shadow: 0 0 0 1px var(--app-border); }
+.avatar-error { border-radius: 50%; background: var(--app-accent-soft); color: var(--app-accent); }
+.author-name { color: var(--app-text); font-size: 18px; font-weight: 680; letter-spacing: -.02em; }
+.author-desc { color: var(--app-text-muted); line-height: 1.7; }
+.subscriptions { padding: 4px 20px 20px; gap: 9px; }
+.subscription { width: 38px; height: 38px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-surface-muted); transition: border-color var(--app-transition), background var(--app-transition), transform var(--app-transition); }
+.subscription:hover { transform: translateY(-2px); border-color: var(--el-color-primary-light-5); background: var(--app-accent-soft); }
+.subscription-icon { width: 23px; height: 23px; }
 </style>
