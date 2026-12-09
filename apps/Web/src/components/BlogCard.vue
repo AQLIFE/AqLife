@@ -1,5 +1,14 @@
 <template>
-  <ElCard class="blog-card" shadow="never" @click="handleClick">
+  <ElCard
+    class="blog-card"
+    shadow="never"
+    role="link"
+    tabindex="0"
+    :aria-label="`阅读文章：${blog.fileName || '未命名文章'}`"
+    @click="handleClick"
+    @keydown.enter.prevent="handleClick"
+    @keydown.space.prevent="handleClick"
+  >
     <div class="blog-card-content">
 
       <div class="blog-card-type">
@@ -122,13 +131,19 @@ function handleClick() {
     box-shadow 0.2s ease;
 }
 
-.blog-card:hover {
+.blog-card:hover,
+.blog-card:focus-visible {
   transform: translateY(-2px);
 
   border-color: var(--el-border-color);
 
   box-shadow:
     0 6px 18px rgb(0 0 0 / 5%);
+}
+
+.blog-card:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 3px;
 }
 
 .blog-card :deep(.el-card__body) {
@@ -252,7 +267,8 @@ function handleClick() {
     transform 0.2s ease;
 }
 
-.blog-card:hover .blog-card-arrow {
+.blog-card:hover .blog-card-arrow,
+.blog-card:focus-visible .blog-card-arrow {
   color: var(--el-color-primary);
 
   transform: translateX(3px);

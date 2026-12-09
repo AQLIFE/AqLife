@@ -88,7 +88,7 @@ const router = useRouter()
 const articleStore = useArticleStore()
 const blogStore = useBlogStore()
 const fileApi = new FileApi(apiConfiguration)
-const baseurl = import.meta.env.VITE_API
+const baseurl = apiConfiguration.basePath
 async function shareArticle() {
   const url = window.location.href
 
