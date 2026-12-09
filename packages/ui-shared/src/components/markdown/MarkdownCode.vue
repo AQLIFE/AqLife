@@ -1,5 +1,5 @@
 <template>
-  <div class="code-block">
+  <div class="code-block" :class="`is-${theme}`">
     <header class="code-block__header">
       <span class="code-block__language">
         {{ language }}
@@ -41,14 +41,16 @@ import { CopyDocument } from '@element-plus/icons-vue'
 import { ref, computed } from 'vue'
 import hljs from 'highlight.js'
 // 引入你喜欢的代码高亮主题（highlight.js 内置了几十种主题，可以去 node_modules 里挑）
-import 'highlight.js/styles/atom-one-dark.css'
+import 'highlight.js/styles/github.css'
 
 // 1. 接收从父组件传来的纯文本代码和语言类型
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   info: string
   infoType?: string
   title?: string
-}>()
+  theme?: 'light' | 'dark'
+}>(), { theme: 'light' })
+const theme = computed(() => props.theme)
 
 const language = computed(() =>
   props.infoType?.trim() || 'text'
@@ -89,9 +91,30 @@ const onCopy = async () => {
 
 <style scoped>
 .code-block {
+  --code-header-bg: #edf1ee;
+  --code-header-color: #536159;
+  --code-body-bg: #f7f9f7;
+  --code-text: #26332c;
+  --code-border: #dce5de;
   margin: 1rem 0;
   overflow: hidden;
+  border: 1px solid var(--code-border);
   border-radius: 8px;
+  background: var(--code-body-bg);
+}
+.code-block.is-dark {
+  --code-header-bg: #202a24;
+  --code-header-color: #c1d0c6;
+  --code-body-bg: #151d18;
+  --code-text: #dce8df;
+  --code-border: #35443a;
+}
+:global(html[data-theme='dark']) .code-block.is-light {
+  --code-header-bg: #edf1ee;
+  --code-header-color: #536159;
+  --code-body-bg: #f7f9f7;
+  --code-text: #26332c;
+  --code-border: #dce5de;
 }
 
 .code-block__header {
@@ -100,8 +123,9 @@ const onCopy = async () => {
 
   min-height: 40px;
 
-  background-color: #2d2d2d;
-  color: #ccc;
+  background-color: var(--code-header-bg);
+  color: var(--code-header-color);
+  border-bottom: 1px solid var(--code-border);
 
   font-size: 0.9rem;
 }
@@ -156,7 +180,8 @@ const onCopy = async () => {
 }
  
 .code-block__body {
-  background-color: #282c34;
+  background-color: var(--code-body-bg);
+  color: var(--code-text);
 }
 
 .code-block__body pre {
@@ -168,10 +193,12 @@ const onCopy = async () => {
 
 .code-block__body :deep(code.hljs) {
   display: block;
+  color: var(--code-text);
 
   box-sizing: border-box;
   padding: 1rem;
 
   background: transparent;
+  color: var(--code-text);
 }
 </style>
