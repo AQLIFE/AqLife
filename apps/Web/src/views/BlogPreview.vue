@@ -30,6 +30,7 @@ import {
   nextTick,
 } from 'vue'
 import {
+  onBeforeRouteLeave,
   useRoute,
 } from 'vue-router'
 
@@ -123,6 +124,10 @@ function completePreview(): Promise<void> {
 async function handleEndReached() {
   await completePreview()
 }
+
+onBeforeRouteLeave(async () => {
+  await completePreview()
+})
 
 const markdownContainer = ref<HTMLElement | null>(null)
 let requestVersion = 0
