@@ -197,7 +197,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   display: grid;
 
   grid-template-rows:
-    60px minmax(0, 1fr);
+    64px minmax(0, 1fr);
     
 
   overflow: hidden;
