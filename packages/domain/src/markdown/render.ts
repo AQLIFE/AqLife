@@ -100,17 +100,20 @@ export async function buildMarkdownRenderNodes(
 
       const quoteGroup = []
       let j = i
+      let depth = 0
 
-      while (
-        j < tokens.length &&
-        tokens[j].type !== 'blockquote_close'
-      ) {
-        quoteGroup.push(tokens[j])
+      while (j < tokens.length) {
+        const currentToken = tokens[j]
+        quoteGroup.push(currentToken)
+
+        if (currentToken.type === 'blockquote_open') {
+          depth++
+        } else if (currentToken.type === 'blockquote_close') {
+          depth--
+          if (depth === 0) break
+        }
+
         j++
-      }
-
-      if (j < tokens.length) {
-        quoteGroup.push(tokens[j])
       }
 
       nodes.push({
