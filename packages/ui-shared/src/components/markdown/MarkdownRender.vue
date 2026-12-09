@@ -2,7 +2,7 @@
   <div id="mdRender">
     <template v-for="(node, index) in rNode" :key="index">
       <CodeBlock v-if="node.type === 'component' && node.component === 'CodeBlock'" :info="node.content"
-        :info-type="node.info" />
+        :info-type="node.info" :theme="theme" />
 
       <MarkdownMermaid v-else-if="
         node.type === 'component' &&
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   buildMarkdownRenderNodes,
   isImageType,
@@ -66,11 +66,13 @@ import MarkdownVideo from './MarkdownVideo.vue'
 
 interface MarkdownRenderProps {
   markdown: string
+  theme?: 'light' | 'dark'
   baseurl?: string
   fileResolver?: MarkdownFileResolver
 }
 
-const props = defineProps<MarkdownRenderProps>()
+const props = withDefaults(defineProps<MarkdownRenderProps>(), { theme: 'light' })
+const theme = computed(() => props.theme)
 
 const rNode = ref<any[]>([])
 const loading = ref(false)
