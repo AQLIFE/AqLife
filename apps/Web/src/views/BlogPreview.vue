@@ -502,12 +502,16 @@ onBeforeUnmount(() => {
 .markdown-scrollbar {
   width: 100%;
   height: 100%;
+  align-self: stretch;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 .markdown-scrollbar :deep(.el-scrollbar__wrap) {
+  width: 100%;
   height: 100%;
+  max-height: 100%;
+  min-height: 0;
   overflow-x: hidden;
 }
 .markdown-scrollbar :deep(.el-scrollbar__view) {
@@ -695,7 +699,6 @@ onBeforeUnmount(() => {
     font-size: 14px;
     line-height: 1.85;
   }
-  .markdown-content :deep(pre) { padding: 14px; }
   .preview-skeleton { padding: 22px 16px 32px; }
   .skeleton-block { height: 150px; }
   .skeleton-block-large { height: 210px; }
