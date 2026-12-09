@@ -185,7 +185,9 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { width:100%; height:100%; min-width:0; min-height:0; overflow:auto; }
 .mobile-drawer-search { display:flex; flex-direction:column; }
 .mobile-drawer-search :deep(.search-box) { min-height:100%; overflow:visible; }
-.mobile-drawer-sidebar { padding-bottom:16px; }
+.mobile-drawer-sidebar { display:flex; flex-direction:column; padding-bottom:16px; }
+.mobile-drawer-sidebar :deep(.toc) { width:100%; height:100%; min-height:0; flex:1 1 auto; }
+.mobile-drawer-sidebar :deep(.toc-list) { min-height:0; flex:1 1 auto; overflow-y:auto; }
 .mobile-drawer-account { display:flex; flex-direction:column; gap:12px; }
 .mobile-drawer-account :deep(.author-skeleton) { height:auto; flex:0 0 auto; }
 @media (max-width:1120px) { #baseLayout { grid-template-columns:224px minmax(0,1fr); } #account { display:none; } .desktop-topbar { padding:0 28px; } }
