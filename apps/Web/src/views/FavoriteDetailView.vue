@@ -156,10 +156,14 @@ onBeforeUnmount(() => {
     <div v-else-if="favorite" class="detail-content">
       <FavoriteDetailContent :favorite="favorite" :tags="tags" :categories="categories" :image-urls="imageUrls" />
       <footer class="detail-footer">
-        <ElButton plain :icon="ArrowLeft" :disabled="!previousFavorite" @click="openNeighbor(previousFavorite)">
+        <ElButton class="neighbor-button" plain :icon="ArrowLeft" :disabled="!previousFavorite"
+          :title="previousFavorite ? '上一篇：' + (previousFavorite.title || '未命名收藏') : '已经是第一篇'"
+          @click="openNeighbor(previousFavorite)">
           {{ previousFavorite ? '上一篇：' + (previousFavorite.title || '未命名收藏') : '已经是第一篇' }}
         </ElButton>
-        <ElButton plain :icon="ArrowRight" :disabled="!nextFavorite" @click="openNeighbor(nextFavorite)">
+        <ElButton class="neighbor-button" plain :icon="ArrowRight" :disabled="!nextFavorite"
+          :title="nextFavorite ? '下一篇：' + (nextFavorite.title || '未命名收藏') : '已经是最后一篇'"
+          @click="openNeighbor(nextFavorite)">
           {{ nextFavorite ? '下一篇：' + (nextFavorite.title || '未命名收藏') : '已经是最后一篇' }}
         </ElButton>
       </footer>
@@ -218,6 +222,30 @@ onBeforeUnmount(() => {
   .detail-header h1 { font-size: clamp(26px, 8vw, 34px); }
   .detail-description { font-size: 14px; line-height: 1.8; }
   .detail-gallery-section, .detail-info { padding-top: 22px; }
-  .detail-footer { align-items: flex-start; flex-direction: column; }
+  .detail-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 22px;
+  }
+  .detail-footer :deep(.neighbor-button) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0 9px;
+    justify-content: center;
+  }
+  .detail-footer :deep(.neighbor-button .el-button__text),
+  .detail-footer :deep(.neighbor-button > span:last-child) {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail-footer :deep(.neighbor-button .el-icon) { flex: 0 0 auto; }
 }
 </style>
