@@ -164,7 +164,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .side-title { margin:0 0 10px 8px; color:var(--app-text-subtle); font-size:10px; font-weight:800; letter-spacing:.16em; }
 .tools-content { min-width:0; min-height:0; flex:1 1 auto; overflow:auto; border-top:1px solid var(--app-border); }
 .left-foot { flex:0 0 auto; padding:16px 22px 20px; color:var(--app-text-subtle); font-size:10px; line-height:1.8; }
-#content { display:grid; min-width:0; min-height:0; grid-template-rows:68px minmax(0,1fr); overflow:hidden; background:var(--app-canvas); }
+#content { display:grid; width:100%; height:100%; min-width:0; min-height:0; grid-template-rows:68px minmax(0,1fr); overflow:hidden; background:var(--app-canvas); }
 .desktop-topbar { position:relative; z-index:4; display:flex; min-width:0; align-items:center; justify-content:space-between; padding:0 34px; border-bottom:1px solid var(--app-border); background:color-mix(in srgb,var(--app-canvas) 90%,transparent); backdrop-filter:blur(16px); }
 .crumb { color:var(--app-text-subtle); font-size:12px; }
 .crumb span { padding:0 8px; opacity:.7; }
@@ -173,7 +173,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .topbar-note { color:var(--app-text-subtle); font-size:11px; }
 .theme-button { width:36px; height:36px; color:var(--app-text-muted); }
 #navigation { display:none; }
-#mainViewport { display:flex; min-width:0; min-height:0; flex-direction:column; overflow:hidden; }
+#mainViewport { display:flex; width:100%; height:100%; min-width:0; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
 #mainViewport :deep(.blog-preview) { width:100%; height:100%; min-height:0; flex:1 1 auto; }
 #account { display:grid; min-width:0; min-height:0; grid-template-rows:auto minmax(0,1fr); overflow:hidden; border-left:1px solid var(--app-border); background:var(--app-surface); }
 .account-author { min-width:0; border-bottom:1px solid var(--app-border); }
@@ -183,11 +183,11 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .toc-skeleton-item { width:82%; height:13px; }
 .toc-skeleton-item:nth-child(3n) { width:64%; margin-left:16px; }
 .mobile-toolbar { display:none; }
-.mobile-drawer :deep(.el-drawer__body) { display:flex; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
-.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:auto; min-width:0; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
+.mobile-drawer :deep(.el-drawer__body) { display:flex; height:0; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
+.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:0; min-width:0; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
 .mobile-drawer-search :deep(.search-box) { min-height:0; flex:1 1 auto; overflow:auto; }
 .mobile-drawer-sidebar { padding-bottom:16px; }
-.mobile-drawer-sidebar :deep(.toc) { width:100%; height:auto; min-height:0; flex:1 1 auto; }
+.mobile-drawer-sidebar :deep(.toc) { width:100%; height:0; min-height:0; flex:1 1 0; }
 .mobile-drawer-sidebar :deep(.toc-list) { min-height:0; flex:1 1 auto; overflow-y:auto; }
 .mobile-drawer-account { gap:12px; overflow:auto; }
 .mobile-drawer-account :deep(.author-skeleton) { height:auto; flex:0 0 auto; }
@@ -195,7 +195,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
 @media (max-width:760px) {
   #baseLayout { height:100dvh; min-height:100dvh; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
   #tools,#account,.desktop-topbar { display:none; }
-  #content { grid-template-rows:52px minmax(0,1fr); }
+  #content { height:100%; grid-template-rows:52px minmax(0,1fr); }
   .mobile-toolbar { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 0 15px; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
   .mobile-brand { display:inline-flex; min-width:0; align-items:center; gap:8px; color:var(--app-text); font-size:13px; font-weight:800; text-decoration:none; }
   .mobile-brand .brand-logo { width:30px; height:30px; border-radius:10px; font-size:11px; }
@@ -205,7 +205,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
   .mobile-actions :deep(.el-button .el-icon svg) { width:22px; height:22px; }
   #navigation { display:none; grid-row:2; max-height:min(52dvh,390px); overflow:auto; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
   #navigation.is-open { display:block; }
-  #content.has-mobile-navigation { grid-template-rows:52px max-content minmax(0,1fr); }
+  #content.has-mobile-navigation { height:100%; grid-template-rows:52px max-content minmax(0,1fr); }
   #content.has-mobile-navigation #mainViewport { grid-row:3; }
   #mainViewport { grid-row:2; }
 }
