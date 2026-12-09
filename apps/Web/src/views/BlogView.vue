@@ -17,7 +17,12 @@
     </header>
 
     <ElScrollbar class="blog-scrollbar" @end-reached="loadBlogs" v-loading="isLoading" element-loading-text="正在加载文章...">
-      <div class="blog-grid">
+      <div v-if="!isLoading && blogStore.cacheBlogList.length === 0" class="blog-empty">
+        <div class="blog-empty-title">暂时没有可展示的文章</div>
+        <div class="blog-empty-description">如果网络请求失败，请稍后重试。</div>
+        <ElButton size="small" @click="retryLoad">重新加载</ElButton>
+      </div>
+      <div v-else class="blog-grid">
         <BlogCard v-for="item in blogStore.cacheBlogList" :key="item.uid" :blog="item" />
       </div>
     </ElScrollbar>
@@ -30,7 +35,7 @@ import { FileApi } from '@/api'
 import BlogCard from '@/components/BlogCard.vue'
 import { apiConfiguration } from '@/services/api'
 import { useBlogStore } from '@/stores/fileStore'
-import { ElScrollbar } from 'element-plus'
+import { ElButton, ElScrollbar } from 'element-plus'
 import { onBeforeMount } from 'vue'
 
 const blogStore = useBlogStore()
@@ -47,6 +52,16 @@ async function loadBlogs() {
     blogStore.page = (result.page ?? blogStore.page) + 1
     blogStore.hasMore = result.hasMore ?? false
   })
+}
+
+async function retryLoad() {
+  blogStore.reset()
+  try {
+    await loadBlogs()
+  } catch {
+    blogStore.clearBlogList()
+    notify.warning('请求数据失败')
+  }
 }
 
 onBeforeMount(async () => {
@@ -132,11 +147,11 @@ onBeforeMount(async () => {
 
 .blog-scrollbar {
   /*
-   * 关键：
-   * Header 占据固定空间后，
-   * Scrollbar 自动占据剩余空间。
+   * 作为纵向 flex 子项时显式清除固有高度，
+   * 让滚动区域严格占据标题下方的剩余空间。
    */
   flex: 1 1 0;
+  height: 0;
 
   min-width: 0;
   min-height: 0;
@@ -144,6 +159,37 @@ onBeforeMount(async () => {
   padding: 0 20px;
 
   box-sizing: border-box;
+}
+
+.blog-scrollbar :deep(.el-scrollbar__wrap) {
+  height: 100%;
+  overflow-x: hidden;
+}
+
+.blog-scrollbar :deep(.el-scrollbar__view) {
+  min-height: 100%;
+}
+
+.blog-empty {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 12px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+}
+
+.blog-empty-title {
+  color: var(--el-text-color-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.blog-empty-description {
+  font-size: 13px;
 }
 
 /* =========================
