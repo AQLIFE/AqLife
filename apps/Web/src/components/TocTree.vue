@@ -76,7 +76,6 @@ function toggleRoot(node: TocNode) {
   </aside>
 </template>
 
-```css
 <style scoped>
 .toc {
   height: 100%;
@@ -131,4 +130,3 @@ function toggleRoot(node: TocNode) {
 .toc-list { padding: 9px 8px; }
 .toc-list::-webkit-scrollbar-thumb { background: var(--app-border-strong); }
 </style>
-```
