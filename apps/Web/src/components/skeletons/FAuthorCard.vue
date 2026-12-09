@@ -1,5 +1,5 @@
 <template>
-    <ElSkeleton class="author-skeleton" :animated="true" :throttle="300" :loading="status != 'success'">
+    <ElSkeleton class="author-skeleton" :animated="true" :throttle="300" :loading="status === 'idle' || status === 'loading'">
         <template #template>
             <div class="profile">
                 <ElSkeletonItem variant="image" class="avatar" />
@@ -17,7 +17,8 @@
         </template>
 
         <template #default>
-            <AuthorCard />
+            <AuthorCard v-if="status === 'success'" />
+            <div v-else class="author-fallback">作者信息暂不可用</div>
         </template>
     </ElSkeleton>
 </template>
@@ -31,6 +32,7 @@ import {
 import {
     storeToRefs,
 } from 'pinia'
+import { onBeforeMount } from 'vue'
 
 
 import {
@@ -44,6 +46,10 @@ const authorInfoStore =
 
 const { status } =
     storeToRefs(authorInfoStore)
+
+onBeforeMount(() => {
+    if (status.value === 'idle') void authorInfoStore.getUser()
+})
 
 </script>
 
@@ -119,5 +125,10 @@ const { status } =
 .subscription-icon {
     width: 28px;
     height: 28px;
+}
+.author-fallback {
+    padding: 24px 20px;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
 }
 </style>

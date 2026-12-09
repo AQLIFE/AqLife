@@ -10,6 +10,8 @@ const store = useTodoStore()
 const api = new TodoApi(apiConfiguration)
 const roadmap = ref<TodoRoadmapDto | null>(null)
 const loading = ref(false)
+let roadmapRequestVersion = 0
+let planChangeVersion = 0
 const selectedId = ref('')
 const mobileDetailOpen = ref(false)
 const canvasZoom = ref(1)
@@ -106,14 +108,29 @@ function statusClass(todo: TodoDto) {
   if (statusValue(todo) === 2) return 'active'
   return 'pending'
 }
-async function loadRoadmap() {
-  if (!selectedPlanId.value) { roadmap.value = null; selectedId.value = ''; mobileDetailOpen.value = false; return }
+async function loadRoadmap(planId = selectedPlanId.value) {
+  const currentVersion = ++roadmapRequestVersion
+  if (!planId) {
+    roadmap.value = null
+    selectedId.value = ''
+    mobileDetailOpen.value = false
+    loading.value = false
+    return
+  }
+  roadmap.value = null
+  selectedId.value = ''
+  mobileDetailOpen.value = false
   loading.value = true
   try {
-    roadmap.value = await api.apiTodoRoadmapGet({ planId: selectedPlanId.value })
+    const result = await api.apiTodoRoadmapGet({ planId })
+    if (currentVersion === roadmapRequestVersion) roadmap.value = result
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
-  } finally { loading.value = false }
+    if (currentVersion === roadmapRequestVersion) {
+      ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
+    }
+  } finally {
+    if (currentVersion === roadmapRequestVersion) loading.value = false
+  }
 }
 async function refresh() {
   loading.value = true
@@ -125,8 +142,10 @@ async function refresh() {
   } finally { loading.value = false }
 }
 async function changePlan(planId: string) {
+  const currentChange = ++planChangeVersion
   await store.selectPlan(planId)
-  await loadRoadmap()
+  if (currentChange !== planChangeVersion) return
+  await loadRoadmap(planId)
 }
 function handleCanvasKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && canvasFullscreen.value && !mobileDetailOpen.value) {
@@ -182,9 +201,14 @@ onBeforeUnmount(() => {
             <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#public-roadmap-arrow)" />
           </svg>
           <article v-for="node in nodes" :key="node.uid" class="roadmap-node"
+            role="button"
+            tabindex="0"
+            :aria-label="`查看任务详情：${titleOf(node)}`"
             :class="[statusClass(node), { selected: selectedId === node.uid }]"
             :style="{ left: (positions[node.uid!]?.x ?? 0) + 'px', top: (positions[node.uid!]?.y ?? 0) + 'px' }"
-            @click="selectNode(node.uid)">
+            @click="selectNode(node.uid)"
+            @keydown.enter.stop.prevent="selectNode(node.uid)"
+            @keydown.space.stop.prevent="selectNode(node.uid)">
             <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
             <h3>{{ titleOf(node) }}</h3>
             <p>{{ node.description || '暂无任务说明' }}</p>
@@ -265,13 +289,16 @@ onBeforeUnmount(() => {
 .canvas-viewport.panning { cursor:grabbing; user-select:none; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
 .canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
-.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
+.canvas-viewport:hover .canvas-controls,
+.canvas-viewport:focus-within .canvas-controls { opacity:1; pointer-events:auto; }
 .canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
 .canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
 .edge-layer { position:absolute; inset:0; pointer-events:none; overflow:visible; }.dependency-edge { fill:none; stroke:var(--el-color-primary); stroke-width:2.2; opacity:.8; }.dependency-edge.blocked { stroke:var(--el-color-warning); stroke-dasharray:6 5; }
 .roadmap-node { position:absolute; width:210px; min-height:108px; padding:12px; border:1px solid var(--el-border-color); border-left:4px solid var(--el-color-info); border-radius:8px; background:var(--el-bg-color); box-shadow:0 3px 12px #00000012; cursor:pointer; user-select:none; z-index:1; }
-.roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
+.roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }
+.roadmap-node:focus-visible { outline:2px solid var(--el-color-primary); outline-offset:3px; }
+.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
 .node-top,.node-bottom { display:flex; justify-content:space-between; gap:8px; color:var(--el-text-color-secondary); font-size:10px; }.roadmap-node h3 { margin:9px 0 5px; font-size:14px; }.roadmap-node p { margin:0 0 8px; font-size:11px; color:var(--el-text-color-secondary); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .empty-canvas { position:absolute; inset:0; display:grid; place-items:center; color:var(--el-text-color-secondary); }.detail-panel { padding:20px 16px; background:var(--el-bg-color); border-left:1px solid var(--el-border-color); }
 .detail-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -315,5 +342,37 @@ onBeforeUnmount(() => {
     font-size: 20px;
     overflow-wrap: anywhere;
   }
+}
+
+
+/* Shared AqLife guest UI theme */
+.roadmap-page { background: var(--app-canvas); color: var(--app-text); gap: 20px; padding: clamp(14px, 2.5vw, 28px); }
+.roadmap-header h1 { color: var(--app-text); font-size: clamp(25px, 3vw, 32px); font-weight: 680; letter-spacing: -.035em; }
+.eyebrow,.detail-kicker { color: var(--app-accent); font-weight: 750; letter-spacing: .14em; }
+.roadmap-header p { color: var(--app-text-muted); line-height: 1.7; }
+.stats-row > div { min-width: 0; border-color: var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface); box-shadow: var(--app-shadow-sm); }
+.stats-row span { color: var(--app-text-subtle); }
+.stats-row strong { overflow-wrap: anywhere; color: var(--app-text); font-size: 19px; }
+.progress-track { background: var(--app-border); }
+.progress-track i { border-radius: inherit; background: var(--app-accent); }
+.roadmap-workspace { border-color: var(--app-border); border-radius: var(--app-radius-lg); background: var(--app-surface); box-shadow: var(--app-shadow-sm); }
+.roadmap-canvas { background-image: linear-gradient(var(--app-border) 1px, transparent 1px), linear-gradient(90deg, var(--app-border) 1px, transparent 1px); }
+.canvas-controls { border-color: var(--app-border); border-radius: 10px; background: var(--app-surface); box-shadow: var(--app-shadow-md); }
+.roadmap-node { border-color: var(--app-border-strong); border-radius: 11px; background: var(--app-surface); box-shadow: var(--app-shadow-sm); transition: box-shadow var(--app-transition), border-color var(--app-transition); }
+.roadmap-node:hover { box-shadow: var(--app-shadow-md); }
+.roadmap-node.selected { outline-color: var(--app-accent); }
+.roadmap-node h3 { color: var(--app-text); }
+.roadmap-node p,.node-top,.node-bottom { color: var(--app-text-muted); }
+.detail-panel { background: var(--app-surface); border-color: var(--app-border); }
+.detail-panel h2 { color: var(--app-text); }
+.detail-description,.detail-meta span,.muted,.hint { color: var(--app-text-muted); }
+.detail-meta,.dependency-section { border-color: var(--app-border); }
+@media (max-width: 650px) {
+  .roadmap-page { padding: 14px; gap: 14px; }
+  .stats-row { gap: 8px; }
+  .stats-row > div { padding: 11px 12px; }
+  .roadmap-workspace { min-height: 460px; }
+  .canvas-viewport { min-height: 460px; }
+  .canvas-controls { opacity: 1; pointer-events: auto; }
 }
 </style>

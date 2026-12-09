@@ -288,4 +288,15 @@ function toggleExpand(event: MouseEvent) {
   color: var(--el-color-primary);
   background-color: var(--el-color-primary-light-9);
 }
+
+
+/* Shared AqLife guest UI theme */
+.toc-toggle { border-radius: 7px; color: var(--app-text-subtle); }
+.toc-toggle:hover { color: var(--app-accent); background: var(--app-accent-soft); }
+.toc-link { border-radius: 7px; color: var(--app-text-muted); font-size: 12px; }
+.toc-link:hover { color: var(--app-accent); background: var(--app-surface-muted); }
+.toc-link.active, .toc-children .toc-link.active { color: var(--app-accent); background: var(--app-accent-soft); font-weight: 680; }
+.toc-link.active::before { background: var(--app-accent); }
+.toc-children::before { width: 1px; background: var(--app-border-strong); }
+@media (prefers-reduced-motion: reduce) { .toc-toggle, .toc-toggle-icon, .toc-link { transition: none; } }
 </style>

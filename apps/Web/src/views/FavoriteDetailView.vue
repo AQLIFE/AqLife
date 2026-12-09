@@ -2,12 +2,14 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage } from 'element-plus'
-import { ArrowLeft, ArrowRight, Share } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { FavoriteDetailContent } from '@aqlife/ui-shared'
+import { useArticleStore } from '@/stores/articleStore'
 
 const route = useRoute()
+const articleStore = useArticleStore()
 const router = useRouter()
 const favoriteApi = new FavoriteApi(apiConfiguration)
 const fileApi = new FileApi(apiConfiguration)
@@ -90,11 +92,13 @@ async function loadFavorite(uid: string) {
   loading.value = true
   notFound.value = false
   favorite.value = null
+  articleStore.favoriteTitle = ''
   releaseImageUrls()
 
   try {
     const result = await favoriteApi.apiFavoriteGet({ uID: uid, page: 1, pageSize: 1 })
     favorite.value = result.items?.find(item => item.uid === uid) ?? null
+    articleStore.favoriteTitle = favorite.value?.title || '未命名收藏'
     try {
       const [tagResult, categoryResult] = await Promise.all([
         tagApi.apiTagGet({ page: 1, pageSize: 100 }),
@@ -123,31 +127,6 @@ async function loadFavorite(uid: string) {
   }
 }
 
-async function shareFavorite() {
-  const url = window.location.href
-
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url)
-    } else {
-      const textarea = document.createElement('textarea')
-      textarea.value = url
-      textarea.setAttribute('readonly', '')
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      if (!copied) throw new Error('浏览器不支持复制')
-    }
-
-    ElMessage.success('收藏链接已复制')
-  } catch (error) {
-    console.error('复制收藏链接失败:', error)
-    ElMessage.error('复制失败，请手动复制当前页面地址')
-  }
-}
 
 watch(
   () => route.params.uid,
@@ -157,15 +136,15 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(releaseImageUrls)
+onBeforeUnmount(() => {
+  releaseImageUrls()
+  articleStore.favoriteTitle = ''
+})
 </script>
 
 <template>
   <section class="favorite-detail-page">
-    <div class="detail-topbar">
-      <ElButton text :icon="ArrowLeft" @click="router.push('/favorite')">返回收藏</ElButton>
-      <ElButton text :icon="Share" title="分享收藏" aria-label="分享收藏" @click="shareFavorite" />
-    </div>
+    
 
     <div v-if="loading" class="detail-state">
       <span>正在加载收藏详情…</span>
@@ -177,10 +156,14 @@ onBeforeUnmount(releaseImageUrls)
     <div v-else-if="favorite" class="detail-content">
       <FavoriteDetailContent :favorite="favorite" :tags="tags" :categories="categories" :image-urls="imageUrls" />
       <footer class="detail-footer">
-        <ElButton plain :icon="ArrowLeft" :disabled="!previousFavorite" @click="openNeighbor(previousFavorite)">
+        <ElButton class="neighbor-button" plain :icon="ArrowLeft" :disabled="!previousFavorite"
+          :title="previousFavorite ? '上一篇：' + (previousFavorite.title || '未命名收藏') : '已经是第一篇'"
+          @click="openNeighbor(previousFavorite)">
           {{ previousFavorite ? '上一篇：' + (previousFavorite.title || '未命名收藏') : '已经是第一篇' }}
         </ElButton>
-        <ElButton plain :icon="ArrowRight" :disabled="!nextFavorite" @click="openNeighbor(nextFavorite)">
+        <ElButton class="neighbor-button" plain :icon="ArrowRight" :disabled="!nextFavorite"
+          :title="nextFavorite ? '下一篇：' + (nextFavorite.title || '未命名收藏') : '已经是最后一篇'"
+          @click="openNeighbor(nextFavorite)">
           {{ nextFavorite ? '下一篇：' + (nextFavorite.title || '未命名收藏') : '已经是最后一篇' }}
         </ElButton>
       </footer>
@@ -191,8 +174,7 @@ onBeforeUnmount(releaseImageUrls)
 
 <style scoped>
 .favorite-detail-page { height: 100%; min-height: 0; box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; padding: 26px clamp(16px, 4vw, 48px) 56px; background: var(--el-bg-color); color: var(--el-text-color-primary); }
-.detail-topbar, .detail-content { width: min(100%, 920px); margin: 0 auto; }
-.detail-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.detail-content { width: min(100%, 920px); margin: 0 auto; }
 .detail-state { display: grid; place-items: center; min-height: 240px; color: var(--el-text-color-secondary); }
 .detail-header { padding: 10px 0 28px; border-bottom: 1px solid var(--el-border-color-lighter); }
 .detail-eyebrow { display: flex; flex-wrap: wrap; gap: 14px; color: var(--el-text-color-placeholder); font-size: 12px; }
@@ -217,4 +199,53 @@ onBeforeUnmount(releaseImageUrls)
 .detail-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 28px; }
 @media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
 @media (max-width: 420px) { .detail-gallery { grid-template-columns: minmax(0, 1fr); } .detail-info dl > div { grid-template-columns: 84px minmax(0, 1fr); } }
+
+
+/* Shared AqLife guest UI theme */
+.favorite-detail-page { background: var(--app-canvas); color: var(--app-text); }
+.detail-state { color: var(--app-text-muted); }
+.detail-header { border-bottom-color: var(--app-border); }
+.detail-eyebrow { color: var(--app-text-subtle); }
+.detail-header h1 { color: var(--app-text); letter-spacing: -.025em; }
+.detail-description { color: var(--app-text-muted); }
+.section-heading h2 { color: var(--app-text); }
+.section-heading > span { color: var(--app-text-subtle); }
+.gallery-item { border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface-muted); }
+.gallery-label { border-radius: 6px; }
+.detail-info dl, .detail-info dl > div { border-color: var(--app-border); }
+.detail-info dt { color: var(--app-text-subtle); }
+.detail-info dd { color: var(--app-text); }
+.detail-info dd a { color: var(--app-accent); }
+@media (max-width: 700px) {
+  .favorite-detail-page { padding: 20px 15px 36px; }
+  .detail-header { padding-bottom: 22px; }
+  .detail-header h1 { font-size: clamp(26px, 8vw, 34px); }
+  .detail-description { font-size: 14px; line-height: 1.8; }
+  .detail-gallery-section, .detail-info { padding-top: 22px; }
+  .detail-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 22px;
+  }
+  .detail-footer :deep(.neighbor-button) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0 9px;
+    justify-content: center;
+  }
+  .detail-footer :deep(.neighbor-button .el-button__text),
+  .detail-footer :deep(.neighbor-button > span:last-child) {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail-footer :deep(.neighbor-button .el-icon) { flex: 0 0 auto; }
+}
 </style>

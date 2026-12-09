@@ -5,6 +5,7 @@ import { ref } from 'vue'
 export const useArticleStore = defineStore('article', () => {
   const markdown = ref('')
   const blogTitle = ref('')
+  const favoriteTitle = ref('')
   const toc = ref<TocNode[]>([])
   const activeAnchor = ref('')
   const isLoading = ref(false)
@@ -12,6 +13,7 @@ export const useArticleStore = defineStore('article', () => {
   return {
     markdown,
     blogTitle,
+    favoriteTitle,
     toc,
     activeAnchor,
     isLoading,

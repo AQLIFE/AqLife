@@ -199,9 +199,13 @@ function deleteSH(index: number) {
 /**
  * 远程搜索
  */
+let searchRequestVersion = 0
+
 async function remoteSearch(query: string) {
+  const currentVersion = ++searchRequestVersion
   if (!query) {
     result.value = []
+    loading.value = false
     return
   }
 
@@ -212,16 +216,20 @@ async function remoteSearch(query: string) {
       title: query,
     })
 
+    if (currentVersion !== searchRequestVersion) return
     result.value = (response.items ?? []).filter(item =>
       item.fileName
         ?.toLowerCase()
         .includes(query.toLowerCase()),
     )
   } catch (error) {
+    if (currentVersion !== searchRequestVersion) return
     console.error('搜索文章失败:', error)
     result.value = []
   } finally {
-    loading.value = false
+    if (currentVersion === searchRequestVersion) {
+      loading.value = false
+    }
   }
 }
 
@@ -230,13 +238,11 @@ async function remoteSearch(query: string) {
  * 加载搜索历史
  */
 function loadSearchHistory() {
-  const savedHistory =
-    localStorage.getItem(HISTORY_STORAGE_KEY)
-
-  if (!savedHistory) return
-
   try {
-    SearchHistory.value = JSON.parse(savedHistory)
+    const savedHistory = localStorage.getItem(HISTORY_STORAGE_KEY)
+    if (!savedHistory) return
+    const parsed: unknown = JSON.parse(savedHistory)
+    SearchHistory.value = Array.isArray(parsed) ? parsed as FileDto[] : []
   } catch (error) {
     console.error(
       '解析搜索历史失败',
@@ -295,18 +301,20 @@ function handleGlobalKeydown(
  * 持久化搜索历史
  */
 function saveSearchHistory() {
-  if (SearchHistory.value.length === 0) {
-    localStorage.removeItem(
+  try {
+    if (SearchHistory.value.length === 0) {
+      localStorage.removeItem(HISTORY_STORAGE_KEY)
+      return
+    }
+
+    localStorage.setItem(
       HISTORY_STORAGE_KEY,
+      JSON.stringify(SearchHistory.value),
     )
-
-    return
+  } catch (error) {
+    // Storage can be unavailable in private or restricted browsing contexts.
+    console.warn('保存搜索历史失败:', error)
   }
-
-  localStorage.setItem(
-    HISTORY_STORAGE_KEY,
-    JSON.stringify(SearchHistory.value),
-  )
 }
 
 
@@ -326,6 +334,7 @@ onMounted(() => {
 
 
 onUnmounted(() => {
+  searchRequestVersion++
   saveSearchHistory()
 
   window.removeEventListener(
@@ -596,4 +605,19 @@ onUnmounted(() => {
 
   font-size: 13px;
 }
+
+
+/* Shared AqLife guest UI theme */
+.search-panel { padding: 16px 14px 12px; }
+.search-select :deep(.el-select__wrapper) { min-height: 44px; border-color: var(--app-border); border-radius: 10px; background: var(--app-surface-muted); }
+.search-select :deep(.el-select__wrapper:hover) { border-color: var(--el-color-primary-light-5); background: var(--app-surface); }
+.search-select :deep(.el-select__wrapper.is-focused) { border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-accent-soft); }
+.shortcut { border-color: var(--app-border); border-radius: 5px !important; color: var(--app-text-subtle); }
+.history-header { height: 44px; padding: 0 16px; color: var(--app-text-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.history-count { border: 1px solid var(--app-border); border-radius: 999px !important; background: var(--app-surface-muted); color: var(--app-text-muted); }
+.history-list { padding: 4px 9px 14px; }
+.history-item { padding: 9px; border: 1px solid transparent; border-radius: 9px; }
+.history-item:hover { border-color: var(--app-border); background: var(--app-surface-muted); }
+.history-title { color: var(--app-text); }
+.history-empty { align-items: center; padding: 28px 16px; color: var(--app-text-subtle); text-align: center; }
 </style>

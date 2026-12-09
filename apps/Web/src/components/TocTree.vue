@@ -11,7 +11,21 @@ const props = defineProps<{
 
 const articleStore = useArticleStore()
 
-const expandedAnchor = ref<string | null>(null)
+const expandedAnchor = ref<string | null>(props.items[0]?.anchor ?? null)
+
+watch(
+  () => props.items,
+  items => {
+    if (!items.length) {
+      expandedAnchor.value = null
+      return
+    }
+    if (!expandedAnchor.value || !items.some(item => item.anchor === expandedAnchor.value)) {
+      expandedAnchor.value = items[0].anchor
+    }
+  },
+  { immediate: true, deep: true },
+)
 
 function containsAnchor(
   node: TocNode,
@@ -76,10 +90,10 @@ function toggleRoot(node: TocNode) {
   </aside>
 </template>
 
-```css
 <style scoped>
 .toc {
   height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -98,7 +112,7 @@ function toggleRoot(node: TocNode) {
 }
 
 .toc-list {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 8px 0;
@@ -123,5 +137,11 @@ function toggleRoot(node: TocNode) {
 .toc-list::-webkit-scrollbar-track {
   background: transparent;
 }
+
+
+/* Shared AqLife guest UI theme */
+.toc { background: var(--app-surface); }
+.toc-title { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom-color: var(--app-border); color: var(--app-text); font-size: 12px; font-weight: 750; letter-spacing: .08em; }
+.toc-list { padding: 9px 8px; }
+.toc-list::-webkit-scrollbar-thumb { background: var(--app-border-strong); }
 </style>
-```
