@@ -702,6 +702,8 @@ onBeforeUnmount(() => {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .article-tags,
+  .article-upload-time { display: none; }
   .article-tags { flex-wrap: wrap; gap: 4px; }
   .markdown-content {
     width: 100%;
