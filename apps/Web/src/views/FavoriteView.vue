@@ -351,7 +351,9 @@ onBeforeUnmount(() => {
   font-size: 12px;
   white-space: nowrap;
 }
-.card-open-hint :deep(svg) { flex: 0 0 auto; }
+.card-open-hint :deep(svg) { display:block; width:12px; height:12px; min-width:12px; min-height:12px; flex:0 0 12px; }
+.card-source { display:grid; width:32px; height:32px; place-items:center; }
+.card-source :deep(svg) { display:block; width:14px; height:14px; flex:0 0 14px; }
 .archive-state { display: grid; place-items: center; min-height: 260px; }
 .archive-footer {
   display: flex;
