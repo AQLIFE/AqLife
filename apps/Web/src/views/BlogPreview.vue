@@ -153,36 +153,40 @@ const articleTags = computed(() =>
 )
 
 const hasViewed = ref(false)
-let viewingPromise: Promise<void> | null = null
+let viewingPromise: { uid: string; promise: Promise<void> } | null = null
 
 function completePreview(): Promise<void> {
   const uid = fileMeta.value?.uid
 
-  if (!uid || hasViewed.value) {
+  if (!uid || (hasViewed.value && fileMeta.value?.uid === uid)) {
     return Promise.resolve()
   }
 
-  // 如果滚动到底部时已经开始请求，Back 需要等待同一个请求完成。
-  if (viewingPromise) {
-    return viewingPromise
+  // 滚动到底部和 Back 对同一篇文章复用请求；切换文章后不能复用旧文章的请求。
+  if (viewingPromise?.uid === uid) {
+    return viewingPromise.promise
   }
 
-  viewingPromise = (async () => {
+  const promise = (async () => {
     try {
       await fileApi.apiFilePreviewCompletePatch({ uID: uid })
-      hasViewed.value = true
 
+      // 旧文章的请求完成时，不得污染当前文章的已读状态或浏览量。
       if (fileMeta.value?.uid === uid) {
+        hasViewed.value = true
         fileMeta.value.viewCount = (fileMeta.value.viewCount ?? 0) + 1
       }
     } catch (error) {
       console.error('更新文章阅览量失败:', error)
     } finally {
-      viewingPromise = null
+      if (viewingPromise?.promise === promise) {
+        viewingPromise = null
+      }
     }
   })()
 
-  return viewingPromise
+  viewingPromise = { uid, promise }
+  return promise
 }
 
 async function handleEndReached() {
