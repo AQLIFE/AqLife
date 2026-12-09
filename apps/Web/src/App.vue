@@ -333,7 +333,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   }
 
   #content {
-    grid-template-rows: 44px auto minmax(0, 1fr);
+    grid-template-rows: 44px max-content minmax(0, 1fr);
   }
 
   #baseLayout.is-navigation-hidden #content {
@@ -371,7 +371,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 
 @media (max-width: 480px) {
   #content {
-    grid-template-rows: 44px auto minmax(0, 1fr);
+    grid-template-rows: 44px max-content minmax(0, 1fr);
   }
 
   #baseLayout.is-navigation-hidden #content {
