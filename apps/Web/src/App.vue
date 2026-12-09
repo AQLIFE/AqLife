@@ -29,26 +29,62 @@ function applyTheme(dark: boolean) {
   try { localStorage.setItem('AQLIFE_THEME', dark ? 'dark' : 'light') } catch { /* optional persistence */ }
 }
 function toggleTheme() { applyTheme(!isDark.value) }
-async function shareArticle() {
+async function copyCurrentPageUrl(url: string): Promise<boolean> {
   try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(window.location.href)
-    else {
-      const textarea = document.createElement('textarea')
-      textarea.value = window.location.href
-      textarea.setAttribute('readonly', '')
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      if (!copied) throw new Error('浏览器不支持复制')
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+      return true
     }
-    ElMessage.success('链接已复制')
   } catch (error) {
-    console.error('复制文章链接失败:', error)
-    ElMessage.error('复制失败，请手动复制当前页面地址')
+    console.warn('Clipboard API 复制失败，尝试兼容方式:', error)
   }
+
+  const textarea = document.createElement('textarea')
+  textarea.value = url
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.left = '-9999px'
+  textarea.style.top = '0'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+
+  try {
+    textarea.focus()
+    textarea.select()
+    return document.execCommand('copy')
+  } catch (error) {
+    console.error('兼容方式复制页面链接失败:', error)
+    return false
+  } finally {
+    document.body.removeChild(textarea)
+  }
+}
+
+async function shareArticle() {
+  const url = window.location.href
+  const copied = await copyCurrentPageUrl(url)
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: document.title, url })
+      if (!copied) ElMessage.warning('分享面板已打开，但链接未能复制到剪贴板')
+      return
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        if (copied) ElMessage.info('已复制链接，可粘贴到其他地方')
+        else ElMessage.warning('你已取消分享，且链接复制失败')
+        return
+      }
+
+      console.warn('调用浏览器分享功能失败:', error)
+      if (copied) ElMessage.warning('分享未完成，链接已复制，可粘贴到其他地方')
+      else ElMessage.error('分享和复制都未能完成，请手动复制当前页面地址')
+      return
+    }
+  }
+
+  if (copied) ElMessage.success('链接已复制，可粘贴到其他地方')
+  else ElMessage.error('浏览器不支持复制，请手动复制当前页面地址')
 }
 onMounted(() => {
   try { applyTheme(localStorage.getItem('AQLIFE_THEME') === 'dark') }
