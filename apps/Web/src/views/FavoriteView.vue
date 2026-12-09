@@ -134,12 +134,13 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="items.length" class="archive-grid">
-      <article v-for="(item, index) in items" :key="item.uid" class="archive-card" role="link" tabindex="0" :aria-label="'查看收藏：' + (item.title || '未命名收藏')" @click="openDetail(item.uid)" @keydown.enter.self.prevent="openDetail(item.uid)" @keydown.space.self.prevent="openDetail(item.uid)" :class="`card-tone-${index % 4}`">
+      <article v-for="item in items" :key="item.uid" class="archive-card" role="link" tabindex="0" :aria-label="'查看收藏：' + (item.title || '未命名收藏')" @click="openDetail(item.uid)" @keydown.enter.self.prevent="openDetail(item.uid)" @keydown.space.self.prevent="openDetail(item.uid)">
         <a v-if="item.sourceUrl" class="card-source" :href="item.sourceUrl" target="_blank" rel="noopener noreferrer" aria-label="打开收藏来源" @click.stop>
           <ArrowRight />
         </a>
-        <div v-if="imageUrls[item.uid ?? '']" class="card-image">
-          <img :src="imageUrls[item.uid ?? '']" :alt="item.title ?? '收藏图片'" loading="lazy">
+        <div class="card-image" :class="{ 'is-placeholder': !imageUrls[item.uid ?? ''] }">
+          <img v-if="imageUrls[item.uid ?? '']" :src="imageUrls[item.uid ?? '']" :alt="item.title ?? '收藏图片'" loading="lazy">
+          <span v-else>COLLECTED NOTE</span>
         </div>
         <div class="card-body">
           <div class="card-meta">
@@ -235,11 +236,14 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 17px;
-  align-items: start;
+  align-items: stretch;
 }
 .archive-card {
   position: relative;
+  display: flex;
   min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
@@ -254,8 +258,6 @@ onBeforeUnmount(() => {
   outline: none;
   cursor: pointer;
 }
-.card-tone-1 { margin-top: 20px; }
-.card-tone-2 { margin-top: 7px; }
 .card-source {
   position: absolute;
   z-index: 1;
@@ -271,19 +273,31 @@ onBeforeUnmount(() => {
   color: var(--app-text);
 }
 .card-image {
-  aspect-ratio: 4 / 3;
+  display: grid;
+  aspect-ratio: 16 / 10;
+  flex: 0 0 auto;
+  place-items: center;
   overflow: hidden;
   background: var(--app-surface-muted);
+  color: var(--app-text-subtle);
 }
 .card-image img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   transition: transform 260ms ease;
 }
+.card-image.is-placeholder {
+  background: linear-gradient(135deg, var(--app-surface-muted), var(--app-canvas));
+}
+.card-image.is-placeholder span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
 .archive-card:hover .card-image img { transform: scale(1.035); }
-.card-body { padding: 16px 17px 18px; }
+.card-body { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; padding: 17px 18px 16px; }
 .card-meta {
   display: flex;
   justify-content: space-between;
@@ -302,8 +316,12 @@ onBeforeUnmount(() => {
   margin: 0;
   color: var(--app-text-muted);
   font-size: 13px;
+  display: -webkit-box;
+  overflow: hidden;
   line-height: 1.75;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .card-tags {
   display: flex;
@@ -316,7 +334,8 @@ onBeforeUnmount(() => {
   flex-wrap: nowrap;
   align-items: center;
   gap: 5px;
-  margin-top: 15px;
+  margin-top: auto;
+  padding-top: 15px;
   color: var(--app-accent);
   font-size: 12px;
   white-space: nowrap;
@@ -332,7 +351,6 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 900px) {
   .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card-tone-1, .card-tone-2 { margin-top: 0; }
 }
 @media (max-width: 600px) {
   .archive-page { padding: 22px 14px 32px; }
