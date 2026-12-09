@@ -137,7 +137,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 
   overflow: hidden;
 
-  background-color: var(--back_color_lv1);
+  background-color: var(--app-canvas);
 
   -webkit-user-drag: none;
   overscroll-behavior: none;
@@ -157,12 +157,12 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   min-height: 0;
 
   display: grid;
-  border-right: 1px solid var(--el-border-color-lighter);
+  border-right: 1px solid var(--app-border);
   grid-template-rows:
     auto minmax(0, 1fr);
 
   overflow: hidden;
-  background: var(--el-bg-color);
+  background: var(--app-surface);
 }
 
 
@@ -202,7 +202,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 
   overflow: hidden;
 
-  background-color: var(--el-bg-color-page);
+  background-color: var(--app-canvas);
 }
 
 
@@ -217,12 +217,12 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 #navigation {
   min-width: 0;
 
-  height: 60px;
+  height: 64px;
 
   overflow: hidden;
 
-  background-color: var(--el-bg-color);
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  background-color: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
 }
 
 
@@ -252,8 +252,8 @@ const sideManager = computed(():{component:Component,props:object}|null => {
     auto 1fr;
 
   overflow: hidden;
-  background: var(--el-bg-color);
-  border-left: 1px solid var(--el-border-color-lighter);
+  background: var(--app-surface);
+  border-left: 1px solid var(--app-border);
 }
 
 
@@ -361,7 +361,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
     gap: 8px;
     padding: 0 10px;
     border-bottom: 1px solid var(--el-border-color-lighter);
-    background: var(--el-bg-color);
+    background: var(--app-surface);
   }
 
   .mobile-toolbar :deep(.el-button) {
