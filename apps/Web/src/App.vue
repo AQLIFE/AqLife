@@ -14,13 +14,14 @@ import { useArticleStore } from './stores/articleStore.ts'
 
 const articleStore = useArticleStore()
 const route = useRoute()
-watch(() => route.fullPath, () => {
-  mobileNavigationOpen.value = false
-})
 const hideNavigation = computed(() => route.meta.hideNavigation === true)
 const mobileDrawerOpen = ref(false)
 const mobileNavigationOpen = ref(false)
 const mobilePanel = ref<'search' | 'sidebar' | 'account'>('search')
+
+watch(() => route.fullPath, () => {
+  mobileNavigationOpen.value = false
+})
 
 function openMobilePanel(panel: 'search' | 'sidebar' | 'account') {
   mobilePanel.value = panel
@@ -132,7 +133,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   display: grid;
 
   grid-template-columns:
-    300px minmax(0, 1fr) 300px;
+    clamp(220px, 22vw, 300px) minmax(0, 1fr) clamp(220px, 22vw, 300px);
 
   overflow: hidden;
 
@@ -161,7 +162,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
     auto minmax(0, 1fr);
 
   overflow: hidden;
-  /* background: #fafafa; */
+  background: var(--el-bg-color);
 }
 
 
@@ -201,7 +202,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 
   overflow: hidden;
 
-  /* background-color: var(--topColor); */
+  background-color: var(--el-bg-color-page);
 }
 
 
@@ -220,8 +221,8 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 
   overflow: hidden;
 
-  /* background-color: var(--topColor); */
-  border-bottom:1px solid var(--el-border-color-lighter);
+  background-color: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
 
@@ -251,7 +252,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
     auto 1fr;
 
   overflow: hidden;
-  /* background: #fafafa; */
+  background: var(--el-bg-color);
   border-left: 1px solid var(--el-border-color-lighter);
 }
 
@@ -314,12 +315,6 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 .mobile-drawer-account :deep(.author-skeleton) {
   height: auto;
   flex: 0 0 auto;
-}
-
-@media (max-width: 1100px) {
-  #baseLayout {
-    grid-template-columns: 240px minmax(0, 1fr) 240px;
-  }
 }
 
 @media (max-width: 900px) {
