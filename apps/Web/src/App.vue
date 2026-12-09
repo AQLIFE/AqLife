@@ -6,7 +6,7 @@ import FAuthorCard from '@/components/skeletons/FAuthorCard.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { SidebarType } from '@/types/sidebarType'
 import BlogOverview from '@/components/BlogOverview.vue'
-import { computed, ref,type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { ElButton, ElDrawer, ElSkeletonItem } from 'element-plus'
 import { Grid, Menu, Search, User } from '@element-plus/icons-vue'
 import TocTree from './components/TocTree.vue'
@@ -14,6 +14,9 @@ import { useArticleStore } from './stores/articleStore.ts'
 
 const articleStore = useArticleStore()
 const route = useRoute()
+watch(() => route.fullPath, () => {
+  mobileNavigationOpen.value = false
+})
 const hideNavigation = computed(() => route.meta.hideNavigation === true)
 const mobileDrawerOpen = ref(false)
 const mobileNavigationOpen = ref(false)
@@ -48,7 +51,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 </script>
 
 <template>
-  <div id="baseLayout" :class="{ 'is-navigation-hidden': hideNavigation, 'is-mobile-navigation-open': mobileNavigationOpen }">
+  <div id="baseLayout" :class="{ 'is-navigation-hidden': hideNavigation }">
     <aside id="tools">
      <div class="tools-search">
       <SearchBox/>
