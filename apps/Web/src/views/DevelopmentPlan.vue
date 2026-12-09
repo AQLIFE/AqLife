@@ -316,4 +316,36 @@ onBeforeUnmount(() => {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Shared AqLife guest UI theme */
+.roadmap-page { background: var(--app-canvas); color: var(--app-text); gap: 20px; padding: clamp(14px, 2.5vw, 28px); }
+.roadmap-header h1 { color: var(--app-text); font-size: clamp(25px, 3vw, 32px); font-weight: 680; letter-spacing: -.035em; }
+.eyebrow,.detail-kicker { color: var(--app-accent); font-weight: 750; letter-spacing: .14em; }
+.roadmap-header p { color: var(--app-text-muted); line-height: 1.7; }
+.stats-row > div { min-width: 0; border-color: var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface); box-shadow: var(--app-shadow-sm); }
+.stats-row span { color: var(--app-text-subtle); }
+.stats-row strong { overflow-wrap: anywhere; color: var(--app-text); font-size: 19px; }
+.progress-track { background: var(--app-border); }
+.progress-track i { border-radius: inherit; background: var(--app-accent); }
+.roadmap-workspace { border-color: var(--app-border); border-radius: var(--app-radius-lg); background: var(--app-surface); box-shadow: var(--app-shadow-sm); }
+.roadmap-canvas { background-image: linear-gradient(var(--app-border) 1px, transparent 1px), linear-gradient(90deg, var(--app-border) 1px, transparent 1px); }
+.canvas-controls { border-color: var(--app-border); border-radius: 10px; background: var(--app-surface); box-shadow: var(--app-shadow-md); }
+.roadmap-node { border-color: var(--app-border-strong); border-radius: 11px; background: var(--app-surface); box-shadow: var(--app-shadow-sm); transition: box-shadow var(--app-transition), border-color var(--app-transition); }
+.roadmap-node:hover { box-shadow: var(--app-shadow-md); }
+.roadmap-node.selected { outline-color: var(--app-accent); }
+.roadmap-node h3 { color: var(--app-text); }
+.roadmap-node p,.node-top,.node-bottom { color: var(--app-text-muted); }
+.detail-panel { background: var(--app-surface); border-color: var(--app-border); }
+.detail-panel h2 { color: var(--app-text); }
+.detail-description,.detail-meta span,.muted,.hint { color: var(--app-text-muted); }
+.detail-meta,.dependency-section { border-color: var(--app-border); }
+@media (max-width: 650px) {
+  .roadmap-page { padding: 14px; gap: 14px; }
+  .stats-row { gap: 8px; }
+  .stats-row > div { padding: 11px 12px; }
+  .roadmap-workspace { min-height: 460px; }
+  .canvas-viewport { min-height: 460px; }
+  .canvas-controls { opacity: 1; pointer-events: auto; }
+}
 </style>
