@@ -62,27 +62,47 @@ async function copyCurrentPageUrl(url: string): Promise<boolean> {
 
 async function shareArticle() {
   const url = window.location.href
-  const copied = await copyCurrentPageUrl(url)
+  // Start copying first, then invoke share synchronously within the click's user activation.
+  const copyPromise = copyCurrentPageUrl(url)
 
   if (typeof navigator.share === 'function') {
+    let sharePromise: Promise<void>
     try {
-      await navigator.share({ title: document.title, url })
-      if (!copied) ElMessage.warning('分享面板已打开，但链接未能复制到剪贴板')
-      return
+      sharePromise = navigator.share({ title: document.title, url })
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        if (copied) ElMessage.info('已复制链接，可粘贴到其他地方')
-        else ElMessage.warning('你已取消分享，且链接复制失败')
-        return
-      }
-
+      const copied = await copyPromise
       console.warn('调用浏览器分享功能失败:', error)
       if (copied) ElMessage.warning('分享未完成，链接已复制，可粘贴到其他地方')
       else ElMessage.error('分享和复制都未能完成，请手动复制当前页面地址')
       return
     }
+
+    const [copied, shareResult] = await Promise.all([
+      copyPromise,
+      sharePromise.then(
+        () => ({ success: true as const }),
+        error => ({ success: false as const, error })
+      )
+    ])
+
+    if (shareResult.success) {
+      if (!copied) ElMessage.warning('分享面板已打开，但链接未能复制到剪贴板')
+      return
+    }
+
+    if (shareResult.error instanceof DOMException && shareResult.error.name === 'AbortError') {
+      if (copied) ElMessage.info('已复制链接，可粘贴到其他地方')
+      else ElMessage.warning('你已取消分享，且链接复制失败')
+      return
+    }
+
+    console.warn('调用浏览器分享功能失败:', shareResult.error)
+    if (copied) ElMessage.warning('分享未完成，链接已复制，可粘贴到其他地方')
+    else ElMessage.error('分享和复制都未能完成，请手动复制当前页面地址')
+    return
   }
 
+  const copied = await copyPromise
   if (copied) ElMessage.success('链接已复制，可粘贴到其他地方')
   else ElMessage.error('浏览器不支持复制，请手动复制当前页面地址')
 }
