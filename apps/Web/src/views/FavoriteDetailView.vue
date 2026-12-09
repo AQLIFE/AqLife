@@ -2,12 +2,14 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage } from 'element-plus'
-import { ArrowLeft, ArrowRight, Share } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { FavoriteDetailContent } from '@aqlife/ui-shared'
+import { useArticleStore } from '@/stores/articleStore'
 
 const route = useRoute()
+const articleStore = useArticleStore()
 const router = useRouter()
 const favoriteApi = new FavoriteApi(apiConfiguration)
 const fileApi = new FileApi(apiConfiguration)
@@ -90,11 +92,13 @@ async function loadFavorite(uid: string) {
   loading.value = true
   notFound.value = false
   favorite.value = null
+  articleStore.favoriteTitle = ''
   releaseImageUrls()
 
   try {
     const result = await favoriteApi.apiFavoriteGet({ uID: uid, page: 1, pageSize: 1 })
     favorite.value = result.items?.find(item => item.uid === uid) ?? null
+    articleStore.favoriteTitle = favorite.value?.title || '未命名收藏'
     try {
       const [tagResult, categoryResult] = await Promise.all([
         tagApi.apiTagGet({ page: 1, pageSize: 100 }),
@@ -123,31 +127,6 @@ async function loadFavorite(uid: string) {
   }
 }
 
-async function shareFavorite() {
-  const url = window.location.href
-
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url)
-    } else {
-      const textarea = document.createElement('textarea')
-      textarea.value = url
-      textarea.setAttribute('readonly', '')
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      if (!copied) throw new Error('浏览器不支持复制')
-    }
-
-    ElMessage.success('收藏链接已复制')
-  } catch (error) {
-    console.error('复制收藏链接失败:', error)
-    ElMessage.error('复制失败，请手动复制当前页面地址')
-  }
-}
 
 watch(
   () => route.params.uid,
@@ -157,15 +136,15 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(releaseImageUrls)
+onBeforeUnmount(() => {
+  releaseImageUrls()
+  articleStore.favoriteTitle = ''
+})
 </script>
 
 <template>
   <section class="favorite-detail-page">
-    <div class="detail-topbar">
-      <ElButton text :icon="ArrowLeft" @click="router.push('/favorite')">返回收藏</ElButton>
-      <ElButton text :icon="Share" title="分享收藏" aria-label="分享收藏" @click="shareFavorite" />
-    </div>
+    
 
     <div v-if="loading" class="detail-state">
       <span>正在加载收藏详情…</span>
@@ -191,8 +170,7 @@ onBeforeUnmount(releaseImageUrls)
 
 <style scoped>
 .favorite-detail-page { height: 100%; min-height: 0; box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; padding: 26px clamp(16px, 4vw, 48px) 56px; background: var(--el-bg-color); color: var(--el-text-color-primary); }
-.detail-topbar, .detail-content { width: min(100%, 920px); margin: 0 auto; }
-.detail-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.detail-content { width: min(100%, 920px); margin: 0 auto; }
 .detail-state { display: grid; place-items: center; min-height: 240px; color: var(--el-text-color-secondary); }
 .detail-header { padding: 10px 0 28px; border-bottom: 1px solid var(--el-border-color-lighter); }
 .detail-eyebrow { display: flex; flex-wrap: wrap; gap: 14px; color: var(--el-text-color-placeholder); font-size: 12px; }
@@ -221,7 +199,6 @@ onBeforeUnmount(releaseImageUrls)
 
 /* Shared AqLife guest UI theme */
 .favorite-detail-page { background: var(--app-canvas); color: var(--app-text); }
-.detail-topbar { margin-bottom: 24px; }
 .detail-state { color: var(--app-text-muted); }
 .detail-header { border-bottom-color: var(--app-border); }
 .detail-eyebrow { color: var(--app-text-subtle); }
@@ -237,7 +214,6 @@ onBeforeUnmount(releaseImageUrls)
 .detail-info dd a { color: var(--app-accent); }
 @media (max-width: 700px) {
   .favorite-detail-page { padding: 20px 15px 36px; }
-  .detail-topbar { margin-bottom: 18px; }
   .detail-header { padding-bottom: 22px; }
   .detail-header h1 { font-size: clamp(26px, 8vw, 34px); }
   .detail-description { font-size: 14px; line-height: 1.8; }
