@@ -197,12 +197,15 @@ const sideManager = computed((): { component: Component; props: object } | null 
   .mobile-brand { display:inline-flex; min-width:0; align-items:center; gap:8px; color:var(--app-text); font-size:13px; font-weight:800; text-decoration:none; }
   .mobile-brand .brand-logo { width:30px; height:30px; border-radius:10px; font-size:11px; }
   .mobile-actions { display:flex; align-items:center; gap:1px; }
-  .mobile-actions :deep(.el-button) { width:34px; height:36px; margin:0; color:var(--app-text-muted); }
+  .mobile-actions :deep(.el-button) { display:inline-flex; width:38px; min-width:38px; height:38px; flex:0 0 38px; align-items:center; justify-content:center; margin:0; padding:0; color:var(--app-text-muted); }
+  .mobile-actions :deep(.el-button .el-icon) { width:22px; height:22px; font-size:22px; }
+  .mobile-actions :deep(.el-button .el-icon svg) { width:22px; height:22px; }
   #navigation { display:none; grid-row:2; max-height:min(52dvh,390px); overflow:auto; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
   #navigation.is-open { display:block; }
   #content.has-mobile-navigation { grid-template-rows:52px max-content minmax(0,1fr); }
   #content.has-mobile-navigation #mainViewport { grid-row:3; }
   #mainViewport { grid-row:2; }
 }
-@media (max-width:380px) { .mobile-toolbar { padding-right:7px; padding-left:10px; } .mobile-brand { gap:6px; font-size:12px; } .mobile-actions :deep(.el-button) { width:31px; } }
+@media (max-width:380px) { .mobile-toolbar { padding-right:7px; padding-left:10px; } .mobile-brand { gap:6px; font-size:12px; } .mobile-actions :deep(.el-button) { width:35px; min-width:35px; flex-basis:35px; }
+  .mobile-actions :deep(.el-button .el-icon), .mobile-actions :deep(.el-button .el-icon svg) { width:20px; height:20px; font-size:20px; } }
 </style>

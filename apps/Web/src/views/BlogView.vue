@@ -21,13 +21,8 @@
         <section class="article-section">
           <header class="section-head">
             <div><h2>最新文章</h2><p>精选记录与技术笔记</p></div>
-            <label class="sort-control">
-              <span>排序</span>
-              <select v-model="sortOrder" aria-label="文章排序">
-                <option value="new">最新发布</option>
-                <option value="popular">最多阅读</option>
-              </select>
-            </label>
+            <ElButton class="refresh-button" :icon="Refresh" circle plain
+              aria-label="刷新文章列表" title="刷新文章列表" @click="retryLoad" />
           </header>
 
           <div class="filters" aria-label="文章分类筛选">
@@ -52,7 +47,7 @@
             <ElButton size="small" @click="retryLoad">重新加载</ElButton>
           </div>
           <div v-else class="blog-grid">
-            <BlogCard v-for="item in sortedBlogs" :key="item.uid" :blog="item" />
+            <BlogCard v-for="item in blogStore.cacheBlogList" :key="item.uid" :blog="item" />
           </div>
         </section>
       </div>
@@ -67,22 +62,15 @@ import BlogCard from '@/components/BlogCard.vue'
 import { apiConfiguration } from '@/services/api'
 import { useBlogStore } from '@/stores/fileStore'
 import { ElButton, ElScrollbar } from 'element-plus'
-import { computed, onBeforeMount, ref, watch } from 'vue'
+import { Refresh } from '@element-plus/icons-vue'
+import { onBeforeMount, ref, watch } from 'vue'
 
 const blogStore = useBlogStore()
 const { isLoading, run: withBlogLoading } = useLoadingTask('web:blog:list')
 const categories = ref<CategoryDto[]>([])
 const activeCategory = ref(blogStore.categoryUID ?? '')
-const sortOrder = ref<'new' | 'popular'>('new')
 const filterLoading = ref(false)
 let listRequestVersion = 0
-
-const sortedBlogs = computed(() => {
-  const items = [...blogStore.cacheBlogList]
-  return items.sort((a, b) => sortOrder.value === 'popular'
-    ? (b.viewCount ?? 0) - (a.viewCount ?? 0)
-    : (b.uploadTime ?? '').localeCompare(a.uploadTime ?? ''))
-})
 
 watch(() => blogStore.categoryUID, uid => {
   activeCategory.value = uid ?? ''
@@ -170,8 +158,8 @@ onBeforeMount(async () => {
 .section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:14px; }
 .section-head h2 { margin:0; color:var(--app-text); font-size:20px; font-weight:700; letter-spacing:-.025em; }
 .section-head p { margin:5px 0 0; color:var(--app-text-subtle); font-size:11px; }
-.sort-control { display:flex; align-items:center; gap:8px; color:var(--app-text-subtle); font-size:11px; }
-.sort-control select { min-height:32px; padding:5px 9px; border:1px solid var(--app-border); border-radius:9px; background:var(--app-surface); color:var(--app-text-muted); font:inherit; }
+.refresh-button { width:34px; height:34px; border-color:var(--app-border); background:var(--app-surface); color:var(--app-text-muted); }
+.refresh-button:hover { border-color:var(--app-accent); color:var(--app-accent); }
 .filters { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 13px; }
 .filter-pill { min-height:31px; padding:6px 12px; border:1px solid var(--app-border); border-radius:999px; background:var(--app-surface); color:var(--app-text-muted); font:inherit; font-size:11px; cursor:pointer; transition:background 160ms ease,border-color 160ms ease,color 160ms ease; }
 .filter-pill:hover,.filter-pill.active { border-color:var(--app-accent); background:var(--app-accent); color:#fff; }
@@ -190,7 +178,7 @@ onBeforeMount(async () => {
   .thought-card p { font-size:19px; }
   .section-head h2 { font-size:18px; }
   .blog-grid { grid-template-columns:minmax(0,1fr); gap:12px; padding-right:1px; padding-left:1px; }
-  .sort-control { gap:5px; }
+
 }
 @media (prefers-reduced-motion:reduce) { .filter-pill { transition:none; } }
 @media (max-width:360px) { .blog-content { padding-right:13px; padding-left:13px; } .filter-pill { padding-right:9px; padding-left:9px; } }

@@ -56,7 +56,7 @@ onBeforeMount(async () => {
     const [categories, allPublishedBlogCount, popular] = await Promise.all([
       categoryApi.apiCategoryGet({ searchType:CategoryQueryType.File }),
       loadAllPublishedBlogCount(),
-      fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:5 }),
+      fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 }),
     ])
     BlogCategoryView.value = [
       ...(categories.items ?? []),
@@ -71,7 +71,7 @@ onBeforeMount(async () => {
 watch(() => route.path, async (path, previousPath) => {
   if (previousPath?.startsWith('/preview/') && path === '/blog') {
     try {
-      const result = await fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:5 })
+      const result = await fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 })
       hotList.value = result.items ?? []
     } catch (error) {
       console.warn('刷新热门文章失败:', error)
@@ -96,7 +96,7 @@ watch(() => route.path, async (path, previousPath) => {
     </section>
 
     <section class="overview-section">
-      <h3 class="overview-title">近期热门</h3>
+      <h3 class="overview-title">热门文章</h3>
       <div v-for="(item,index) in hotList" :key="item.uid!" class="hot-item">
         <span class="rank-no">{{ String(index + 1).padStart(2,'0') }}</span>
         <div class="hot-copy">
