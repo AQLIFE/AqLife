@@ -27,7 +27,7 @@
       </template>
     </ElPageHeader>
 
-    <ElScrollbar class="markdown-scrollbar" @scroll="handleMarkdownScroll" @end-reached="handleEndReached">
+    <ElScrollbar class="markdown-scrollbar" height="100%" @scroll="handleMarkdownScroll" @end-reached="handleEndReached">
       <div v-if="articleStore.isLoading" class="preview-skeleton" aria-label="正在加载文章">
         <div class="skeleton-meta"><span /><span /></div>
         <div class="skeleton-line skeleton-line-title" />
@@ -42,7 +42,7 @@
         <div class="skeleton-line skeleton-line-medium" />
       </div>
       <div v-else ref="markdownContainer" class="markdown-content" v-loading="markdownRenderRef?.loading">
-        <MarkdownRender ref="markdownRenderRef" :markdown="sourceMarkdown" :baseurl="baseurl" :file-resolver="markdownFileResolver" />
+        <MarkdownRender ref="markdownRenderRef" :markdown="sourceMarkdown" :baseurl="baseurl" :file-resolver="markdownFileResolver" :theme="markdownTheme" />
       </div>
     </ElScrollbar>
   </div>
@@ -89,6 +89,8 @@ const articleStore = useArticleStore()
 const blogStore = useBlogStore()
 const fileApi = new FileApi(apiConfiguration)
 const baseurl = apiConfiguration.basePath
+const markdownTheme = ref<'light' | 'dark'>(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+let themeObserver: MutationObserver | null = null
 async function shareArticle() {
   const url = window.location.href
 
@@ -381,6 +383,11 @@ function handleMarkdownScroll() {
 }
 
 onMounted(async () => {
+  themeObserver = new MutationObserver(() => {
+    markdownTheme.value = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+  })
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
   await nextTick()
   const container = markdownContainer.value
 
@@ -407,6 +414,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  themeObserver?.disconnect()
+  themeObserver = null
   articleStore.isLoading = false
   requestVersion++
 
@@ -491,8 +500,18 @@ onBeforeUnmount(() => {
   line-height: 1.5;
 }
 .markdown-scrollbar {
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
+}
+.markdown-scrollbar :deep(.el-scrollbar__wrap) {
+  height: 100%;
+  overflow-x: hidden;
+}
+.markdown-scrollbar :deep(.el-scrollbar__view) {
+  min-height: 100%;
 }
 .markdown-content {
   width: min(100%, 980px);
@@ -561,19 +580,25 @@ onBeforeUnmount(() => {
   background: var(--app-surface-muted);
   font-size: .88em;
 }
-.markdown-content :deep(pre) {
+/* Fenced code is rendered by MarkdownCode; keep the header and body as one unit. */
+.markdown-content :deep(.code-block) {
   max-width: 100%;
   margin: 1.4em 0;
-  padding: 18px 20px;
+}
+.markdown-content :deep(.code-block__body pre) {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   overflow: auto;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: #f0f3f4;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   line-height: 1.65;
 }
-.markdown-content :deep(pre code) {
-  padding: 0;
+.markdown-content :deep(.code-block__body code.hljs) {
+  padding: 1rem;
   border: 0;
+  border-radius: 0;
   background: transparent;
   font-size: 13px;
 }
@@ -585,6 +610,8 @@ onBeforeUnmount(() => {
   margin: 1.5em auto;
   border-radius: var(--app-radius-md);
 }
+.markdown-content :deep(.imageContainer) { margin: 1.5em auto; max-width: 100%; }
+.markdown-content :deep(.imageContainer img) { margin: 0; border-radius: 0; }
 .markdown-content :deep(table) {
   display: block;
   width: 100%;
