@@ -687,11 +687,29 @@ onBeforeUnmount(() => {
     min-height: 58px;
     height: auto;
     padding: 8px 12px;
-    align-items: flex-start;
+    box-sizing: border-box;
+    align-items: stretch;
   }
-  .header :deep(.el-page-header__left) { margin-right: 8px; }
-  .header :deep(.el-page-header__content) { min-width: 0; flex: 1; }
-  .header :deep(.el-page-header__extra) { margin-left: 4px; }
+  .header :deep(.el-page-header__left) {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    margin-right: 8px;
+  }
+  .header :deep(.el-page-header__content) {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    align-self: stretch;
+  }
+  .header :deep(.el-page-header__extra) {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    margin-left: 4px;
+  }
+  .article-header { width: 100%; }
   .article-title-row {
     align-items: flex-start;
     flex-direction: column;
