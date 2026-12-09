@@ -11,7 +11,21 @@ const props = defineProps<{
 
 const articleStore = useArticleStore()
 
-const expandedAnchor = ref<string | null>(null)
+const expandedAnchor = ref<string | null>(props.items[0]?.anchor ?? null)
+
+watch(
+  () => props.items,
+  items => {
+    if (!items.length) {
+      expandedAnchor.value = null
+      return
+    }
+    if (!expandedAnchor.value || !items.some(item => item.anchor === expandedAnchor.value)) {
+      expandedAnchor.value = items[0].anchor
+    }
+  },
+  { immediate: true, deep: true },
+)
 
 function containsAnchor(
   node: TocNode,
@@ -79,6 +93,7 @@ function toggleRoot(node: TocNode) {
 <style scoped>
 .toc {
   height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -97,7 +112,7 @@ function toggleRoot(node: TocNode) {
 }
 
 .toc-list {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 8px 0;
