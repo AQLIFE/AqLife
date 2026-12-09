@@ -167,7 +167,8 @@ function completePreview(): Promise<void> {
     return viewingPromise.promise
   }
 
-  const promise = (async () => {
+  let promise!: Promise<void>
+  promise = (async () => {
     try {
       await fileApi.apiFilePreviewCompletePatch({ uID: uid })
 
