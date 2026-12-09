@@ -340,6 +340,20 @@ const sideManager = computed(():{component:Component,props:object}|null => {
     grid-template-rows: 44px minmax(0, 1fr);
   }
 
+  /* Keep the article viewport in the final flexible grid row even when
+     the collapsed navigation is display:none and leaves row 2 empty. */
+  #navigation {
+    grid-row: 2;
+  }
+
+  #mainViewport {
+    grid-row: 3;
+  }
+
+  #baseLayout.is-navigation-hidden #mainViewport {
+    grid-row: 2;
+  }
+
   .mobile-toolbar {
     display: flex;
     align-items: center;
