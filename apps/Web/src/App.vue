@@ -242,8 +242,8 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .mobile-drawer :deep(.el-drawer__body) { display:flex; height:auto; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
 .mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:auto; min-width:0; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
 .mobile-drawer-search :deep(.search-box) { min-height:0; flex:1 1 auto; overflow:auto; }
-.mobile-drawer-sidebar { padding-bottom:16px; }
-.mobile-drawer-sidebar :deep(.toc) { width:100%; height:0; min-height:0; flex:1 1 0; }
+.mobile-drawer-sidebar { min-height:0; flex:1 1 0; padding-bottom:16px; }
+.mobile-drawer-sidebar :deep(.toc) { width:100%; height:100%; min-height:0; flex:1 1 auto; }
 .mobile-drawer-sidebar :deep(.toc-list) { min-height:0; flex:1 1 auto; overflow-y:auto; }
 .mobile-drawer-account { gap:12px; overflow:auto; }
 .mobile-drawer-account :deep(.author-skeleton) { height:auto; flex:0 0 auto; }
