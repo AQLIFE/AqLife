@@ -329,6 +329,17 @@ onBeforeUnmount(() => {
   gap: 5px;
   margin-top: 13px;
 }
+.card-tags :deep(.el-tag) {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface-muted);
+  color: var(--app-text-muted);
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 20px;
+}
 .card-open-hint {
   display: inline-flex;
   flex-wrap: nowrap;
