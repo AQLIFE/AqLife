@@ -201,9 +201,14 @@ onBeforeUnmount(() => {
             <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#public-roadmap-arrow)" />
           </svg>
           <article v-for="node in nodes" :key="node.uid" class="roadmap-node"
+            role="button"
+            tabindex="0"
+            :aria-label="`查看任务详情：${titleOf(node)}`"
             :class="[statusClass(node), { selected: selectedId === node.uid }]"
             :style="{ left: (positions[node.uid!]?.x ?? 0) + 'px', top: (positions[node.uid!]?.y ?? 0) + 'px' }"
-            @click="selectNode(node.uid)">
+            @click="selectNode(node.uid)"
+            @keydown.enter.stop.prevent="selectNode(node.uid)"
+            @keydown.space.stop.prevent="selectNode(node.uid)">
             <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
             <h3>{{ titleOf(node) }}</h3>
             <p>{{ node.description || '暂无任务说明' }}</p>
@@ -284,13 +289,16 @@ onBeforeUnmount(() => {
 .canvas-viewport.panning { cursor:grabbing; user-select:none; }
 .roadmap-workspace.is-fullscreen .canvas-viewport { min-height:0; height:100%; }
 .canvas-controls { opacity:0; pointer-events:none; transition:opacity .16s ease; position:sticky; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px; width:max-content; margin:10px 0 -42px 10px; padding:6px; border:1px solid var(--el-border-color); border-radius:8px; background:var(--el-bg-color); box-shadow:0 2px 8px #00000014; }
-.canvas-viewport:hover .canvas-controls { opacity:1; pointer-events:auto; }
+.canvas-viewport:hover .canvas-controls,
+.canvas-viewport:focus-within .canvas-controls { opacity:1; pointer-events:auto; }
 .canvas-controls span { min-width:42px; text-align:center; font-size:12px; color:var(--el-text-color-secondary); font-variant-numeric:tabular-nums; }
 .canvas-zoom-layer { position:relative; }
 .roadmap-canvas { position:relative; overflow:visible; min-width:0; min-height:560px; background-image:linear-gradient(var(--el-border-color-lighter) 1px,transparent 1px),linear-gradient(90deg,var(--el-border-color-lighter) 1px,transparent 1px); background-size:28px 28px; }
 .edge-layer { position:absolute; inset:0; pointer-events:none; overflow:visible; }.dependency-edge { fill:none; stroke:var(--el-color-primary); stroke-width:2.2; opacity:.8; }.dependency-edge.blocked { stroke:var(--el-color-warning); stroke-dasharray:6 5; }
 .roadmap-node { position:absolute; width:210px; min-height:108px; padding:12px; border:1px solid var(--el-border-color); border-left:4px solid var(--el-color-info); border-radius:8px; background:var(--el-bg-color); box-shadow:0 3px 12px #00000012; cursor:pointer; user-select:none; z-index:1; }
-.roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
+.roadmap-node.selected { outline:2px solid var(--el-color-primary); outline-offset:2px; }
+.roadmap-node:focus-visible { outline:2px solid var(--el-color-primary); outline-offset:3px; }
+.roadmap-node.done { border-left-color:var(--el-color-success); }.roadmap-node.active { border-left-color:var(--el-color-warning); }.roadmap-node.blocked { border-left-color:var(--el-color-danger); }
 .node-top,.node-bottom { display:flex; justify-content:space-between; gap:8px; color:var(--el-text-color-secondary); font-size:10px; }.roadmap-node h3 { margin:9px 0 5px; font-size:14px; }.roadmap-node p { margin:0 0 8px; font-size:11px; color:var(--el-text-color-secondary); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .empty-canvas { position:absolute; inset:0; display:grid; place-items:center; color:var(--el-text-color-secondary); }.detail-panel { padding:20px 16px; background:var(--el-bg-color); border-left:1px solid var(--el-border-color); }
 .detail-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
