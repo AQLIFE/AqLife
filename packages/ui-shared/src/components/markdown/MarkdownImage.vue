@@ -63,7 +63,9 @@ defineProps<{
   line-height: 30px;
   text-align: center;
   width: inherit;
-  background-color: aliceblue;
+  background: transparent;
+  color: inherit;
   margin-top: -4px;
+  padding: 0 8px;
 }
 </style>

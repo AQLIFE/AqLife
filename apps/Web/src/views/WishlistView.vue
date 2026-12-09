@@ -27,7 +27,7 @@ const wishs = [
 </script>
 
 <template>
-  <ElRow :gutter="10">
+  <ElRow class="wishlist-page" :gutter="14">
     <ElCol :xs="24" :sm="12" :md="12" :lg="8" :span="8"  v-for="(item, index) in wishs" :key="index">
       <WishCard :wish-image="item.imageLink" :wish-name="item.wishName" />
     </ElCol>
@@ -35,4 +35,10 @@ const wishs = [
 </template>
 
 <style scoped>
+
+
+/* Shared AqLife guest UI theme */
+.wishlist-page { width: min(100%, 1160px); margin: 0 auto; padding: clamp(16px, 3vw, 30px); }
+.wishlist-page :deep(.el-col) { margin-bottom: 14px; }
+@media (max-width: 600px) { .wishlist-page { padding: 12px; } .wishlist-page :deep(.el-col) { margin-bottom: 10px; } }
 </style>

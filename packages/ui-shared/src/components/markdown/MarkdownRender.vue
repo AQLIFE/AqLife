@@ -2,17 +2,17 @@
   <div id="mdRender">
     <template v-for="(node, index) in rNode" :key="index">
       <CodeBlock v-if="node.type === 'component' && node.component === 'CodeBlock'" :info="node.content"
-        :info-type="node.info" />
+        :info-type="node.info" :theme="theme" />
 
       <MarkdownMermaid v-else-if="
         node.type === 'component' &&
         node.component === 'MermaidPreview'
       " :info="node.content" :info-type="node.info" />
 
-      <div
+      <blockquote
         v-else-if="node.type === 'blockquote'"
         class="markdown-blockquote"
-        v-html="renderTokenGroup(node.tokens)"
+        v-html="renderTokenGroup(node.tokens.slice(1, -1))"
       />
 
       <MarkdownTable v-else-if="node.type === 'table'" :table-tokens="node.tokens" />
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   buildMarkdownRenderNodes,
   isImageType,
@@ -66,11 +66,13 @@ import MarkdownVideo from './MarkdownVideo.vue'
 
 interface MarkdownRenderProps {
   markdown: string
+  theme?: 'light' | 'dark'
   baseurl?: string
   fileResolver?: MarkdownFileResolver
 }
 
-const props = defineProps<MarkdownRenderProps>()
+const props = withDefaults(defineProps<MarkdownRenderProps>(), { theme: 'light' })
+const theme = computed(() => props.theme)
 
 const rNode = ref<any[]>([])
 const loading = ref(false)
@@ -209,15 +211,8 @@ defineExpose({
   padding: 0 20px;
 }
 
+/* The consuming Markdown surface owns blockquote presentation. */
 .markdown-blockquote {
-  margin: 1rem 0;
-  padding: 0.25rem 1rem;
-  border-left: 4px solid var(--el-border-color);
-  color: var(--el-text-color-secondary);
-  background: var(--el-fill-color-lighter);
-}
-
-.markdown-blockquote :deep(p) {
-  margin: 0.5rem 0;
+  margin: 0;
 }
 </style>
