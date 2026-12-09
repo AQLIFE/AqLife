@@ -28,6 +28,8 @@ export const useAuthorInfoStore = defineStore('author-info', () => {
 
 
   const getUser = async () => {
+    if (status.value === 'loading') return
+
     status.value = 'loading'
     userInfo.value = null
     errorMessage.value = null

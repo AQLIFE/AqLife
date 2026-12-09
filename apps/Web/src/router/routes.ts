@@ -6,7 +6,6 @@ import BlogPreview from '@/views/BlogPreview.vue'
 import WishlistView from '@/views/WishlistView.vue'
 import { WebIconName } from '@aqlife/icons'
 import { SidebarType } from '@/types/sidebarType'
-import UnavailableView from '@/views/UnavailableView.vue'
 import FavoriteView from '@/views/FavoriteView.vue'
 import FavoriteDetailView from '@/views/FavoriteDetailView.vue'
 import DevelopmentPlan from '@/views/DevelopmentPlan.vue'
@@ -107,16 +106,5 @@ export const routes = [
       order: 6,
       sidebarType: SidebarType.None,
     },
-  },
-  {
-    path: '/unavailable',
-    component: UnavailableView,
-    meta: {
-      navTitle: '无效账户',
-      navIcon: WebIconName.Error,
-      showInNav: false,
-      order: 6,
-      sidebarType: SidebarType.None,
-    },
-  },
+  }
 ]

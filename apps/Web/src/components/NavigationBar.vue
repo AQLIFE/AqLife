@@ -36,9 +36,20 @@ const { navList } = useNavigation();
 
 @media (max-width: 900px) {
   .navigation-bar {
-    justify-content: flex-center;
-    padding: 0 10px;
-    gap: 4px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 6px 10px;
+    gap: 2px;
+  }
+
+  .navigation-bar :deep(.navigation-link) {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    justify-content: flex-start;
+    border-radius: 6px;
   }
 }
 </style>

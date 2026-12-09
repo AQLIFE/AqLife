@@ -8,7 +8,7 @@ import { SidebarType } from '@/types/sidebarType'
 import BlogOverview from '@/components/BlogOverview.vue'
 import { computed, ref,type Component } from 'vue'
 import { ElButton, ElDrawer, ElSkeletonItem } from 'element-plus'
-import { Menu, Search, User } from '@element-plus/icons-vue'
+import { Grid, Menu, Search, User } from '@element-plus/icons-vue'
 import TocTree from './components/TocTree.vue'
 import { useArticleStore } from './stores/articleStore.ts'
 
@@ -16,6 +16,7 @@ const articleStore = useArticleStore()
 const route = useRoute()
 const hideNavigation = computed(() => route.meta.hideNavigation === true)
 const mobileDrawerOpen = ref(false)
+const mobileNavigationOpen = ref(false)
 const mobilePanel = ref<'search' | 'sidebar' | 'account'>('search')
 
 function openMobilePanel(panel: 'search' | 'sidebar' | 'account') {
@@ -47,7 +48,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
 </script>
 
 <template>
-  <div id="baseLayout" :class="{ 'is-navigation-hidden': hideNavigation }">
+  <div id="baseLayout" :class="{ 'is-navigation-hidden': hideNavigation, 'is-mobile-navigation-open': mobileNavigationOpen }">
     <aside id="tools">
      <div class="tools-search">
       <SearchBox/>
@@ -65,6 +66,9 @@ const sideManager = computed(():{component:Component,props:object}|null => {
         <ElButton :icon="Search" text @click="openMobilePanel('search')">
           搜索
         </ElButton>
+        <ElButton v-if="!hideNavigation" :icon="Grid" text :aria-expanded="mobileNavigationOpen" aria-controls="navigation" @click="mobileNavigationOpen = !mobileNavigationOpen">
+          菜单
+        </ElButton>
         <ElButton v-if="sideManager" :icon="Menu" text @click="openMobilePanel('sidebar')">
           {{ route.meta.sidebarType === SidebarType.Preview ? '目录' : '工具' }}
         </ElButton>
@@ -72,7 +76,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
           个人
         </ElButton>
       </div>
-      <div v-if="!hideNavigation" id="navigation">
+      <div v-if="!hideNavigation" id="navigation" :class="{ 'is-open': mobileNavigationOpen }">
         <NavigationBar/>
       </div>
       <div id="mainViewport">
@@ -331,7 +335,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   }
 
   #content {
-    grid-template-rows: 44px 52px minmax(0, 1fr);
+    grid-template-rows: 44px auto minmax(0, 1fr);
   }
 
   #baseLayout.is-navigation-hidden #content {
@@ -355,7 +359,15 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   }
 
   #navigation {
-    height: 52px;
+    display: none;
+    height: auto;
+    max-height: 50dvh;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  #navigation.is-open {
+    display: block;
   }
 }
 
@@ -365,7 +377,7 @@ const sideManager = computed(():{component:Component,props:object}|null => {
   }
 
   #navigation {
-    height: 48px;
+    max-height: 50dvh;
   }
 }
 </style>
