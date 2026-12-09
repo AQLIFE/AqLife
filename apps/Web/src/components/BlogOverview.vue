@@ -53,15 +53,20 @@ onBeforeMount(async () => {
   const tagStore = useTagStore()
   try {
     if (tagStore.tagList.length === 0) tagStore.tagList = (await tagApi.apiTagGet()).items ?? []
-    const [categories, allPublishedBlogCount, popular] = await Promise.all([
+    const [categories, popular] = await Promise.all([
       categoryApi.apiCategoryGet({ searchType:CategoryQueryType.File }),
-      loadAllPublishedBlogCount(),
       fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 }),
     ])
-    BlogCategoryView.value = [
-      ...(categories.items ?? []),
-      { uid:'', categoryName:'ALL', count:allPublishedBlogCount },
-    ]
+    // const [categories, allPublishedBlogCount, popular] = await Promise.all([
+    //   categoryApi.apiCategoryGet({ searchType:CategoryQueryType.File }),
+    //   loadAllPublishedBlogCount(),
+    //   fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 }),
+    // ])
+    // BlogCategoryView.value = [
+    //   ...(categories.items ?? []),
+    //   { uid:'', categoryName:'ALL', count:allPublishedBlogCount },
+    // ]
+    BlogCategoryView.value = categories.items ?? []
     hotList.value = popular.items ?? []
   } catch (error) {
     console.warn('加载博文概览失败:', error)
