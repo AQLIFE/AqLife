@@ -1,6 +1,7 @@
 <template>
   <div class="blog-page">
-    <ElScrollbar class="blog-scrollbar" @end-reached="loadBlogs" v-loading="isLoading" element-loading-text="正在加载文章...">
+    <ElScrollbar class="blog-scrollbar" @end-reached="loadBlogs" v-loading="isLoading || filterLoading"
+      element-loading-text="正在加载文章...">
       <div class="blog-content">
         <section class="welcome">
           <div>
@@ -10,60 +11,142 @@
           </div>
           <div class="welcome-note"><span>✦</span> 每一次记录，都是一次积累</div>
         </section>
+
         <section class="thought-card" aria-label="每日思考">
           <div class="thought-kicker"><i></i> 写在这里 <span>· NOTES & IDEAS</span></div>
           <p>把想法写下来，让经验留下来。</p>
           <div class="thought-caption">AQ LIFE · 持续记录，持续创造</div>
         </section>
+
         <section class="article-section">
           <header class="section-head">
             <div><h2>最新文章</h2><p>精选记录与技术笔记</p></div>
-            <span class="article-count">已加载 {{ blogStore.cacheBlogList.length }} 篇</span>
+            <label class="sort-control">
+              <span>排序</span>
+              <select v-model="sortOrder" aria-label="文章排序">
+                <option value="new">最新发布</option>
+                <option value="popular">最多阅读</option>
+              </select>
+            </label>
           </header>
-          <div v-if="!isLoading && blogStore.cacheBlogList.length === 0" class="blog-empty">
+
+          <div class="filters" aria-label="文章分类筛选">
+            <button class="filter-pill" :class="{ active: activeCategory === '' }" @click="selectCategory('')">
+              全部文章
+            </button>
+            <button v-for="category in categories" :key="category.uid" class="filter-pill"
+              :class="{ active: activeCategory === (category.uid ?? '') }"
+              @click="selectCategory(category.uid ?? '')">
+              {{ category.categoryName }}
+            </button>
+          </div>
+
+          <div class="article-summary">
+            <span>{{ activeCategory ? '分类文章' : '全部公开文章' }}</span>
+            <span>{{ blogStore.cacheBlogList.length }} 篇已加载</span>
+          </div>
+
+          <div v-if="!isLoading && !filterLoading && blogStore.cacheBlogList.length === 0" class="blog-empty">
             <div class="blog-empty-title">暂时没有可展示的文章</div>
             <div class="blog-empty-description">如果网络请求失败，请稍后重试。</div>
             <ElButton size="small" @click="retryLoad">重新加载</ElButton>
           </div>
           <div v-else class="blog-grid">
-            <BlogCard v-for="item in blogStore.cacheBlogList" :key="item.uid" :blog="item" />
+            <BlogCard v-for="item in sortedBlogs" :key="item.uid" :blog="item" />
           </div>
         </section>
       </div>
     </ElScrollbar>
   </div>
 </template>
+
 <script setup lang="ts">
 import { notify, useLoadingTask } from '@aqlife/ui-shared'
-import { FileApi } from '@/api'
+import { CategoryApi, CategoryQueryType, FileApi, type CategoryDto } from '@/api'
 import BlogCard from '@/components/BlogCard.vue'
 import { apiConfiguration } from '@/services/api'
 import { useBlogStore } from '@/stores/fileStore'
 import { ElButton, ElScrollbar } from 'element-plus'
-import { onBeforeMount } from 'vue'
+import { computed, onBeforeMount, ref, watch } from 'vue'
+
 const blogStore = useBlogStore()
 const { isLoading, run: withBlogLoading } = useLoadingTask('web:blog:list')
+const categories = ref<CategoryDto[]>([])
+const activeCategory = ref(blogStore.categoryUID ?? '')
+const sortOrder = ref<'new' | 'popular'>('new')
+const filterLoading = ref(false)
+let listRequestVersion = 0
+
+const sortedBlogs = computed(() => {
+  const items = [...blogStore.cacheBlogList]
+  return items.sort((a, b) => sortOrder.value === 'popular'
+    ? (b.viewCount ?? 0) - (a.viewCount ?? 0)
+    : (b.uploadTime ?? '').localeCompare(a.uploadTime ?? ''))
+})
+
+watch(() => blogStore.categoryUID, uid => {
+  activeCategory.value = uid ?? ''
+  listRequestVersion++
+}, { flush: 'sync' })
+
+async function loadCategories() {
+  try {
+    const categoryApi = new CategoryApi(apiConfiguration)
+    const result = await categoryApi.apiCategoryGet({ searchType: CategoryQueryType.File })
+    categories.value = result.items ?? []
+  } catch (error) {
+    console.warn('加载文章分类失败:', error)
+  }
+}
+
 async function loadBlogs() {
-  if (isLoading.value || !blogStore.hasMore) return
+  if (isLoading.value || filterLoading.value || !blogStore.hasMore) return
+  const currentVersion = ++listRequestVersion
+  const categoryUID = blogStore.categoryUID
   await withBlogLoading(async () => {
     const fileApi = new FileApi(apiConfiguration)
-    const result = await fileApi.apiFileGet({ page:blogStore.page, categoryUID:blogStore.categoryUID })
+    const result = await fileApi.apiFileGet({ page: blogStore.page, categoryUID })
+    if (currentVersion !== listRequestVersion || categoryUID !== blogStore.categoryUID) return
     blogStore.setBlogList([...blogStore.cacheBlogList, ...(result.items ?? [])])
     blogStore.page = (result.page ?? blogStore.page) + 1
     blogStore.hasMore = result.hasMore ?? false
   })
 }
+
+async function selectCategory(uid: string) {
+  if (uid === activeCategory.value && blogStore.cacheBlogList.length) return
+  activeCategory.value = uid
+  blogStore.reset(uid || undefined)
+  const currentVersion = listRequestVersion
+  filterLoading.value = true
+  try {
+    const fileApi = new FileApi(apiConfiguration)
+    const result = await fileApi.apiFileGet({ page: 1, categoryUID: uid || undefined })
+    if (currentVersion !== listRequestVersion || blogStore.categoryUID !== (uid || undefined)) return
+    blogStore.setBlogList(result.items ?? [])
+    blogStore.page = (result.page ?? 1) + 1
+    blogStore.hasMore = result.hasMore ?? false
+  } catch {
+    if (currentVersion === listRequestVersion) notify.warning('分类文章加载失败，请重试')
+  } finally {
+    if (currentVersion === listRequestVersion) filterLoading.value = false
+  }
+}
+
 async function retryLoad() {
-  blogStore.reset()
+  blogStore.reset(activeCategory.value || undefined)
   try { await loadBlogs() }
   catch { blogStore.clearBlogList(); notify.warning('请求数据失败') }
 }
+
 onBeforeMount(async () => {
+  void loadCategories()
   if (blogStore.cacheBlogList.length > 0) return
   try { await loadBlogs() }
   catch { blogStore.clearBlogList(); notify.warning('请求数据失败') }
 })
 </script>
+
 <style scoped>
 .blog-page { width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; background:var(--app-canvas); }
 .blog-scrollbar { width:100%; height:100%; }
@@ -83,10 +166,15 @@ onBeforeMount(async () => {
 .thought-kicker span { margin-left:5px; color:var(--app-text-subtle); font-weight:550; letter-spacing:.04em; }
 .thought-card p { position:relative; z-index:1; max-width:660px; margin:15px 0 10px; color:var(--app-text); font-size:clamp(19px,2.2vw,25px); font-weight:680; letter-spacing:-.025em; line-height:1.55; }
 .thought-caption { position:relative; z-index:1; color:var(--app-text-subtle); font-size:11px; }
-.section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:16px; }
+.section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:14px; }
 .section-head h2 { margin:0; color:var(--app-text); font-size:20px; font-weight:700; letter-spacing:-.025em; }
 .section-head p { margin:5px 0 0; color:var(--app-text-subtle); font-size:11px; }
-.article-count { padding:6px 10px; border:1px solid var(--app-border); border-radius:999px; background:var(--app-surface); color:var(--app-text-muted); font-size:11px; white-space:nowrap; }
+.sort-control { display:flex; align-items:center; gap:8px; color:var(--app-text-subtle); font-size:11px; }
+.sort-control select { min-height:32px; padding:5px 9px; border:1px solid var(--app-border); border-radius:9px; background:var(--app-surface); color:var(--app-text-muted); font:inherit; }
+.filters { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 13px; }
+.filter-pill { min-height:31px; padding:6px 12px; border:1px solid var(--app-border); border-radius:999px; background:var(--app-surface); color:var(--app-text-muted); font:inherit; font-size:11px; cursor:pointer; transition:background 160ms ease,border-color 160ms ease,color 160ms ease; }
+.filter-pill:hover,.filter-pill.active { border-color:var(--app-accent); background:var(--app-accent); color:#fff; }
+.article-summary { display:flex; justify-content:space-between; gap:12px; margin-bottom:12px; color:var(--app-text-subtle); font-size:10px; }
 .blog-grid { display:grid; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:14px; padding:1px 2px 18px; }
 .blog-empty { min-height:240px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px 14px; color:var(--app-text-muted); text-align:center; }
 .blog-empty-title { color:var(--app-text); font-size:16px; font-weight:650; }
@@ -101,6 +189,8 @@ onBeforeMount(async () => {
   .thought-card p { font-size:19px; }
   .section-head h2 { font-size:18px; }
   .blog-grid { grid-template-columns:minmax(0,1fr); gap:12px; padding-right:1px; padding-left:1px; }
+  .sort-control { gap:5px; }
 }
-@media (max-width:360px) { .blog-content { padding-right:13px; padding-left:13px; } }
+@media (prefers-reduced-motion:reduce) { .filter-pill { transition:none; } }
+@media (max-width:360px) { .blog-content { padding-right:13px; padding-left:13px; } .filter-pill { padding-right:9px; padding-left:9px; } }
 </style>
