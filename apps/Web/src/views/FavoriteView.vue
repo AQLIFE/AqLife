@@ -16,6 +16,8 @@ const items = ref<FavoriteDto[]>([])
 const tags = ref<TagDto[]>([])
 const categories = ref<CategoryDto[]>([])
 const loading = ref(false)
+const loadError = ref(false)
+let requestVersion = 0
 const hasMore = ref(false)
 const page = ref(1)
 const selectedCategory = ref('')
@@ -27,10 +29,12 @@ const objectUrls = new Set<string>()
 const tagName = (id: string) => tags.value.find(tag => tag.uid === id)?.name ?? '标签'
 
 async function loadItems(reset = false) {
-  if (loading.value) return
+  if (loading.value && !reset) return
+  const currentVersion = ++requestVersion
   if (reset) {
     page.value = 1
     items.value = []
+    loadError.value = false
   }
   loading.value = true
   try {
@@ -40,19 +44,22 @@ async function loadItems(reset = false) {
       categoryId: selectedCategory.value || undefined,
       tagId: selectedTag.value || undefined,
     })
+    if (currentVersion !== requestVersion) return
     const received = result.items ?? []
     items.value = reset ? received : [...items.value, ...received]
     hasMore.value = result.hasMore ?? false
     page.value = (result.page ?? page.value) + 1
-    await loadImages(received)
+    await loadImages(received, currentVersion)
   } catch (error) {
+    if (currentVersion !== requestVersion) return
+    loadError.value = true
     ElMessage.warning(error instanceof Error ? error.message : '收藏内容加载失败')
   } finally {
-    loading.value = false
+    if (currentVersion === requestVersion) loading.value = false
   }
 }
 
-async function loadImages(favorites: FavoriteDto[]) {
+async function loadImages(favorites: FavoriteDto[], version: number) {
   await Promise.all(favorites.map(async item => {
     const uid = item.uid
     const media = (item.media ?? []).find(value => value.fileId && (value.role === 'Cover' || value.role === 'Image'))
@@ -60,6 +67,10 @@ async function loadImages(favorites: FavoriteDto[]) {
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: media.fileId })
       const url = URL.createObjectURL(blob)
+      if (version !== requestVersion) {
+        URL.revokeObjectURL(url)
+        return
+      }
       objectUrls.add(url)
       imageUrls.value[uid] = url
     } catch {
@@ -144,7 +155,12 @@ onBeforeUnmount(() => {
         </div>
       </article>
     </div>
-    <ElEmpty v-else-if="!loading" description="这里还没有公开的收藏" />
+    <div v-else-if="!loading && loadError" class="archive-state">
+      <ElEmpty description="收藏暂时无法加载，请检查网络后重试">
+        <ElButton type="primary" :icon="Refresh" @click="loadItems(true)">重新加载</ElButton>
+      </ElEmpty>
+    </div>
+    <ElEmpty v-else-if="!loading" :description="selectedCategory || selectedTag ? '没有符合条件的收藏' : '这里还没有公开的收藏'" />
     <div class="archive-footer">
       <span v-if="loading">正在整理收藏…</span>
       <ElButton v-else-if="hasMore" plain @click="loadItems()">加载更多</ElButton>
@@ -306,6 +322,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .card-open-hint :deep(svg) { flex: 0 0 auto; }
+.archive-state { display: grid; place-items: center; min-height: 260px; }
 .archive-footer {
   display: flex;
   justify-content: center;
