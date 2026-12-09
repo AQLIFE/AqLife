@@ -2,17 +2,14 @@
   <div class="blog-page">
     <header class="blog-page-header">
       <div>
-        <div class="blog-page-eyebrow">
-          LATEST ARTICLES
-        </div>
+        <div class="blog-page-eyebrow">THE JOURNAL</div>
 
-        <h1 class="blog-page-title">
-          最新文章
-        </h1>
+        <h1 class="blog-page-title">最新文章</h1>
+        <p class="blog-page-intro">记录想法、经验与正在探索的事。</p>
       </div>
 
       <span class="blog-page-count">
-        {{ blogStore.cacheBlogList.length }}
+        {{ blogStore.cacheBlogList.length }} 篇文章
       </span>
     </header>
 
@@ -82,168 +79,129 @@ onBeforeMount(async () => {
 .blog-page {
   width: 100%;
   height: 100%;
-
   min-width: 0;
   min-height: 0;
-
   display: flex;
   flex-direction: column;
-
   overflow: hidden;
-
-  padding: 28px 32px 32px;
-
+  padding: clamp(18px, 3vw, 36px) clamp(14px, 3vw, 32px) 28px;
   box-sizing: border-box;
 }
-
-/* =========================
-   Header
-   ========================= */
-
 .blog-page-header {
   flex: 0 0 auto;
-
+  width: min(100%, 1120px);
   display: flex;
-
-  padding: 0 20px;
-
   align-items: flex-end;
   justify-content: space-between;
-
-  margin-bottom: 22px;
+  gap: 20px;
+  margin: 0 auto 24px;
+  padding: 0 2px;
 }
-
 .blog-page-eyebrow {
-  margin-bottom: 5px;
-
-  color: var(--el-color-primary);
-
+  margin-bottom: 7px;
+  color: var(--app-accent);
   font-size: 11px;
-  font-weight: 600;
-
-  letter-spacing: 0.12em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
 }
-
 .blog-page-title {
   margin: 0;
-
-  color: var(--el-text-color-primary);
-
-  font-size: 24px;
+  color: var(--app-text);
+  font-size: clamp(25px, 3vw, 32px);
   font-weight: 650;
-
-  line-height: 1.3;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
 }
-
+.blog-page-intro {
+  margin: 9px 0 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
 .blog-page-count {
-  color: var(--el-text-color-placeholder);
-
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-
-/* =========================
-   Scroll Area
-   ========================= */
-
 .blog-scrollbar {
-  /*
-   * 作为纵向 flex 子项时显式清除固有高度，
-   * 让滚动区域严格占据标题下方的剩余空间。
-   */
   flex: 1 1 0;
+  width: min(100%, 1124px);
   height: 0;
-
   min-width: 0;
   min-height: 0;
-
-  padding: 0 20px;
-
+  margin: 0 auto;
+  padding: 0 2px;
   box-sizing: border-box;
 }
-
 .blog-scrollbar :deep(.el-scrollbar__wrap) {
   height: 100%;
   overflow-x: hidden;
 }
-
 .blog-scrollbar :deep(.el-scrollbar__view) {
   min-height: 100%;
 }
-
 .blog-empty {
-  min-height: 220px;
+  min-height: 240px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 24px 12px;
-  color: var(--el-text-color-secondary);
+  padding: 28px 14px;
+  color: var(--app-text-muted);
   text-align: center;
 }
-
 .blog-empty-title {
-  color: var(--el-text-color-primary);
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--app-text);
+  font-size: 16px;
+  font-weight: 650;
 }
-
 .blog-empty-description {
   font-size: 13px;
+  line-height: 1.7;
 }
-
-/* =========================
-   Article Grid
-   ========================= */
-
 .blog-grid {
   min-width: 0;
-
   display: grid;
-
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
   align-content: start;
-
-  gap: 16px;
-
-  padding: 2px;
-
+  gap: 18px;
+  padding: 2px 2px 16px;
   box-sizing: border-box;
 }
-
 @media (max-width: 900px) {
   .blog-page {
-    padding: 18px 12px 16px;
+    padding: 20px 14px 18px;
   }
-
   .blog-page-header {
-    padding: 0 4px;
-    margin-bottom: 14px;
+    margin-bottom: 17px;
   }
-
   .blog-page-title {
-    font-size: 21px;
+    font-size: 25px;
   }
-
   .blog-scrollbar {
-    padding: 0 4px;
+    padding: 0;
   }
-
   .blog-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    padding: 2px 0 12px;
+    padding: 2px 1px 14px;
   }
 }
-
 @media (min-width: 901px) and (max-width: 1200px) {
-  .blog-page {
-    padding: 24px 18px;
-  }
-
   .blog-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .blog-page-count {
+    padding: 6px 8px;
+    font-size: 11px;
   }
 }
 </style>

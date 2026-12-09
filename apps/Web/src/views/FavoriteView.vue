@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="items.length" class="archive-grid">
-      <article v-for="(item, index) in items" :key="item.uid" class="archive-card" role="link" tabindex="0" :aria-label="'查看收藏：' + (item.title || '未命名收藏')" @click="openDetail(item.uid)" @keydown.enter.self.prevent="openDetail(item.uid)" :class="`card-tone-${index % 4}`">
+      <article v-for="(item, index) in items" :key="item.uid" class="archive-card" role="link" tabindex="0" :aria-label="'查看收藏：' + (item.title || '未命名收藏')" @click="openDetail(item.uid)" @keydown.enter.self.prevent="openDetail(item.uid)" @keydown.space.self.prevent="openDetail(item.uid)" :class="`card-tone-${index % 4}`">
         <a v-if="item.sourceUrl" class="card-source" :href="item.sourceUrl" target="_blank" rel="noopener noreferrer" aria-label="打开收藏来源" @click.stop>
           <ArrowRight />
         </a>
@@ -154,31 +154,177 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.archive-page { height: 100%; min-height: 0; overflow: auto;scrollbar-width: none; padding: 34px clamp(16px, 4vw, 48px) 48px; box-sizing: border-box; /* background: var(--el-bg-color); */ color: var(--el-text-color-primary); }
-.archive-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; max-width: 1120px; margin: 0 auto 28px; }
-.eyebrow { margin: 0 0 8px; color: var(--el-color-primary); font-size: 11px; font-weight: 700; letter-spacing: .16em; }
-.archive-heading h1 { margin: 0; font-family: Georgia, "Noto Serif SC", serif; font-size: clamp(28px, 4vw, 42px); font-weight: 500; letter-spacing: .02em; }
-.intro { margin: 12px 0 0; color: var(--el-text-color-secondary); font-size: 14px; line-height: 1.8; }
-.item-count { color: var(--el-text-color-placeholder); font-size: 12px; white-space: nowrap; padding-bottom: 5px; }
-.archive-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; max-width: 1120px; margin: 0 auto 22px; }
-.archive-toolbar :deep(.el-select) { width: 160px; }
-.archive-grid { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.archive-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--el-border-color-lighter); border-radius: 8px; background: var(--el-fill-color-blank); transition: transform .2s ease, box-shadow .2s ease; }
-.archive-card:hover, .archive-card:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 28px rgb(0 0 0 / 7%); outline: none; cursor: pointer; }
-.card-tone-1 { margin-top: 22px; }
-.card-tone-2 { margin-top: 8px; }
-.card-source { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / 88%); color: #444; }
-.card-image { aspect-ratio: 4 / 3; overflow: hidden; background: var(--el-fill-color-light); }
-.card-image img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .35s ease; }
+.archive-page {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 34px clamp(16px, 4vw, 48px) 48px;
+  color: var(--app-text);
+  scrollbar-width: thin;
+}
+.archive-heading,
+.archive-toolbar,
+.archive-grid {
+  width: min(100%, 1120px);
+  margin-right: auto;
+  margin-left: auto;
+}
+.archive-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 27px;
+}
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.archive-heading h1 {
+  margin: 0;
+  font-family: Georgia, "Noto Serif SC", serif;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+.intro {
+  margin: 12px 0 0;
+  color: var(--app-text-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.item-count {
+  padding: 7px 11px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.archive-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.archive-toolbar :deep(.el-select) {
+  width: 170px;
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+  align-items: start;
+}
+.archive-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  transition: transform var(--app-transition), box-shadow var(--app-transition), border-color var(--app-transition);
+}
+.archive-card:hover,
+.archive-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--el-color-primary-light-5);
+  box-shadow: var(--app-shadow-md);
+  outline: none;
+  cursor: pointer;
+}
+.card-tone-1 { margin-top: 20px; }
+.card-tone-2 { margin-top: 7px; }
+.card-source {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+  color: var(--app-text);
+}
+.card-image {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--app-surface-muted);
+}
+.card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 260ms ease;
+}
 .archive-card:hover .card-image img { transform: scale(1.035); }
 .card-body { padding: 16px 17px 18px; }
-.card-meta { display: flex; justify-content: space-between; gap: 10px; color: var(--el-text-color-placeholder); font-size: 11px; }
-.card-body h2 { margin: 10px 0 8px; font-size: 17px; font-weight: 600; line-height: 1.45; }
-.card-body p { margin: 0; color: var(--el-text-color-secondary); font-size: 13px; line-height: 1.75; white-space: pre-wrap; }
-.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 13px; }
-.card-open-hint { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 5px; margin-top: 15px; color: var(--el-color-primary); font-size: 12px; white-space: nowrap; }\n.card-open-hint :deep(svg) { flex: 0 0 auto; }
-.archive-footer { display: flex; justify-content: center; padding: 28px 0 8px; color: var(--el-text-color-placeholder); font-size: 12px; }
-@media (max-width: 900px) { .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card-tone-1, .card-tone-2 { margin-top: 0; } }
-@media (max-width: 600px) { .archive-page { padding: 22px 14px 32px; } .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .archive-heading { margin-bottom: 20px; } }
-@media (prefers-reduced-motion: reduce) { .archive-card, .card-image img { transition: none; } .archive-card:hover { transform: none; } }
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--app-text-subtle);
+  font-size: 11px;
+}
+.card-body h2 {
+  margin: 10px 0 8px;
+  color: var(--app-text);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.card-body p {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 13px;
+}
+.card-open-hint {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 15px;
+  color: var(--app-accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.card-open-hint :deep(svg) { flex: 0 0 auto; }
+.archive-footer {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0 8px;
+  color: var(--app-text-subtle);
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-tone-1, .card-tone-2 { margin-top: 0; }
+}
+@media (max-width: 600px) {
+  .archive-page { padding: 22px 14px 32px; }
+  .archive-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .archive-heading { margin-bottom: 20px; }
+  .archive-toolbar :deep(.el-select) { width: min(100%, 160px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archive-card, .card-image img { transition: none; }
+  .archive-card:hover, .archive-card:focus-visible { transform: none; }
+}
 </style>

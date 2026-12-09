@@ -117,160 +117,121 @@ function handleClick() {
 <style scoped>
 .blog-card {
   position: relative;
+  min-height: 238px;
   overflow: hidden;
   cursor: pointer;
-  min-height:230px;
-
-  border-radius: 7px;
-  border: 1px solid var(--el-border-color-lighter);
-  background: var(--el-bg-color);
-
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
   transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    transform var(--app-transition),
+    border-color var(--app-transition),
+    box-shadow var(--app-transition);
 }
-
 .blog-card:hover,
 .blog-card:focus-visible {
-  transform: translateY(-2px);
-
-  border-color: var(--el-border-color);
-
-  box-shadow:
-    0 6px 18px rgb(0 0 0 / 5%);
+  transform: translateY(-3px);
+  border-color: var(--el-color-primary-light-5);
+  box-shadow: var(--app-shadow-md);
 }
-
 .blog-card:focus-visible {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--app-accent);
   outline-offset: 3px;
 }
-
 .blog-card :deep(.el-card__body) {
-  /* height: 100%; */
+  height: 100%;
   padding: 0;
 }
-
 .blog-card-content {
-  min-height: 230px;
+  min-height: 238px;
   display: flex;
   flex-direction: column;
-
-  padding: 22px 24px 16px;
+  padding: 22px 24px 17px;
   box-sizing: border-box;
 }
-
 .blog-card-type {
-  margin-bottom: 8px;
-
-  color: var(--el-color-primary);
-
-  font-size: 11px;
-  font-weight: 600;
-
-  letter-spacing: 0.08em;
+  margin-bottom: 9px;
+  color: var(--app-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
 }
-
 .blog-card-title {
-  margin: 0 0 12px;
-
-  color: var(--el-text-color-primary);
-
-  font-size: 18px;
-  font-weight: 650;
-
-  line-height: 1.45;
-
   display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 10px;
+  color: var(--app-text);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-
-  overflow: hidden;
 }
-
 .blog-card-introduction {
-  margin: 0;
-
-  color: var(--el-text-color-secondary);
-
-  font-size: 13px;
-  line-height: 1.75;
-
   display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 1.8;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-
-  overflow: hidden;
 }
-
 .blog-card-tags {
   display: flex;
-
   flex-wrap: wrap;
-
-  gap: 5px;
-
-  padding-top: 16px;
+  gap: 6px;
+  padding-top: 15px;
 }
-
 .blog-card-tags :deep(.el-tag) {
-  border-radius: 4px;
+  border-radius: 5px;
 }
-
 .blog-card-footer {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
-
+  gap: 12px;
   margin-top: auto;
-
-  padding-top: 11px;
-
-  border-top:
-    1px solid var(--el-border-color-lighter);
-
-  color: var(--el-text-color-secondary);
-
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-text-subtle);
   font-size: 11px;
 }
-
-.blog-card-date {
+.blog-card-date,
+.blog-card-meta,
+.blog-card-meta > span {
   display: flex;
-
   align-items: center;
-
-  gap: 5px;
+  gap: 6px;
 }
-
 .blog-card-meta {
-  display: flex;
-
-  align-items: center;
-
   gap: 12px;
 }
-
-.blog-card-meta>span {
-  display: flex;
-
-  align-items: center;
-
-  gap: 5px;
-}
-
 .blog-card-arrow {
-  color: var(--el-text-color-placeholder);
-
-  transition:
-    color 0.2s ease,
-    transform 0.2s ease;
+  color: var(--app-text-subtle);
+  transition: color var(--app-transition), transform var(--app-transition);
 }
-
 .blog-card:hover .blog-card-arrow,
 .blog-card:focus-visible .blog-card-arrow {
-  color: var(--el-color-primary);
-
+  color: var(--app-accent);
   transform: translateX(3px);
+}
+@media (max-width: 900px) {
+  .blog-card,
+  .blog-card-content {
+    min-height: 218px;
+  }
+  .blog-card-content {
+    padding: 19px 19px 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-card,
+  .blog-card-arrow {
+    transition: none;
+  }
+  .blog-card:hover {
+    transform: none;
+  }
 }
 </style>
