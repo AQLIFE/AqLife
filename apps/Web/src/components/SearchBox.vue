@@ -199,9 +199,13 @@ function deleteSH(index: number) {
 /**
  * 远程搜索
  */
+let searchRequestVersion = 0
+
 async function remoteSearch(query: string) {
+  const currentVersion = ++searchRequestVersion
   if (!query) {
     result.value = []
+    loading.value = false
     return
   }
 
@@ -212,16 +216,20 @@ async function remoteSearch(query: string) {
       title: query,
     })
 
+    if (currentVersion !== searchRequestVersion) return
     result.value = (response.items ?? []).filter(item =>
       item.fileName
         ?.toLowerCase()
         .includes(query.toLowerCase()),
     )
   } catch (error) {
+    if (currentVersion !== searchRequestVersion) return
     console.error('搜索文章失败:', error)
     result.value = []
   } finally {
-    loading.value = false
+    if (currentVersion === searchRequestVersion) {
+      loading.value = false
+    }
   }
 }
 
@@ -230,13 +238,11 @@ async function remoteSearch(query: string) {
  * 加载搜索历史
  */
 function loadSearchHistory() {
-  const savedHistory =
-    localStorage.getItem(HISTORY_STORAGE_KEY)
-
-  if (!savedHistory) return
-
   try {
-    SearchHistory.value = JSON.parse(savedHistory)
+    const savedHistory = localStorage.getItem(HISTORY_STORAGE_KEY)
+    if (!savedHistory) return
+    const parsed: unknown = JSON.parse(savedHistory)
+    SearchHistory.value = Array.isArray(parsed) ? parsed as FileDto[] : []
   } catch (error) {
     console.error(
       '解析搜索历史失败',
@@ -295,18 +301,20 @@ function handleGlobalKeydown(
  * 持久化搜索历史
  */
 function saveSearchHistory() {
-  if (SearchHistory.value.length === 0) {
-    localStorage.removeItem(
+  try {
+    if (SearchHistory.value.length === 0) {
+      localStorage.removeItem(HISTORY_STORAGE_KEY)
+      return
+    }
+
+    localStorage.setItem(
       HISTORY_STORAGE_KEY,
+      JSON.stringify(SearchHistory.value),
     )
-
-    return
+  } catch (error) {
+    // Storage can be unavailable in private or restricted browsing contexts.
+    console.warn('保存搜索历史失败:', error)
   }
-
-  localStorage.setItem(
-    HISTORY_STORAGE_KEY,
-    JSON.stringify(SearchHistory.value),
-  )
 }
 
 
@@ -326,6 +334,7 @@ onMounted(() => {
 
 
 onUnmounted(() => {
+  searchRequestVersion++
   saveSearchHistory()
 
   window.removeEventListener(

@@ -17,8 +17,15 @@ export const useTodoStore = defineStore('dev-plan', () => {
   const todoApi = new TodoApi(apiConfiguration)
   const planApi = new DevelopmentPlanApi(apiConfiguration)
 
-  async function fetchTodos() {
-    if (!selectedPlanId.value) { todoList.value = []; return }
+  let todoRequestVersion = 0
+
+  async function fetchTodos(planId = selectedPlanId.value) {
+    const currentVersion = ++todoRequestVersion
+    if (!planId) {
+      todoList.value = []
+      loading.value = false
+      return
+    }
     loading.value = true
     error.value = null
     try {
@@ -26,20 +33,22 @@ export const useTodoStore = defineStore('dev-plan', () => {
       let page = 1
       while (true) {
         const response = await todoApi.apiTodoGet({
-          planId: selectedPlanId.value,
+          planId,
           page,
           pageSize: PAGE_SIZE,
         })
+        if (currentVersion !== todoRequestVersion) return
         items.push(...(response.items ?? []))
         if (!response.hasMore) break
         page = (response.page ?? page) + 1
       }
-      todoList.value = items
+      if (currentVersion === todoRequestVersion) todoList.value = items
     } catch (e) {
+      if (currentVersion !== todoRequestVersion) return
       error.value = e
       throw e
     } finally {
-      loading.value = false
+      if (currentVersion === todoRequestVersion) loading.value = false
     }
   }
 
@@ -62,7 +71,7 @@ export const useTodoStore = defineStore('dev-plan', () => {
   async function selectPlan(planId: string) {
     if (planId === selectedPlanId.value) return
     selectedPlanId.value = planId
-    await fetchTodos()
+    await fetchTodos(planId)
   }
 
   const refresh = () => fetchTodos()
