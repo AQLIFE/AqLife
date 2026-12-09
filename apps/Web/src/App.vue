@@ -108,7 +108,12 @@ const sideManager = computed((): { component: Component; props: object } | null 
       </header>
 
       <div class="mobile-toolbar" aria-label="移动端工具栏">
-        <RouterLink class="mobile-brand" to="/blog" aria-label="AQ LIFE 文章首页">
+        <nav v-if="isArticlePreview" class="mobile-crumb" aria-label="面包屑导航">
+          <RouterLink to="/blog">建文</RouterLink>
+          <span>/</span>
+          <b>{{ articleStore.blogTitle || '文章加载中…' }}</b>
+        </nav>
+        <RouterLink v-else class="mobile-brand" to="/blog" aria-label="AQ LIFE 文章首页">
           <span class="brand-logo">AQ</span><span>AQ LIFE</span>
         </RouterLink>
         <div class="mobile-actions">
@@ -236,6 +241,10 @@ const sideManager = computed((): { component: Component; props: object } | null 
   .mobile-toolbar { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 0 15px; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
   .mobile-brand { display:inline-flex; min-width:0; align-items:center; gap:8px; color:var(--app-text); font-size:13px; font-weight:800; text-decoration:none; }
   .mobile-brand .brand-logo { width:30px; height:30px; border-radius:10px; font-size:11px; }
+  .mobile-crumb { display:flex; min-width:0; flex:1 1 auto; align-items:center; gap:0; overflow:hidden; font-size:12px; white-space:nowrap; }
+  .mobile-crumb a { flex:0 0 auto; color:var(--app-text-muted); text-decoration:none; }
+  .mobile-crumb span { flex:0 0 auto; padding:0 7px; color:var(--app-text-subtle); }
+  .mobile-crumb b { min-width:0; overflow:hidden; color:var(--app-text); font-weight:650; text-overflow:ellipsis; }
   .mobile-actions { display:flex; align-items:center; gap:1px; }
   .mobile-actions :deep(.el-button) { display:inline-flex; width:38px; min-width:38px; height:38px; flex:0 0 38px; align-items:center; justify-content:center; margin:0; padding:0; color:var(--app-text-muted); }
   .mobile-actions :deep(.el-button .el-icon) { width:22px; height:22px; font-size:22px; }
