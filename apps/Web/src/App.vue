@@ -239,8 +239,8 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .toc-skeleton-item { width:82%; height:13px; }
 .toc-skeleton-item:nth-child(3n) { width:64%; margin-left:16px; }
 .mobile-toolbar { display:none; }
-.mobile-drawer :deep(.el-drawer__body) { display:flex; height:0; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
-.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:0; min-width:0; min-height:0; flex:1 1 0; flex-direction:column; overflow:hidden; }
+.mobile-drawer :deep(.el-drawer__body) { display:flex; height:auto; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
+.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:auto; min-width:0; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
 .mobile-drawer-search :deep(.search-box) { min-height:0; flex:1 1 auto; overflow:auto; }
 .mobile-drawer-sidebar { padding-bottom:16px; }
 .mobile-drawer-sidebar :deep(.toc) { width:100%; height:0; min-height:0; flex:1 1 0; }
