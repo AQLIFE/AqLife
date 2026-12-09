@@ -218,22 +218,29 @@ const markdownRenderRef = ref<{
 } | null>(null)
 
 async function getPreview(uid: string): Promise<string> {
+  // 优先尝试直连预览地址；移动端 WebView/浏览器可能无法读取该地址，
+  // 直连失败时必须回退到同源 API，不能把一次传输失败当成空文章。
   try {
     const directUrl = await getDirectFileUrl(uid, FileScope.Blog)
     if (directUrl) {
-      const response = await fetch(directUrl)
-      if (response.status === 204) return ''
-      if (!response.ok) {
-        console.error(await response.text())
-        return ''
+      try {
+        const response = await fetch(directUrl)
+        if (response.status === 204) return ''
+        if (response.ok) {
+          const content = await response.text()
+          if (content.length > 0) return content
+        } else {
+          console.warn('直连文章预览失败，尝试 API 回退:', response.status)
+        }
+      } catch (error) {
+        console.warn('直连文章预览请求失败，尝试 API 回退:', error)
       }
-      return await response.text()
     }
 
     const response = (await fileApi.apiFilePreviewGetRaw({ uID: uid })).raw
     if (response.status === 204) return ''
     if (!response.ok) {
-      console.error(await response.text())
+      console.error('文章预览 API 请求失败:', response.status, await response.text())
       return ''
     }
     return await response.text()
