@@ -56,5 +56,5 @@ const { navList } = useNavigation();
 
 /* Shared AqLife guest UI theme */
 .navigation-bar { height: 64px; gap: 3px; padding: 0 10px; }
-@media (max-width: 900px) { .navigation-bar { padding: 8px 10px; gap: 4px; } }
+@media (max-width: 900px) { .navigation-bar { height: auto; min-height: 0; padding: 8px 10px; gap: 4px; overflow-x: hidden; overflow-y: visible; } }
 </style>
