@@ -160,14 +160,14 @@ const onCopy = async () => {
 
   border: 0;
   background: transparent;
-  color: #ccc;
+  color: var(--code-header-color);
 
   cursor: pointer;
   transition: color 0.2s ease;
 }
 
 .code-block__copy:hover {
-  color: #fff;
+  color: var(--code-text);
 }
 
 .code-block__copy.is-copied {
