@@ -15,10 +15,12 @@ const articleStore = useArticleStore()
 const route = useRoute()
 const hideNavigation = computed(() => route.meta.hideNavigation === true)
 const isArticlePreview = computed(() => route.meta.sidebarType === SidebarType.Preview)
+const isFavoriteDetail = computed(() => /^\/favorite\/[^/]+/.test(route.path))
 const mobileDrawerOpen = ref(false)
 const mobileNavigationOpen = ref(false)
 const mobilePanel = ref<'search' | 'sidebar' | 'account'>('search')
 const isDark = ref(false)
+const isShareablePage = computed(() => isArticlePreview.value || isFavoriteDetail.value)
 watch(() => route.fullPath, () => { mobileNavigationOpen.value = false })
 
 function applyTheme(dark: boolean) {
@@ -42,7 +44,7 @@ async function shareArticle() {
       document.body.removeChild(textarea)
       if (!copied) throw new Error('浏览器不支持复制')
     }
-    ElMessage.success('文章链接已复制')
+    ElMessage.success('链接已复制')
   } catch (error) {
     console.error('复制文章链接失败:', error)
     ElMessage.error('复制失败，请手动复制当前页面地址')
@@ -96,22 +98,34 @@ const sideManager = computed((): { component: Component; props: object } | null 
             <span>/</span>
             <b>{{ articleStore.blogTitle || '文章加载中…' }}</b>
           </template>
+          <template v-else-if="isFavoriteDetail">
+            <RouterLink to="/favorite">收藏</RouterLink>
+            <span>/</span>
+            <b>{{ articleStore.favoriteTitle || '收藏加载中…' }}</b>
+          </template>
           <b v-else>{{ route.meta.navTitle ?? '文章首页' }}</b>
         </nav>
         <div class="topbar-actions">
           <span class="topbar-note">保持好奇，持续创造</span>
           <ElButton class="theme-button" :icon="isDark ? Sunny : Moon" circle plain text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
-          <ElButton v-if="isArticlePreview" class="theme-button share-button" :icon="Share" circle plain text
+          <ElButton v-if="isShareablePage" class="theme-button share-button" :icon="Share" circle plain text
             aria-label="分享文章" title="分享文章" @click="shareArticle" />
         </div>
       </header>
 
       <div class="mobile-toolbar" aria-label="移动端工具栏">
-        <nav v-if="isArticlePreview" class="mobile-crumb" aria-label="面包屑导航">
-          <RouterLink to="/blog">建文</RouterLink>
-          <span>/</span>
-          <b>{{ articleStore.blogTitle || '文章加载中…' }}</b>
+        <nav v-if="isArticlePreview || isFavoriteDetail" class="mobile-crumb" aria-label="面包屑导航">
+          <template v-if="isArticlePreview">
+            <RouterLink to="/blog">建文</RouterLink>
+            <span>/</span>
+            <b>{{ articleStore.blogTitle || '文章加载中…' }}</b>
+          </template>
+          <template v-else>
+            <RouterLink to="/favorite">收藏</RouterLink>
+            <span>/</span>
+            <b>{{ articleStore.favoriteTitle || '收藏加载中…' }}</b>
+          </template>
         </nav>
         <RouterLink v-else class="mobile-brand" to="/blog" aria-label="AQ LIFE 文章首页">
           <span class="brand-logo">AQ</span><span>AQ LIFE</span>
@@ -124,7 +138,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
           <ElButton :icon="User" text aria-label="查看作者信息" @click="openMobilePanel('account')" />
           <ElButton :icon="isDark ? Sunny : Moon" text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
-          <ElButton v-if="isArticlePreview" :icon="Share" text aria-label="分享文章" title="分享文章" @click="shareArticle" />
+          <ElButton v-if="isShareablePage" :icon="Share" text aria-label="分享文章" title="分享文章" @click="shareArticle" />
         </div>
       </div>
 
