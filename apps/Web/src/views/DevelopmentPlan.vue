@@ -10,6 +10,8 @@ const store = useTodoStore()
 const api = new TodoApi(apiConfiguration)
 const roadmap = ref<TodoRoadmapDto | null>(null)
 const loading = ref(false)
+let roadmapRequestVersion = 0
+let planChangeVersion = 0
 const selectedId = ref('')
 const mobileDetailOpen = ref(false)
 const canvasZoom = ref(1)
@@ -106,14 +108,29 @@ function statusClass(todo: TodoDto) {
   if (statusValue(todo) === 2) return 'active'
   return 'pending'
 }
-async function loadRoadmap() {
-  if (!selectedPlanId.value) { roadmap.value = null; selectedId.value = ''; mobileDetailOpen.value = false; return }
+async function loadRoadmap(planId = selectedPlanId.value) {
+  const currentVersion = ++roadmapRequestVersion
+  if (!planId) {
+    roadmap.value = null
+    selectedId.value = ''
+    mobileDetailOpen.value = false
+    loading.value = false
+    return
+  }
+  roadmap.value = null
+  selectedId.value = ''
+  mobileDetailOpen.value = false
   loading.value = true
   try {
-    roadmap.value = await api.apiTodoRoadmapGet({ planId: selectedPlanId.value })
+    const result = await api.apiTodoRoadmapGet({ planId })
+    if (currentVersion === roadmapRequestVersion) roadmap.value = result
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
-  } finally { loading.value = false }
+    if (currentVersion === roadmapRequestVersion) {
+      ElMessage.error(error instanceof Error ? error.message : '公开路线图加载失败')
+    }
+  } finally {
+    if (currentVersion === roadmapRequestVersion) loading.value = false
+  }
 }
 async function refresh() {
   loading.value = true
@@ -125,8 +142,10 @@ async function refresh() {
   } finally { loading.value = false }
 }
 async function changePlan(planId: string) {
+  const currentChange = ++planChangeVersion
   await store.selectPlan(planId)
-  await loadRoadmap()
+  if (currentChange !== planChangeVersion) return
+  await loadRoadmap(planId)
 }
 function handleCanvasKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && canvasFullscreen.value && !mobileDetailOpen.value) {
