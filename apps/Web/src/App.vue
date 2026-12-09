@@ -173,7 +173,8 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .topbar-note { color:var(--app-text-subtle); font-size:11px; }
 .theme-button { width:36px; height:36px; color:var(--app-text-muted); }
 #navigation { display:none; }
-#mainViewport { min-width:0; min-height:0; overflow:hidden; }
+#mainViewport { display:flex; min-width:0; min-height:0; flex-direction:column; overflow:hidden; }
+#mainViewport :deep(.blog-preview) { width:100%; height:100%; min-height:0; flex:1 1 auto; }
 #account { display:grid; min-width:0; min-height:0; grid-template-rows:auto minmax(0,1fr); overflow:hidden; border-left:1px solid var(--app-border); background:var(--app-surface); }
 .account-author { min-width:0; border-bottom:1px solid var(--app-border); }
 .account-content { min-width:0; min-height:0; overflow:auto; }
@@ -182,13 +183,13 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .toc-skeleton-item { width:82%; height:13px; }
 .toc-skeleton-item:nth-child(3n) { width:64%; margin-left:16px; }
 .mobile-toolbar { display:none; }
-.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { width:100%; height:100%; min-width:0; min-height:0; overflow:auto; }
-.mobile-drawer-search { display:flex; flex-direction:column; }
-.mobile-drawer-search :deep(.search-box) { min-height:100%; overflow:visible; }
-.mobile-drawer-sidebar { display:flex; flex-direction:column; padding-bottom:16px; }
-.mobile-drawer-sidebar :deep(.toc) { width:100%; height:100%; min-height:0; flex:1 1 auto; }
+.mobile-drawer :deep(.el-drawer__body) { display:flex; min-height:0; flex-direction:column; overflow:hidden; }
+.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { display:flex; width:100%; height:auto; min-width:0; min-height:0; flex:1 1 auto; flex-direction:column; overflow:hidden; }
+.mobile-drawer-search :deep(.search-box) { min-height:0; flex:1 1 auto; overflow:auto; }
+.mobile-drawer-sidebar { padding-bottom:16px; }
+.mobile-drawer-sidebar :deep(.toc) { width:100%; height:auto; min-height:0; flex:1 1 auto; }
 .mobile-drawer-sidebar :deep(.toc-list) { min-height:0; flex:1 1 auto; overflow-y:auto; }
-.mobile-drawer-account { display:flex; flex-direction:column; gap:12px; }
+.mobile-drawer-account { gap:12px; overflow:auto; }
 .mobile-drawer-account :deep(.author-skeleton) { height:auto; flex:0 0 auto; }
 @media (max-width:1120px) { #baseLayout { grid-template-columns:224px minmax(0,1fr); } #account { display:none; } .desktop-topbar { padding:0 28px; } }
 @media (max-width:760px) {
