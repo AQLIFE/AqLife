@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import NavigationBar from '@/components/NavigationBar.vue'
-// import DevPlan from './components/DevPlan.vue'
 import FAuthorCard from '@/components/skeletons/FAuthorCard.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { SidebarType } from '@/types/sidebarType'
 import BlogOverview from '@/components/BlogOverview.vue'
-import { computed, ref, watch, type Component } from 'vue'
+import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { ElButton, ElDrawer, ElSkeletonItem } from 'element-plus'
-import { Grid, Menu, Search, User } from '@element-plus/icons-vue'
+import { Grid, Menu, Moon, Search, Sunny, User } from '@element-plus/icons-vue'
 import TocTree from './components/TocTree.vue'
 import { useArticleStore } from './stores/articleStore.ts'
 
@@ -18,95 +17,92 @@ const hideNavigation = computed(() => route.meta.hideNavigation === true)
 const mobileDrawerOpen = ref(false)
 const mobileNavigationOpen = ref(false)
 const mobilePanel = ref<'search' | 'sidebar' | 'account'>('search')
+const isDark = ref(false)
+watch(() => route.fullPath, () => { mobileNavigationOpen.value = false })
 
-watch(() => route.fullPath, () => {
-  mobileNavigationOpen.value = false
+function applyTheme(dark: boolean) {
+  isDark.value = dark
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  try { localStorage.setItem('AQLIFE_THEME', dark ? 'dark' : 'light') } catch { /* optional persistence */ }
+}
+function toggleTheme() { applyTheme(!isDark.value) }
+onMounted(() => {
+  try { applyTheme(localStorage.getItem('AQLIFE_THEME') === 'dark') }
+  catch { applyTheme(false) }
 })
-
 function openMobilePanel(panel: 'search' | 'sidebar' | 'account') {
   mobilePanel.value = panel
   mobileDrawerOpen.value = true
 }
-const sideManager = computed(():{component:Component,props:object}|null => {
-    switch (route.meta.sidebarType) {
-        case SidebarType.Preview:
-            return {
-                component: TocTree,
-                props: {
-                    items: articleStore.toc,
-                    title: articleStore.blogTitle,
-                },
-            }
-
-        // case SidebarType.About:
-        //     return {
-        //         component: DevPlan,
-        //         props: {},
-        //     }
-
-        default:
-            return null
-    }
+const sideManager = computed((): { component: Component; props: object } | null => {
+  if (route.meta.sidebarType === SidebarType.Preview) {
+    return { component: TocTree, props: { items: articleStore.toc, title: articleStore.blogTitle } }
+  }
+  return null
 })
-
 </script>
 
 <template>
-  <div id="baseLayout" :class="{ 'is-navigation-hidden': hideNavigation }">
+  <div id="baseLayout">
     <aside id="tools">
-     <div class="tools-search">
-      <SearchBox/>
-     </div>
-     <div class="tools-content">
+      <RouterLink class="brand" to="/blog" aria-label="AQ LIFE 文章首页">
+        <span class="brand-logo">AQ</span>
+        <span class="brand-copy">AQ LIFE<small>NOTES & IDEAS</small></span>
+      </RouterLink>
+      <div class="tools-search"><SearchBox /></div>
+      <section class="workspace-nav">
+        <h2 class="side-title">工作空间</h2>
+        <NavigationBar />
+      </section>
+      <div class="tools-content">
         <div v-if="route.meta.sidebarType === SidebarType.Preview && articleStore.isLoading" class="toc-skeleton">
           <ElSkeletonItem variant="text" class="toc-skeleton-title" />
           <ElSkeletonItem v-for="index in 7" :key="index" variant="text" class="toc-skeleton-item" />
         </div>
-        <component v-else :is="sideManager?.component" v-bind="sideManager?.props"/>
+        <component v-else :is="sideManager?.component" v-bind="sideManager?.props" />
       </div>
-    </aside>
-    <main id="content">
-      <div class="mobile-toolbar" aria-label="移动端工具栏">
-        <ElButton :icon="Search" text @click="openMobilePanel('search')">
-          搜索
-        </ElButton>
-        <ElButton v-if="!hideNavigation" :icon="Grid" text :aria-expanded="mobileNavigationOpen" aria-controls="navigation" @click="mobileNavigationOpen = !mobileNavigationOpen">
-          菜单
-        </ElButton>
-        <ElButton v-if="sideManager" :icon="Menu" text @click="openMobilePanel('sidebar')">
-          {{ route.meta.sidebarType === SidebarType.Preview ? '目录' : '工具' }}
-        </ElButton>
-        <ElButton :icon="User" text @click="openMobilePanel('account')">
-          个人
-        </ElButton>
-      </div>
-      <div v-if="!hideNavigation" id="navigation" :class="{ 'is-open': mobileNavigationOpen }">
-        <NavigationBar/>
-      </div>
-      <div id="mainViewport">
-        <RouterView/>
-      </div>
-    </main>
-    <aside id="account">
-      <div class="account-author">
-        <FAuthorCard/>
-      </div>
-      <div class="account-content">
-        <BlogOverview/>
-      </div>
+      <div class="left-foot">保持好奇，持续记录。<br />© 2026 AQ LIFE</div>
     </aside>
 
-    <ElDrawer
-      v-model="mobileDrawerOpen"
-      class="mobile-drawer"
-      :title="mobilePanel === 'search' ? '搜索' : mobilePanel === 'sidebar' ? (route.meta.sidebarType === SidebarType.Preview ? '文章目录' : '工具') : '个人与博文'"
-      :size="mobilePanel === 'account' ? 'min(92vw, 420px)' : 'min(90vw, 360px)'"
-      :append-to-body="true"
-      destroy-on-close
-    >
-      <div v-if="mobilePanel === 'search'" class="mobile-drawer-search">
-        <SearchBox />
+    <main id="content" :class="{ 'has-mobile-navigation': mobileNavigationOpen && !hideNavigation }">
+      <header class="desktop-topbar">
+        <div class="crumb">个人空间 <span>/</span> <b>{{ route.meta.title ?? '文章首页' }}</b></div>
+        <div class="topbar-actions">
+          <span class="topbar-note">保持好奇，持续创造</span>
+          <ElButton class="theme-button" :icon="isDark ? Sunny : Moon" circle plain text
+            :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
+        </div>
+      </header>
+
+      <div class="mobile-toolbar" aria-label="移动端工具栏">
+        <RouterLink class="mobile-brand" to="/blog" aria-label="AQ LIFE 文章首页">
+          <span class="brand-logo">AQ</span><span>AQ LIFE</span>
+        </RouterLink>
+        <div class="mobile-actions">
+          <ElButton :icon="Search" text aria-label="搜索文章" @click="openMobilePanel('search')" />
+          <ElButton v-if="!hideNavigation" :icon="Grid" text :aria-expanded="mobileNavigationOpen"
+            aria-controls="navigation" aria-label="展开导航菜单" @click="mobileNavigationOpen = !mobileNavigationOpen" />
+          <ElButton v-if="sideManager" :icon="Menu" text aria-label="打开文章目录" @click="openMobilePanel('sidebar')" />
+          <ElButton :icon="User" text aria-label="查看作者信息" @click="openMobilePanel('account')" />
+          <ElButton :icon="isDark ? Sunny : Moon" text
+            :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
+        </div>
       </div>
+
+      <div v-if="!hideNavigation" id="navigation" :class="{ 'is-open': mobileNavigationOpen }"><NavigationBar /></div>
+      <div id="mainViewport"><RouterView /></div>
+    </main>
+
+    <aside id="account">
+      <div class="account-author"><FAuthorCard /></div>
+      <div class="account-content"><BlogOverview /></div>
+    </aside>
+
+    <ElDrawer v-model="mobileDrawerOpen" class="mobile-drawer"
+      :title="mobilePanel === 'search' ? '搜索文章' : mobilePanel === 'sidebar' ? '文章目录' : '作者与博文'"
+      :size="mobilePanel === 'account' ? 'min(92vw, 420px)' : 'min(90vw, 360px)'"
+      :append-to-body="true" destroy-on-close>
+      <div v-if="mobilePanel === 'search'" class="mobile-drawer-search"><SearchBox /></div>
       <div v-else-if="mobilePanel === 'sidebar'" class="mobile-drawer-sidebar">
         <div v-if="route.meta.sidebarType === SidebarType.Preview && articleStore.isLoading" class="toc-skeleton">
           <ElSkeletonItem variant="text" class="toc-skeleton-title" />
@@ -114,286 +110,99 @@ const sideManager = computed(():{component:Component,props:object}|null => {
         </div>
         <component v-else :is="sideManager?.component" v-bind="sideManager?.props" />
       </div>
-      <div v-else class="mobile-drawer-account">
-        <FAuthorCard />
-        <BlogOverview />
-      </div>
+      <div v-else class="mobile-drawer-account"><FAuthorCard /><BlogOverview /></div>
     </ElDrawer>
   </div>
 </template>
 
 <style scoped>
-#baseLayout {
-  width: 100%;
-  height: 100%;
-
-  min-width: 0;
-  min-height: 0;
-
-  display: grid;
-
-  grid-template-columns:
-    clamp(220px, 22vw, 300px) minmax(0, 1fr) clamp(220px, 22vw, 300px);
-
-  overflow: hidden;
-
-  background-color: var(--app-canvas);
-
-  -webkit-user-drag: none;
-  overscroll-behavior: none;
+:global(:root) {
+  color-scheme: light;
+  --app-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --app-canvas: #f4f6f3; --app-surface: #fff; --app-surface-muted: #f8faf7;
+  --app-border: #e6ebe5; --app-border-strong: #d7e0d9;
+  --app-text: #1d2924; --app-text-muted: #69766f; --app-text-subtle: #93a098;
+  --app-accent: #187a59; --app-accent-soft: #dff1e8;
+  --app-radius-sm: 8px; --app-radius-md: 13px; --app-radius-lg: 18px;
+  --app-shadow-sm: 0 3px 12px rgb(27 48 37 / 5%); --app-shadow-md: 0 12px 32px rgb(27 48 37 / 8%);
+  --el-color-primary: #187a59; --el-color-primary-light-3: #55a184;
+  --el-color-primary-light-5: #8abda6; --el-color-primary-light-7: #bfddcd;
+  --el-color-primary-light-8: #d1e8dc; --el-color-primary-light-9: #eaf5ee;
+  --el-color-primary-dark-2: #126246; --el-bg-color: var(--app-surface);
+  --el-bg-color-page: var(--app-canvas); --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted); --el-border-color: var(--app-border-strong);
+  --el-border-color-light: var(--app-border); --el-border-color-lighter: var(--app-border);
+  --el-text-color-primary: var(--app-text); --el-text-color-regular: #46564e;
+  --el-text-color-secondary: var(--app-text-muted); --el-text-color-placeholder: var(--app-text-subtle);
 }
-
-
-.mobile-toolbar {
-  display: none;
+:global(html[data-theme='dark']) {
+  color-scheme: dark;
+  --app-canvas: #111815; --app-surface: #19221d; --app-surface-muted: #202b25;
+  --app-border: #2c3931; --app-border-strong: #3a4a40;
+  --app-text: #edf4ef; --app-text-muted: #b0beb5; --app-text-subtle: #819087;
+  --app-accent: #63c69a; --app-accent-soft: #203c2e;
+  --app-shadow-sm: 0 3px 12px rgb(0 0 0 / 12%); --app-shadow-md: 0 12px 32px rgb(0 0 0 / 24%);
+  --el-color-primary: #63c69a; --el-color-primary-light-3: #80d0aa;
+  --el-color-primary-light-5: #9bdcbb; --el-color-primary-light-7: #345b46;
+  --el-color-primary-light-8: #294536; --el-color-primary-light-9: #203c2e;
+  --el-color-primary-dark-2: #9be0bb; --el-bg-color: var(--app-surface);
+  --el-bg-color-page: var(--app-canvas); --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted); --el-border-color: var(--app-border-strong);
+  --el-border-color-light: var(--app-border); --el-border-color-lighter: var(--app-border);
+  --el-text-color-primary: var(--app-text); --el-text-color-regular: var(--app-text-muted);
+  --el-text-color-secondary: var(--app-text-muted); --el-text-color-placeholder: var(--app-text-subtle);
 }
-
-/* =========================================================
-   左侧
-   ========================================================= */
-
-#tools {
-  min-width: 0;
-  min-height: 0;
-
-  display: grid;
-  border-right: 1px solid var(--app-border);
-  grid-template-rows:
-    auto minmax(0, 1fr);
-
-  overflow: hidden;
-  background: var(--app-surface);
+#baseLayout { display:grid; width:100%; height:100%; min-width:0; min-height:0; grid-template-columns:244px minmax(0,1fr) 276px; overflow:hidden; background:var(--app-canvas); color:var(--app-text); font-family:var(--app-font-sans); overscroll-behavior:none; }
+#tools { display:flex; min-width:0; min-height:0; flex-direction:column; overflow:hidden; border-right:1px solid var(--app-border); background:var(--app-surface); }
+.brand { display:flex; flex:0 0 auto; align-items:center; gap:11px; padding:25px 22px 22px; color:var(--app-text); font-size:16px; font-weight:800; letter-spacing:.02em; text-decoration:none; }
+.brand-logo { display:grid; width:36px; height:36px; flex:0 0 auto; place-items:center; border-radius:12px; background:var(--app-accent); box-shadow:0 6px 16px rgb(24 122 89 / 18%); color:#fff; font-size:14px; }
+.brand-copy { display:flex; flex-direction:column; line-height:1.15; }
+.brand-copy small { margin-top:4px; color:var(--app-text-subtle); font-size:9px; font-weight:650; letter-spacing:.18em; }
+.tools-search { height:300px; min-height:190px; max-height:38vh; overflow:hidden; border-bottom:1px solid var(--app-border); }
+.tools-search :deep(.search-box) { height:100%; }
+.workspace-nav { flex:0 0 auto; padding:19px 14px 15px; }
+.side-title { margin:0 0 10px 8px; color:var(--app-text-subtle); font-size:10px; font-weight:800; letter-spacing:.16em; }
+.tools-content { min-width:0; min-height:0; flex:1 1 auto; overflow:auto; border-top:1px solid var(--app-border); }
+.left-foot { flex:0 0 auto; padding:16px 22px 20px; color:var(--app-text-subtle); font-size:10px; line-height:1.8; }
+#content { display:grid; min-width:0; min-height:0; grid-template-rows:68px minmax(0,1fr); overflow:hidden; background:var(--app-canvas); }
+.desktop-topbar { position:relative; z-index:4; display:flex; min-width:0; align-items:center; justify-content:space-between; padding:0 34px; border-bottom:1px solid var(--app-border); background:color-mix(in srgb,var(--app-canvas) 90%,transparent); backdrop-filter:blur(16px); }
+.crumb { color:var(--app-text-subtle); font-size:12px; }
+.crumb span { padding:0 8px; opacity:.7; }
+.crumb b { color:var(--app-text); font-weight:650; }
+.topbar-actions { display:flex; align-items:center; gap:12px; }
+.topbar-note { color:var(--app-text-subtle); font-size:11px; }
+.theme-button { width:36px; height:36px; color:var(--app-text-muted); }
+#navigation { display:none; }
+#mainViewport { min-width:0; min-height:0; overflow:hidden; }
+#account { display:grid; min-width:0; min-height:0; grid-template-rows:auto minmax(0,1fr); overflow:hidden; border-left:1px solid var(--app-border); background:var(--app-surface); }
+.account-author { min-width:0; border-bottom:1px solid var(--app-border); }
+.account-content { min-width:0; min-height:0; overflow:auto; }
+.toc-skeleton { display:flex; flex-direction:column; gap:16px; padding:24px 20px; }
+.toc-skeleton-title { width:42%; height:18px; margin-bottom:8px; }
+.toc-skeleton-item { width:82%; height:13px; }
+.toc-skeleton-item:nth-child(3n) { width:64%; margin-left:16px; }
+.mobile-toolbar { display:none; }
+.mobile-drawer-search,.mobile-drawer-sidebar,.mobile-drawer-account { width:100%; height:100%; min-width:0; min-height:0; overflow:auto; }
+.mobile-drawer-search { display:flex; flex-direction:column; }
+.mobile-drawer-search :deep(.search-box) { min-height:100%; overflow:visible; }
+.mobile-drawer-sidebar { padding-bottom:16px; }
+.mobile-drawer-account { display:flex; flex-direction:column; gap:12px; }
+.mobile-drawer-account :deep(.author-skeleton) { height:auto; flex:0 0 auto; }
+@media (max-width:1120px) { #baseLayout { grid-template-columns:224px minmax(0,1fr); } #account { display:none; } .desktop-topbar { padding:0 28px; } }
+@media (max-width:760px) {
+  #baseLayout { height:100dvh; min-height:100dvh; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+  #tools,#account,.desktop-topbar { display:none; }
+  #content { grid-template-rows:52px minmax(0,1fr); }
+  .mobile-toolbar { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 0 15px; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
+  .mobile-brand { display:inline-flex; min-width:0; align-items:center; gap:8px; color:var(--app-text); font-size:13px; font-weight:800; text-decoration:none; }
+  .mobile-brand .brand-logo { width:30px; height:30px; border-radius:10px; font-size:11px; }
+  .mobile-actions { display:flex; align-items:center; gap:1px; }
+  .mobile-actions :deep(.el-button) { width:34px; height:36px; margin:0; color:var(--app-text-muted); }
+  #navigation { display:none; grid-row:2; max-height:min(52dvh,390px); overflow:auto; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
+  #navigation.is-open { display:block; }
+  #content.has-mobile-navigation { grid-template-rows:52px max-content minmax(0,1fr); }
+  #content.has-mobile-navigation #mainViewport { grid-row:3; }
+  #mainViewport { grid-row:2; }
 }
-
-
-/* 搜索框 */
-
-.tools-search {
-  min-width: 0;
-
-  overflow: hidden;
-  /* border-bottom: 1px solid #ddd; */
-}
-
-
-/* TOC / ADemo */
-
-.tools-content {
-  min-width: 0;
-  min-height: 0;
-
-  overflow: hidden;
-}
-
-
-/* =========================================================
-   中间
-   ========================================================= */
-
-#content {
-  min-width: 0;
-  min-height: 0;
-
-  display: grid;
-
-  grid-template-rows:
-    64px minmax(0, 1fr);
-    
-
-  overflow: hidden;
-
-  background-color: var(--app-canvas);
-}
-
-
-#baseLayout.is-navigation-hidden #content {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-/* =========================================================
-   NavigationBar
-   ========================================================= */
-
-#navigation {
-  min-width: 0;
-
-  height: 64px;
-
-  overflow: hidden;
-
-  background-color: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
-}
-
-
-/* =========================================================
-   RouterView 容器
-   ========================================================= */
-
-#mainViewport {
-  min-width: 0;
-  min-height: 0;
-
-  overflow: hidden;
-}
-
-
-/* =========================================================
-   右侧
-   ========================================================= */
-
-#account {
-  min-width: 0;
-  min-height: 0;
-
-  display: grid;
-
-  grid-template-rows:
-    auto 1fr;
-
-  overflow: hidden;
-  background: var(--app-surface);
-  border-left: 1px solid var(--app-border);
-}
-
-
-/* 作者 */
-
-.account-author {
-  min-width: 0;
-  min-height: 0;
-
-  overflow: hidden;
-  /* border-bottom:1px solid #ddd; */
-}
-
-
-/* BlogOverview / DevPlanCard */
-
-.account-content {
-  min-width: 0;
-  min-height: 0;
-
-  overflow: hidden;
-}
-
-.toc-skeleton { padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; }
-.toc-skeleton-title { width: 42%; height: 18px; margin-bottom: 8px; }
-.toc-skeleton-item { width: 82%; height: 13px; }
-.toc-skeleton-item:nth-child(3n) { width: 64%; margin-left: 16px; }
-
-.mobile-drawer-search,
-.mobile-drawer-sidebar,
-.mobile-drawer-account {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-}
-
-.mobile-drawer-search {
-  display: flex;
-  flex-direction: column;
-}
-
-.mobile-drawer-search :deep(.search-box) {
-  min-height: 100%;
-  overflow: visible;
-}
-
-.mobile-drawer-sidebar {
-  padding-bottom: 16px;
-}
-
-.mobile-drawer-account {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mobile-drawer-account :deep(.author-skeleton) {
-  height: auto;
-  flex: 0 0 auto;
-}
-
-@media (max-width: 900px) {
-  #baseLayout {
-    height: 100dvh;
-    min-height: 100dvh;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  #tools,
-  #account {
-    display: none;
-  }
-
-  #content {
-    grid-template-rows: 44px max-content minmax(0, 1fr);
-  }
-
-  #baseLayout.is-navigation-hidden #content {
-    grid-template-rows: 44px minmax(0, 1fr);
-  }
-
-  /* Keep the article viewport in the final flexible grid row even when
-     the collapsed navigation is display:none and leaves row 2 empty. */
-  #navigation {
-    grid-row: 2;
-  }
-
-  #mainViewport {
-    grid-row: 3;
-  }
-
-  #baseLayout.is-navigation-hidden #mainViewport {
-    grid-row: 2;
-  }
-
-  .mobile-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 8px;
-    padding: 0 10px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-    background: var(--app-surface);
-  }
-
-  .mobile-toolbar :deep(.el-button) {
-    min-height: 36px;
-    margin: 0;
-    padding: 8px 12px;
-  }
-
-  #navigation {
-    display: none;
-    height: auto;
-    max-height: 50dvh;
-    overflow-y: auto;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-  }
-
-  #navigation.is-open {
-    display: block;
-  }
-}
-
-@media (max-width: 480px) {
-  #content {
-    grid-template-rows: 44px max-content minmax(0, 1fr);
-  }
-
-  #baseLayout.is-navigation-hidden #content {
-    grid-template-rows: 44px minmax(0, 1fr);
-  }
-
-  #navigation {
-    max-height: 50dvh;
-  }
-}
+@media (max-width:380px) { .mobile-toolbar { padding-right:7px; padding-left:10px; } .mobile-brand { gap:6px; font-size:12px; } .mobile-actions :deep(.el-button) { width:31px; } }
 </style>

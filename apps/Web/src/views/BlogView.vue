@@ -1,31 +1,38 @@
 <template>
   <div class="blog-page">
-    <header class="blog-page-header">
-      <div>
-        <div class="blog-page-eyebrow">THE JOURNAL</div>
-
-        <h1 class="blog-page-title">最新文章</h1>
-        <p class="blog-page-intro">记录想法、经验与正在探索的事。</p>
-      </div>
-
-      <span class="blog-page-count">
-        {{ blogStore.cacheBlogList.length }} 篇文章
-      </span>
-    </header>
-
     <ElScrollbar class="blog-scrollbar" @end-reached="loadBlogs" v-loading="isLoading" element-loading-text="正在加载文章...">
-      <div v-if="!isLoading && blogStore.cacheBlogList.length === 0" class="blog-empty">
-        <div class="blog-empty-title">暂时没有可展示的文章</div>
-        <div class="blog-empty-description">如果网络请求失败，请稍后重试。</div>
-        <ElButton size="small" @click="retryLoad">重新加载</ElButton>
-      </div>
-      <div v-else class="blog-grid">
-        <BlogCard v-for="item in blogStore.cacheBlogList" :key="item.uid" :blog="item" />
+      <div class="blog-content">
+        <section class="welcome">
+          <div>
+            <div class="eyebrow">PERSONAL JOURNAL</div>
+            <h1>记录思考，分享热爱。</h1>
+            <p class="lead">关于技术、创造，以及日常生活里的小小发现。</p>
+          </div>
+          <div class="welcome-note"><span>✦</span> 每一次记录，都是一次积累</div>
+        </section>
+        <section class="thought-card" aria-label="每日思考">
+          <div class="thought-kicker"><i></i> 写在这里 <span>· NOTES & IDEAS</span></div>
+          <p>把想法写下来，让经验留下来。</p>
+          <div class="thought-caption">AQ LIFE · 持续记录，持续创造</div>
+        </section>
+        <section class="article-section">
+          <header class="section-head">
+            <div><h2>最新文章</h2><p>精选记录与技术笔记</p></div>
+            <span class="article-count">已加载 {{ blogStore.cacheBlogList.length }} 篇</span>
+          </header>
+          <div v-if="!isLoading && blogStore.cacheBlogList.length === 0" class="blog-empty">
+            <div class="blog-empty-title">暂时没有可展示的文章</div>
+            <div class="blog-empty-description">如果网络请求失败，请稍后重试。</div>
+            <ElButton size="small" @click="retryLoad">重新加载</ElButton>
+          </div>
+          <div v-else class="blog-grid">
+            <BlogCard v-for="item in blogStore.cacheBlogList" :key="item.uid" :blog="item" />
+          </div>
+        </section>
       </div>
     </ElScrollbar>
   </div>
 </template>
-
 <script setup lang="ts">
 import { notify, useLoadingTask } from '@aqlife/ui-shared'
 import { FileApi } from '@/api'
@@ -34,174 +41,66 @@ import { apiConfiguration } from '@/services/api'
 import { useBlogStore } from '@/stores/fileStore'
 import { ElButton, ElScrollbar } from 'element-plus'
 import { onBeforeMount } from 'vue'
-
 const blogStore = useBlogStore()
 const { isLoading, run: withBlogLoading } = useLoadingTask('web:blog:list')
-
-
 async function loadBlogs() {
   if (isLoading.value || !blogStore.hasMore) return
-
   await withBlogLoading(async () => {
     const fileApi = new FileApi(apiConfiguration)
-    const result = await fileApi.apiFileGet({ page: blogStore.page, categoryUID: blogStore.categoryUID })
+    const result = await fileApi.apiFileGet({ page:blogStore.page, categoryUID:blogStore.categoryUID })
     blogStore.setBlogList([...blogStore.cacheBlogList, ...(result.items ?? [])])
     blogStore.page = (result.page ?? blogStore.page) + 1
     blogStore.hasMore = result.hasMore ?? false
   })
 }
-
 async function retryLoad() {
   blogStore.reset()
-  try {
-    await loadBlogs()
-  } catch {
-    blogStore.clearBlogList()
-    notify.warning('请求数据失败')
-  }
+  try { await loadBlogs() }
+  catch { blogStore.clearBlogList(); notify.warning('请求数据失败') }
 }
-
 onBeforeMount(async () => {
-  if (blogStore.cacheBlogList.length > 0) {
-    return
-  }
-
-  try {
-    await loadBlogs()
-  } catch {
-    blogStore.clearBlogList()
-    notify.warning('请求数据失败')
-  }
+  if (blogStore.cacheBlogList.length > 0) return
+  try { await loadBlogs() }
+  catch { blogStore.clearBlogList(); notify.warning('请求数据失败') }
 })
 </script>
-
-<style lang="css" scoped>
-.blog-page {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: clamp(18px, 3vw, 36px) clamp(14px, 3vw, 32px) 28px;
-  box-sizing: border-box;
+<style scoped>
+.blog-page { width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; background:var(--app-canvas); }
+.blog-scrollbar { width:100%; height:100%; }
+.blog-scrollbar :deep(.el-scrollbar__wrap) { overflow-x:hidden; }
+.blog-scrollbar :deep(.el-scrollbar__view) { min-height:100%; }
+.blog-content { width:min(100%,1020px); margin:0 auto; padding:36px 38px 68px; }
+.welcome { display:flex; align-items:flex-end; justify-content:space-between; gap:22px; margin-bottom:26px; }
+.eyebrow { color:var(--app-accent); font-size:10px; font-weight:800; letter-spacing:.18em; }
+.welcome h1 { margin:9px 0; color:var(--app-text); font-size:clamp(29px,3.2vw,40px); font-weight:720; letter-spacing:-.05em; line-height:1.18; }
+.lead { margin:0; color:var(--app-text-muted); font-size:13px; line-height:1.75; }
+.welcome-note { flex:0 0 auto; padding:9px 13px; border:1px solid var(--app-border); border-radius:11px; background:var(--app-surface); color:var(--app-text-muted); font-size:11px; }
+.welcome-note span { margin-right:5px; color:var(--app-accent); }
+.thought-card { position:relative; overflow:hidden; margin-bottom:34px; padding:25px 29px 22px; border:1px solid var(--app-border); border-radius:20px; background:var(--app-surface); box-shadow:var(--app-shadow-sm); }
+.thought-card::after { position:absolute; top:-105px; right:-60px; width:230px; height:230px; border-radius:50%; background:radial-gradient(circle,var(--app-accent-soft),transparent 68%); content:""; pointer-events:none; }
+.thought-kicker { position:relative; z-index:1; color:var(--app-accent); font-size:10px; font-weight:800; letter-spacing:.14em; }
+.thought-kicker i { display:inline-block; width:6px; height:6px; margin-right:7px; border-radius:50%; background:var(--app-accent); vertical-align:1px; }
+.thought-kicker span { margin-left:5px; color:var(--app-text-subtle); font-weight:550; letter-spacing:.04em; }
+.thought-card p { position:relative; z-index:1; max-width:660px; margin:15px 0 10px; color:var(--app-text); font-size:clamp(19px,2.2vw,25px); font-weight:680; letter-spacing:-.025em; line-height:1.55; }
+.thought-caption { position:relative; z-index:1; color:var(--app-text-subtle); font-size:11px; }
+.section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:16px; }
+.section-head h2 { margin:0; color:var(--app-text); font-size:20px; font-weight:700; letter-spacing:-.025em; }
+.section-head p { margin:5px 0 0; color:var(--app-text-subtle); font-size:11px; }
+.article-count { padding:6px 10px; border:1px solid var(--app-border); border-radius:999px; background:var(--app-surface); color:var(--app-text-muted); font-size:11px; white-space:nowrap; }
+.blog-grid { display:grid; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:14px; padding:1px 2px 18px; }
+.blog-empty { min-height:240px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:28px 14px; color:var(--app-text-muted); text-align:center; }
+.blog-empty-title { color:var(--app-text); font-size:16px; font-weight:650; }
+.blog-empty-description { font-size:13px; line-height:1.7; }
+@media (max-width:1120px) { .blog-content { padding-right:30px; padding-left:30px; } }
+@media (max-width:760px) {
+  .blog-content { padding:26px 17px 44px; }
+  .welcome { align-items:flex-start; flex-direction:column; gap:13px; margin-bottom:22px; }
+  .welcome h1 { font-size:clamp(27px,7vw,34px); }
+  .welcome-note { display:none; }
+  .thought-card { margin-bottom:27px; padding:21px 20px 19px; border-radius:16px; }
+  .thought-card p { font-size:19px; }
+  .section-head h2 { font-size:18px; }
+  .blog-grid { grid-template-columns:minmax(0,1fr); gap:12px; padding-right:1px; padding-left:1px; }
 }
-.blog-page-header {
-  flex: 0 0 auto;
-  width: min(100%, 1120px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  margin: 0 auto 24px;
-  padding: 0 2px;
-}
-.blog-page-eyebrow {
-  margin-bottom: 7px;
-  color: var(--app-accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-}
-.blog-page-title {
-  margin: 0;
-  color: var(--app-text);
-  font-size: clamp(25px, 3vw, 32px);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
-}
-.blog-page-intro {
-  margin: 9px 0 0;
-  color: var(--app-text-muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-.blog-page-count {
-  flex: 0 0 auto;
-  padding: 7px 11px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  background: var(--app-surface);
-  color: var(--app-text-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.blog-scrollbar {
-  flex: 1 1 0;
-  width: min(100%, 1124px);
-  height: 0;
-  min-width: 0;
-  min-height: 0;
-  margin: 0 auto;
-  padding: 0 2px;
-  box-sizing: border-box;
-}
-.blog-scrollbar :deep(.el-scrollbar__wrap) {
-  height: 100%;
-  overflow-x: hidden;
-}
-.blog-scrollbar :deep(.el-scrollbar__view) {
-  min-height: 100%;
-}
-.blog-empty {
-  min-height: 240px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 28px 14px;
-  color: var(--app-text-muted);
-  text-align: center;
-}
-.blog-empty-title {
-  color: var(--app-text);
-  font-size: 16px;
-  font-weight: 650;
-}
-.blog-empty-description {
-  font-size: 13px;
-  line-height: 1.7;
-}
-.blog-grid {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: 18px;
-  padding: 2px 2px 16px;
-  box-sizing: border-box;
-}
-@media (max-width: 900px) {
-  .blog-page {
-    padding: 20px 14px 18px;
-  }
-  .blog-page-header {
-    margin-bottom: 17px;
-  }
-  .blog-page-title {
-    font-size: 25px;
-  }
-  .blog-scrollbar {
-    padding: 0;
-  }
-  .blog-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 2px 1px 14px;
-  }
-}
-@media (min-width: 901px) and (max-width: 1200px) {
-  .blog-grid {
-    gap: 14px;
-  }
-}
-@media (max-width: 360px) {
-  .blog-page-count {
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-}
+@media (max-width:360px) { .blog-content { padding-right:13px; padding-left:13px; } }
 </style>
