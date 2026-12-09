@@ -126,7 +126,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
   <div id="baseLayout">
     <aside id="tools">
       <RouterLink class="brand" to="/blog" aria-label="AQ LIFE 文章首页">
-        <span class="brand-logo">AQ</span>
+        <img class="brand-logo" src="/favicon.svg" alt="" />
         <span class="brand-copy">AQ LIFE<small>NOTES & IDEAS</small></span>
       </RouterLink>
       <div class="tools-search"><SearchBox /></div>
@@ -184,7 +184,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
           </template>
         </nav>
         <RouterLink v-else class="mobile-brand" to="/blog" aria-label="AQ LIFE 文章首页">
-          <span class="brand-logo">AQ</span><span>AQ LIFE</span>
+          <img class="brand-logo" src="/favicon.svg" alt="" /><span>AQ LIFE</span>
         </RouterLink>
         <div class="mobile-actions">
           <ElButton :icon="Search" text aria-label="搜索文章" @click="openMobilePanel('search')" />
@@ -264,7 +264,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
 #baseLayout { display:grid; width:100%; height:100%; min-width:0; min-height:0; grid-template-columns:244px minmax(0,1fr) 276px; overflow:hidden; background:var(--app-canvas); color:var(--app-text); font-family:var(--app-font-sans); overscroll-behavior:none; }
 #tools { display:flex; min-width:0; min-height:0; flex-direction:column; overflow:hidden; border-right:1px solid var(--app-border); background:var(--app-surface); }
 .brand { display:flex; flex:0 0 auto; align-items:center; gap:11px; padding:25px 22px 22px; color:var(--app-text); font-size:16px; font-weight:800; letter-spacing:.02em; text-decoration:none; }
-.brand-logo { display:grid; width:36px; height:36px; flex:0 0 auto; place-items:center; border-radius:12px; background:var(--app-accent); box-shadow:0 6px 16px rgb(24 122 89 / 18%); color:#fff; font-size:14px; }
+.brand-logo { display:block; width:36px; height:36px; flex:0 0 auto; object-fit:contain; }
 .brand-copy { display:flex; flex-direction:column; line-height:1.15; }
 .brand-copy small { margin-top:4px; color:var(--app-text-subtle); font-size:9px; font-weight:650; letter-spacing:.18em; }
 .tools-search { height:300px; min-height:190px; max-height:38vh; overflow:hidden; border-bottom:1px solid var(--app-border); }
@@ -311,7 +311,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
   #content { height:100%; grid-template-rows:52px minmax(0,1fr); }
   .mobile-toolbar { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 0 15px; border-bottom:1px solid var(--app-border); background:var(--app-surface); }
   .mobile-brand { display:inline-flex; min-width:0; align-items:center; gap:8px; color:var(--app-text); font-size:13px; font-weight:800; text-decoration:none; }
-  .mobile-brand .brand-logo { width:30px; height:30px; border-radius:10px; font-size:11px; }
+  .mobile-brand .brand-logo { width:30px; height:30px; }
   .mobile-crumb { display:flex; min-width:0; flex:1 1 auto; align-items:center; gap:0; overflow:hidden; font-size:12px; white-space:nowrap; }
   .mobile-crumb a { flex:0 0 auto; color:var(--app-text-muted); text-decoration:none; }
   .mobile-crumb span { flex:0 0 auto; padding:0 7px; color:var(--app-text-subtle); }
