@@ -33,7 +33,7 @@ function formatDate(value?: string | null) {
   return value.slice(0, 10).replace(/-/g, '.')
 }
 function handleClick() {
-  if (props.blog.uid) void router.push(\`/preview/\${props.blog.uid}\`)
+  if (props.blog.uid) void router.push('/preview/' + props.blog.uid)
 }
 </script>
 <style scoped>

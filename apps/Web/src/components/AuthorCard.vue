@@ -28,7 +28,7 @@ import { storeToRefs } from 'pinia'
 import { useAuthorInfoStore } from '@/stores/accountStore'
 const authorInfoStore = useAuthorInfoStore()
 const { userInfo } = storeToRefs(authorInfoStore)
-const previewRequest = (guid: string) => \`\${apiConfiguration.basePath}/api/file/preview?uid=\${guid}\`
+const previewRequest = (guid: string) => apiConfiguration.basePath + '/api/file/preview?uid=' + encodeURIComponent(guid)
 </script>
 <style scoped>
 .author-card { width:100%; min-width:0; display:flex; flex-direction:column; align-items:center; padding:23px 17px 20px; }
