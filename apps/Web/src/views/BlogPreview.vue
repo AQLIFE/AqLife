@@ -1,32 +1,5 @@
 <template>
   <div class="blog-preview">
-    <ElPageHeader class="header" :icon="ArrowLeft" @back="handleBack">
-      <template #content>
-        <div class="article-header">
-          <div class="article-title-row">
-            <span v-if="articleStore.isLoading" class="article-title-skeleton" />
-            <span v-else class="article-title">
-              {{ fileMeta?.fileName }}
-            </span>
-
-            <div v-if="articleTags.length" class="article-tags">
-              <ElTag v-for="tag in articleTags" :key="tag.uid!">
-                {{ tag.name }}
-              </ElTag>
-            </div>
-          </div>
-
-          <div v-if="fileMeta?.uploadTime" class="article-upload-time">
-            发布于 {{ fileMeta.uploadTime }}
-          </div>
-        </div>
-      </template>
-
-      <template #extra>
-        <ElButton :icon="Share" link title="分享文章" @click="shareArticle" />
-      </template>
-    </ElPageHeader>
-
     <ElScrollbar class="markdown-scrollbar" height="100%" @scroll="handleMarkdownScroll" @end-reached="handleEndReached">
       <div v-if="articleStore.isLoading" class="preview-skeleton" aria-label="正在加载文章">
         <div class="skeleton-meta"><span /><span /></div>
@@ -50,26 +23,14 @@
 
 <script setup lang="ts">
 import {
-  ElButton,
-  ElPageHeader,
-  ElTag,
-  ElMessage,
-} from 'element-plus'
-import {
-  ArrowLeft,
-  Share,
-} from '@element-plus/icons-vue'
-import {
   onBeforeUnmount,
   ref,
-  computed,
   watch,
   onMounted,
   nextTick,
 } from 'vue'
 import {
   useRoute,
-  useRouter,
 } from 'vue-router'
 
 import {
@@ -79,44 +40,15 @@ import {
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useArticleStore } from '@/stores/articleStore'
-import { useBlogStore } from '@/stores/fileStore'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import { extractTocTree } from '@aqlife/domain'
 
 const route = useRoute()
-const router = useRouter()
 const articleStore = useArticleStore()
-const blogStore = useBlogStore()
 const fileApi = new FileApi(apiConfiguration)
 const baseurl = apiConfiguration.basePath
 const markdownTheme = ref<'light' | 'dark'>(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 let themeObserver: MutationObserver | null = null
-async function shareArticle() {
-  const url = window.location.href
-
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url)
-    } else {
-      const textarea = document.createElement('textarea')
-      textarea.value = url
-      textarea.setAttribute('readonly', '')
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      if (!copied) throw new Error('浏览器不支持复制')
-    }
-
-    ElMessage.success('文章链接已复制')
-  } catch (error) {
-    console.error('复制文章链接失败:', error)
-    ElMessage.error('复制失败，请手动复制当前页面地址')
-  }
-}
-
 async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
   const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
   try {
@@ -149,10 +81,6 @@ const markdownFileResolver = {
 }
 const sourceMarkdown = ref('')
 const fileMeta = ref<FileDto | null>(null)
-
-const articleTags = computed(() =>
-  fileMeta.value?.tags ?? [],
-)
 
 const hasViewed = ref(false)
 let viewingPromise: { uid: string; promise: Promise<void> } | null = null
@@ -196,20 +124,6 @@ async function handleEndReached() {
   await completePreview()
 }
 
-async function handleBack() {
-  await completePreview()
-
-  const uid = fileMeta.value?.uid
-  if (uid && hasViewed.value) {
-    blogStore.cacheBlogList = blogStore.cacheBlogList.map(blog =>
-      blog.uid === uid
-        ? { ...blog, viewCount: fileMeta.value?.viewCount }
-        : blog,
-    )
-  }
-
-  await router.push('/blog')
-}
 const markdownContainer = ref<HTMLElement | null>(null)
 let requestVersion = 0
 
@@ -450,65 +364,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: var(--app-canvas);
 }
-.header {
-  min-width: 0;
-  flex: 0 0 auto;
-  background: var(--app-surface);
-}
-.header :deep(.el-page-header__header) {
-  min-height: 64px;
-  padding: 8px clamp(14px, 2.5vw, 28px);
-  border-bottom: 1px solid var(--app-border);
-}
-.header :deep(.el-page-header__left) {
-  margin-right: 16px;
-}
-.header :deep(.el-page-header__title) {
-  color: var(--app-text-muted);
-  font-size: 12px;
-}
-.article-header {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-}
-.article-title-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 14px;
-}
-.article-title {
-  overflow: hidden;
-  color: var(--app-text);
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.article-title-skeleton {
-  display: block;
-  width: min(260px, 45vw);
-  height: 16px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, var(--el-fill-color-light) 25%, var(--el-fill-color) 50%, var(--el-fill-color-light) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
-}
-.article-tags {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-}
-.article-upload-time {
-  color: var(--app-text-subtle);
-  font-size: 11px;
-  line-height: 1.5;
-}
 .markdown-scrollbar {
   width: 100%;
   height: 0 !important;
@@ -683,46 +538,6 @@ onBeforeUnmount(() => {
   100% { background-position: -100% 0; }
 }
 @media (max-width: 900px) {
-  .header :deep(.el-page-header__header) {
-    min-height: 58px;
-    height: auto;
-    padding: 8px 12px;
-    box-sizing: border-box;
-    align-items: stretch;
-  }
-  .header :deep(.el-page-header__left) {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    margin-right: 8px;
-  }
-  .header :deep(.el-page-header__content) {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    align-items: center;
-    align-self: stretch;
-  }
-  .header :deep(.el-page-header__extra) {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    margin-left: 4px;
-  }
-  .article-header { width: 100%; }
-  .article-title-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .article-title {
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .article-tags,
-  .article-upload-time { display: none; }
-  .article-tags { flex-wrap: wrap; gap: 4px; }
   .markdown-content {
     width: 100%;
     padding: 22px 16px 48px;
@@ -734,7 +549,6 @@ onBeforeUnmount(() => {
   .skeleton-block-large { height: 210px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .article-title-skeleton,
   .skeleton-meta span,
   .skeleton-line,
   .skeleton-block { animation: none; }
