@@ -433,16 +433,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .blog-preview {
-  display: grid;
+  display: flex;
   width: 100%;
-  height: 100%;
+  height: 0;
   min-width: 0;
   min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr);
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--app-canvas);
 }
 .header {
   min-width: 0;
+  flex: 0 0 auto;
   background: var(--app-surface);
 }
 .header :deep(.el-page-header__header) {
@@ -501,10 +504,10 @@ onBeforeUnmount(() => {
 }
 .markdown-scrollbar {
   width: 100%;
-  height: 100%;
-  align-self: stretch;
+  height: 0 !important;
   min-width: 0;
   min-height: 0;
+  flex: 1 1 0;
   overflow: hidden;
 }
 .markdown-scrollbar :deep(.el-scrollbar__wrap) {
