@@ -110,7 +110,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
           <ElButton class="theme-button" :icon="isDark ? Sunny : Moon" circle plain text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
           <ElButton v-if="isShareablePage" class="theme-button share-button" :icon="Share" circle plain text
-            aria-label="分享文章" title="分享文章" @click="shareArticle" />
+            aria-label="分享当前页面" title="分享当前页面" @click="shareArticle" />
         </div>
       </header>
 
@@ -138,7 +138,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
           <ElButton :icon="User" text aria-label="查看作者信息" @click="openMobilePanel('account')" />
           <ElButton :icon="isDark ? Sunny : Moon" text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
-          <ElButton v-if="isShareablePage" :icon="Share" text aria-label="分享文章" title="分享文章" @click="shareArticle" />
+          <ElButton v-if="isShareablePage" :icon="Share" text aria-label="分享当前页面" title="分享当前页面" @click="shareArticle" />
         </div>
       </div>
 
