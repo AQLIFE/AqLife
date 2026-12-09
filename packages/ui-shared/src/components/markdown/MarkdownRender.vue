@@ -9,10 +9,10 @@
         node.component === 'MermaidPreview'
       " :info="node.content" :info-type="node.info" />
 
-      <div
+      <blockquote
         v-else-if="node.type === 'blockquote'"
         class="markdown-blockquote"
-        v-html="renderTokenGroup(node.tokens)"
+        v-html="renderTokenGroup(node.tokens.slice(1, -1))"
       />
 
       <MarkdownTable v-else-if="node.type === 'table'" :table-tokens="node.tokens" />
@@ -211,15 +211,8 @@ defineExpose({
   padding: 0 20px;
 }
 
+/* The consuming Markdown surface owns blockquote presentation. */
 .markdown-blockquote {
-  margin: 1rem 0;
-  padding: 0.25rem 1rem;
-  border-left: 4px solid var(--el-border-color);
-  color: var(--el-text-color-secondary);
-  background: var(--el-fill-color-lighter);
-}
-
-.markdown-blockquote :deep(p) {
-  margin: 0.5rem 0;
+  margin: 0;
 }
 </style>
