@@ -420,43 +420,206 @@ onBeforeUnmount(() => {
 <style scoped>
 .blog-preview {
   display: grid;
-
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
-
   grid-template-rows: auto minmax(0, 1fr);
+  background: var(--app-canvas);
 }
-
+.header {
+  min-width: 0;
+  background: var(--app-surface);
+}
 .header :deep(.el-page-header__header) {
-  height: 50px;
-  min-height: 50px;
-  border-bottom: 1px solid #ddd;
-  padding: 0 20px;
+  min-height: 64px;
+  padding: 8px clamp(14px, 2.5vw, 28px);
+  border-bottom: 1px solid var(--app-border);
 }
-
+.header :deep(.el-page-header__left) {
+  margin-right: 16px;
+}
+.header :deep(.el-page-header__title) {
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
 .article-header {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-
-  min-width: 0;
+  gap: 4px;
 }
-
+.article-title-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+.article-title {
+  overflow: hidden;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .article-title-skeleton {
   display: block;
   width: min(260px, 45vw);
   height: 16px;
-  border-radius: 4px;
+  border-radius: 5px;
   background: linear-gradient(90deg, var(--el-fill-color-light) 25%, var(--el-fill-color) 50%, var(--el-fill-color-light) 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
-.preview-skeleton { max-width: 920px; margin: 0 auto; padding: 30px 32px 48px; }
-.skeleton-meta { display: flex; gap: 10px; margin-bottom: 28px; }
-.skeleton-meta span, .skeleton-line, .skeleton-block {
-  display: block; border-radius: 5px;
+.article-tags {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.article-upload-time {
+  color: var(--app-text-subtle);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.markdown-scrollbar {
+  min-width: 0;
+  min-height: 0;
+}
+.markdown-content {
+  width: min(100%, 980px);
+  min-width: 0;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 34px clamp(18px, 5vw, 58px) 76px;
+  overflow-x: hidden;
+  color: var(--app-text);
+  font-size: 15px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.markdown-content :deep(h1),
+.markdown-content :deep(h2),
+.markdown-content :deep(h3),
+.markdown-content :deep(h4) {
+  color: var(--app-text);
+  font-weight: 680;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  scroll-margin-top: 20px;
+}
+.markdown-content :deep(h1) {
+  margin: 0 0 28px;
+  font-size: clamp(28px, 4vw, 36px);
+}
+.markdown-content :deep(h2) {
+  margin: 2.2em 0 .8em;
+  padding-bottom: .45em;
+  border-bottom: 1px solid var(--app-border);
+  font-size: clamp(21px, 2.5vw, 25px);
+}
+.markdown-content :deep(h3) {
+  margin: 1.8em 0 .65em;
+  font-size: 19px;
+}
+.markdown-content :deep(p),
+.markdown-content :deep(ul),
+.markdown-content :deep(ol) {
+  margin: 1em 0;
+}
+.markdown-content :deep(li) {
+  padding-left: .2em;
+}
+.markdown-content :deep(a) {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--el-color-primary-light-5);
+  text-underline-offset: 3px;
+}
+.markdown-content :deep(blockquote) {
+  margin: 1.5em 0;
+  padding: 10px 18px;
+  border-left: 3px solid var(--app-accent);
+  border-radius: 0 var(--app-radius-sm) var(--app-radius-sm) 0;
+  background: var(--app-accent-soft);
+  color: var(--app-text-muted);
+}
+.markdown-content :deep(blockquote > :first-child) { margin-top: 0; }
+.markdown-content :deep(blockquote > :last-child) { margin-bottom: 0; }
+.markdown-content :deep(code) {
+  padding: .15em .38em;
+  border: 1px solid var(--app-border);
+  border-radius: 5px;
+  background: var(--app-surface-muted);
+  font-size: .88em;
+}
+.markdown-content :deep(pre) {
+  max-width: 100%;
+  margin: 1.4em 0;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: #f0f3f4;
+  line-height: 1.65;
+}
+.markdown-content :deep(pre code) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+}
+.markdown-content :deep(img),
+.markdown-content :deep(video) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5em auto;
+  border-radius: var(--app-radius-md);
+}
+.markdown-content :deep(table) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+.markdown-content :deep(th),
+.markdown-content :deep(td) {
+  min-width: 100px;
+  padding: 9px 12px;
+  border: 1px solid var(--app-border-strong);
+  text-align: left;
+}
+.markdown-content :deep(th) {
+  background: var(--app-surface-muted);
+  font-weight: 650;
+}
+.markdown-content :deep(hr) {
+  margin: 2.2em 0;
+  border: 0;
+  border-top: 1px solid var(--app-border);
+}
+.preview-skeleton {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 30px 32px 48px;
+}
+.skeleton-meta {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.skeleton-meta span,
+.skeleton-line,
+.skeleton-block {
+  display: block;
+  border-radius: 5px;
   background: linear-gradient(90deg, var(--el-fill-color-light) 25%, var(--el-fill-color) 50%, var(--el-fill-color-light) 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
@@ -469,108 +632,46 @@ onBeforeUnmount(() => {
 .skeleton-line-short { width: 38%; }
 .skeleton-block { width: 100%; height: 190px; margin: 28px 0; }
 .skeleton-block-large { height: 260px; }
-@keyframes skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-
-.article-title-row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-
-  min-width: 0;
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
-
-.article-title {
-  overflow: hidden;
-
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.article-tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.article-upload-time {
-  font-size: 12px;
-  line-height: 16px;
-  color: #909399;
-}
-
-.markdown-scrollbar {
-  min-width: 0;
-  min-height: 0;
-}
-
-.markdown-content {
-  min-width: 0;
-  min-height: 0;
-
-  overflow-x: hidden;
-}
-
 @media (max-width: 900px) {
   .header :deep(.el-page-header__header) {
-    min-height: 56px;
+    min-height: 58px;
     height: auto;
     padding: 8px 12px;
     align-items: flex-start;
   }
-
-  .header :deep(.el-page-header__left) {
-    margin-right: 8px;
-  }
-
-  .header :deep(.el-page-header__content) {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .header :deep(.el-page-header__extra) {
-    margin-left: 4px;
-  }
-
-  .preview-skeleton { padding: 22px 14px 32px; }
-  .skeleton-block { height: 150px; }
-  .skeleton-block-large { height: 210px; }
+  .header :deep(.el-page-header__left) { margin-right: 8px; }
+  .header :deep(.el-page-header__content) { min-width: 0; flex: 1; }
+  .header :deep(.el-page-header__extra) { margin-left: 4px; }
   .article-title-row {
     align-items: flex-start;
     flex-direction: column;
     gap: 6px;
   }
-
   .article-title {
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
-    line-height: 1.4;
   }
-
-  .article-tags {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
+  .article-tags { flex-wrap: wrap; gap: 4px; }
   .markdown-content {
-    padding: 0 14px 20px;
-    overflow-wrap: anywhere;
+    width: 100%;
+    padding: 22px 16px 48px;
+    font-size: 14px;
+    line-height: 1.85;
   }
-
-  .markdown-content :deep(img),
-  .markdown-content :deep(video),
-  .markdown-content :deep(table) {
-    max-width: 100%;
-  }
-
-  .markdown-content :deep(table) {
-    display: block;
-    overflow-x: auto;
-  }
-
-  .markdown-content :deep(pre) {
-    max-width: 100%;
-    overflow-x: auto;
-  }
+  .markdown-content :deep(pre) { padding: 14px; }
+  .preview-skeleton { padding: 22px 16px 32px; }
+  .skeleton-block { height: 150px; }
+  .skeleton-block-large { height: 210px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .article-title-skeleton,
+  .skeleton-meta span,
+  .skeleton-line,
+  .skeleton-block { animation: none; }
 }
 </style>
