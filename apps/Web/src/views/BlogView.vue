@@ -87,6 +87,7 @@ const sortedBlogs = computed(() => {
 watch(() => blogStore.categoryUID, uid => {
   activeCategory.value = uid ?? ''
   listRequestVersion++
+  filterLoading.value = false
 }, { flush: 'sync' })
 
 async function loadCategories() {
