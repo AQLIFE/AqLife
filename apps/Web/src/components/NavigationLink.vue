@@ -1,7 +1,7 @@
 <template>
     <RouterLink class="navigation-link" :to="props.route.path">
         <component :is="props.route.icon" class="navigation-icon" />
-        {{ props.route.title }}
+        <span class="navigation-label">{{ props.route.title }}</span>
     </RouterLink>
 </template>
 
@@ -16,26 +16,77 @@ const props = defineProps({
 
 <style lang="css" scoped>
 .navigation-link {
-  height: 60px;
-  padding: 0 20px;
-  margin: 0;
-  font-size: 1rem;
-  color:#303133;
+  position: relative;
+  min-width: 0;
+  height: 48px;
+  padding: 0 18px;
+  margin: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--el-text-color-regular);
 
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  text-decoration-line: none;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
-.navigation-icon{
-    width:16px;
-    height:16px;
-    font-size: 0px;
+.navigation-link:hover {
+  color: var(--el-color-primary);
+  background: var(--el-fill-color-light);
 }
-/* 针对性视觉补偿*/
-a:nth-child(2)>svg.navigation-icon{
-    width: 20px;
-    height:20px;
+
+.navigation-link.router-link-active {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-7);
+}
+
+.navigation-link:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.navigation-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.navigation-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .navigation-link {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    margin: 0;
+    border-radius: 7px;
+  }
+
+  .navigation-link.router-link-active {
+    border-color: transparent;
+    border-left: 3px solid var(--el-color-primary);
+    padding-left: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-link {
+    transition: none;
+  }
 }
 </style>
