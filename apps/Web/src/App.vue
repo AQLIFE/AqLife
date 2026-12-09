@@ -6,14 +6,15 @@ import SearchBox from '@/components/SearchBox.vue'
 import { SidebarType } from '@/types/sidebarType'
 import BlogOverview from '@/components/BlogOverview.vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
-import { ElButton, ElDrawer, ElSkeletonItem } from 'element-plus'
-import { Grid, Menu, Moon, Search, Sunny, User } from '@element-plus/icons-vue'
+import { ElButton, ElDrawer, ElSkeletonItem, ElMessage } from 'element-plus'
+import { Grid, Menu, Moon, Search, Share, Sunny, User } from '@element-plus/icons-vue'
 import TocTree from './components/TocTree.vue'
 import { useArticleStore } from './stores/articleStore.ts'
 
 const articleStore = useArticleStore()
 const route = useRoute()
 const hideNavigation = computed(() => route.meta.hideNavigation === true)
+const isArticlePreview = computed(() => route.meta.sidebarType === SidebarType.Preview)
 const mobileDrawerOpen = ref(false)
 const mobileNavigationOpen = ref(false)
 const mobilePanel = ref<'search' | 'sidebar' | 'account'>('search')
@@ -26,6 +27,27 @@ function applyTheme(dark: boolean) {
   try { localStorage.setItem('AQLIFE_THEME', dark ? 'dark' : 'light') } catch { /* optional persistence */ }
 }
 function toggleTheme() { applyTheme(!isDark.value) }
+async function shareArticle() {
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(window.location.href)
+    else {
+      const textarea = document.createElement('textarea')
+      textarea.value = window.location.href
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (!copied) throw new Error('浏览器不支持复制')
+    }
+    ElMessage.success('文章链接已复制')
+  } catch (error) {
+    console.error('复制文章链接失败:', error)
+    ElMessage.error('复制失败，请手动复制当前页面地址')
+  }
+}
 onMounted(() => {
   try { applyTheme(localStorage.getItem('AQLIFE_THEME') === 'dark') }
   catch { applyTheme(false) }
@@ -66,11 +88,22 @@ const sideManager = computed((): { component: Component; props: object } | null 
 
     <main id="content" :class="{ 'has-mobile-navigation': mobileNavigationOpen && !hideNavigation }">
       <header class="desktop-topbar">
-        <div class="crumb">个人空间 <span>/</span> <b>{{ route.meta.title ?? '文章首页' }}</b></div>
+        <nav class="crumb" aria-label="面包屑导航">
+          <RouterLink to="/home">个人空间</RouterLink>
+          <span>/</span>
+          <template v-if="isArticlePreview">
+            <RouterLink to="/blog">建文</RouterLink>
+            <span>/</span>
+            <b>{{ articleStore.blogTitle || '文章加载中…' }}</b>
+          </template>
+          <b v-else>{{ route.meta.navTitle ?? '文章首页' }}</b>
+        </nav>
         <div class="topbar-actions">
           <span class="topbar-note">保持好奇，持续创造</span>
           <ElButton class="theme-button" :icon="isDark ? Sunny : Moon" circle plain text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
+          <ElButton v-if="isArticlePreview" class="theme-button share-button" :icon="Share" circle plain text
+            aria-label="分享文章" title="分享文章" @click="shareArticle" />
         </div>
       </header>
 
@@ -86,6 +119,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
           <ElButton :icon="User" text aria-label="查看作者信息" @click="openMobilePanel('account')" />
           <ElButton :icon="isDark ? Sunny : Moon" text
             :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme" />
+          <ElButton v-if="isArticlePreview" :icon="Share" text aria-label="分享文章" title="分享文章" @click="shareArticle" />
         </div>
       </div>
 
@@ -166,9 +200,12 @@ const sideManager = computed((): { component: Component; props: object } | null 
 .left-foot { flex:0 0 auto; padding:16px 22px 20px; color:var(--app-text-subtle); font-size:10px; line-height:1.8; }
 #content { display:grid; width:100%; height:100%; min-width:0; min-height:0; grid-template-rows:68px minmax(0,1fr); overflow:hidden; background:var(--app-canvas); }
 .desktop-topbar { position:relative; z-index:4; display:flex; min-width:0; align-items:center; justify-content:space-between; padding:0 34px; border-bottom:1px solid var(--app-border); background:color-mix(in srgb,var(--app-canvas) 90%,transparent); backdrop-filter:blur(16px); }
-.crumb { color:var(--app-text-subtle); font-size:12px; }
+.crumb { display:flex; min-width:0; align-items:center; gap:0; overflow:hidden; color:var(--app-text-subtle); font-size:12px; white-space:nowrap; }
+.crumb a { overflow:hidden; color:var(--app-text-muted); text-decoration:none; text-overflow:ellipsis; }
+.crumb a:hover { color:var(--app-accent); }
+.crumb b { min-width:0; overflow:hidden; color:var(--app-text); font-weight:650; text-overflow:ellipsis; }
 .crumb span { padding:0 8px; opacity:.7; }
-.crumb b { color:var(--app-text); font-weight:650; }
+
 .topbar-actions { display:flex; align-items:center; gap:12px; }
 .topbar-note { color:var(--app-text-subtle); font-size:11px; }
 .theme-button { width:36px; height:36px; color:var(--app-text-muted); }
