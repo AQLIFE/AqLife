@@ -217,4 +217,31 @@ onBeforeUnmount(releaseImageUrls)
 .detail-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 28px; }
 @media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
 @media (max-width: 420px) { .detail-gallery { grid-template-columns: minmax(0, 1fr); } .detail-info dl > div { grid-template-columns: 84px minmax(0, 1fr); } }
+
+
+/* Shared AqLife guest UI theme */
+.favorite-detail-page { background: var(--app-canvas); color: var(--app-text); }
+.detail-topbar { margin-bottom: 24px; }
+.detail-state { color: var(--app-text-muted); }
+.detail-header { border-bottom-color: var(--app-border); }
+.detail-eyebrow { color: var(--app-text-subtle); }
+.detail-header h1 { color: var(--app-text); letter-spacing: -.025em; }
+.detail-description { color: var(--app-text-muted); }
+.section-heading h2 { color: var(--app-text); }
+.section-heading > span { color: var(--app-text-subtle); }
+.gallery-item { border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface-muted); }
+.gallery-label { border-radius: 6px; }
+.detail-info dl, .detail-info dl > div { border-color: var(--app-border); }
+.detail-info dt { color: var(--app-text-subtle); }
+.detail-info dd { color: var(--app-text); }
+.detail-info dd a { color: var(--app-accent); }
+@media (max-width: 700px) {
+  .favorite-detail-page { padding: 20px 15px 36px; }
+  .detail-topbar { margin-bottom: 18px; }
+  .detail-header { padding-bottom: 22px; }
+  .detail-header h1 { font-size: clamp(26px, 8vw, 34px); }
+  .detail-description { font-size: 14px; line-height: 1.8; }
+  .detail-gallery-section, .detail-info { padding-top: 22px; }
+  .detail-footer { align-items: flex-start; flex-direction: column; }
+}
 </style>

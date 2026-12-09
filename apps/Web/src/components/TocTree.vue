@@ -123,5 +123,12 @@ function toggleRoot(node: TocNode) {
 .toc-list::-webkit-scrollbar-track {
   background: transparent;
 }
+
+
+/* Shared AqLife guest UI theme */
+.toc { background: var(--app-surface); }
+.toc-title { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom-color: var(--app-border); color: var(--app-text); font-size: 12px; font-weight: 750; letter-spacing: .08em; }
+.toc-list { padding: 9px 8px; }
+.toc-list::-webkit-scrollbar-thumb { background: var(--app-border-strong); }
 </style>
 ```

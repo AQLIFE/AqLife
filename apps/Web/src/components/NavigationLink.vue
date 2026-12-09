@@ -89,4 +89,12 @@ const props = defineProps({
     transition: none;
   }
 }
+
+
+/* Shared AqLife guest UI theme */
+.navigation-link { height: 44px; padding: 0 16px; margin: 0 3px; border-radius: 9px; color: var(--app-text-muted); font-size: 13px; font-weight: 570; }
+.navigation-link:hover { color: var(--app-accent); background: var(--app-surface-muted); }
+.navigation-link.router-link-active { color: var(--app-accent); background: var(--app-accent-soft); border-color: transparent; font-weight: 650; }
+.navigation-icon { width: 17px; height: 17px; }
+@media (max-width: 900px) { .navigation-link { min-height: 44px; padding: 10px 13px; } .navigation-link.router-link-active { border-left-width: 3px; padding-left: 10px; } }
 </style>
