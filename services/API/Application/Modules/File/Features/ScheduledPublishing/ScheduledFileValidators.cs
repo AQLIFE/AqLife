@@ -23,7 +23,7 @@ public class FileUpdateValidtor(IOptions<FilePolicyOption> options) : AbstractVa
         foreach (var file in files)
         {
             string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if (!options.Value.AllowedDownload.Contains(ext)) return false;
+            if (!options.Value.AllowedDownload.Contains(ext)) return Task.FromResult(false);
         }
         return Task.FromResult(true);
     }
