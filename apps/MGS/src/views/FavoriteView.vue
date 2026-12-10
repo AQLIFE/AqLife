@@ -318,7 +318,7 @@ onBeforeMount(loadData)
     </ElTable>
     </MgsPageContainer>
 
-    <ElDialog v-model="detailDialogVisible" title="收藏详情" width="min(920px, 94vw)" top="5vh" destroy-on-close>
+    <ElDialog v-model="detailDialogVisible" title="收藏详情" width="min(920px, 94vw)" top="5vh" destroy-on-close class="favorite-dialog">
       <div v-if="detailItem" class="favorite-detail-dialog">
         <FavoriteDetailContent :favorite="detailItem" :tags="tags" :categories="categories" :image-urls="detailImageUrls" editable @edit="editFromDetail" />
       </div>
@@ -400,7 +400,8 @@ onBeforeMount(loadData)
 </template>
 
 <style scoped>
-.favorite-detail-dialog { max-height: 75vh; overflow-y: auto; padding: 0 8px; }
+:deep(div.el-overlay-dialog){overflow-y: hidden;scrollbar-width: none;}
+.favorite-detail-dialog { max-height: 85vh; overflow-y: auto; padding: 0 8px;scrollbar-width: none; }
 .favorite-admin { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .table-container { flex:1; min-height:0; display:flex; flex-direction:column; }
 .favorite-admin :deep(.el-table) { flex: 1; min-height: 0; }
