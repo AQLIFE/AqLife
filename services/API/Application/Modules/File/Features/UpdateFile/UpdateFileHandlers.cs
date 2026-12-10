@@ -7,6 +7,7 @@ using AqLife.Shared.Tools;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using AqLife.Application.File;
+using Core.Metadata;
 
 namespace AqLife.Application.File.Handler
 {
@@ -38,11 +39,11 @@ namespace AqLife.Application.File.Handler
         {
             var entity = await persistence.Files.Include(file => file.FileTags).SingleOrDefaultAsync(file => file.UID == command.UID, ct)?? throw new FileNotFoundException("不存在的文件,无法更新");
 
-            // 标签有效性由前置验证器负责。
-
-            entity.FileTags.Clear();
-
-            entity.FileTags = command.tags?.Select(tagId => new FileTagEntity(entity.UID, tagId)).ToList() ?? [];
+            // 标签有效性由前置验证器负责，关联集合由公共逻辑统一替换。
+            MetadataRelationshipUpdater.ReplaceTags(
+                entity.FileTags,
+                command.tags,
+                tagId => new FileTagEntity(entity.UID, tagId));
 
             return command.UID;
         }
