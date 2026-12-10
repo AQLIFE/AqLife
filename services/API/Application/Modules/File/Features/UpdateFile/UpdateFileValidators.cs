@@ -13,14 +13,14 @@ namespace AqLife.Application.File.Features.UpdateFile;
 public class FileUpdateValidtor(IOptions<FilePolicyOption> options) : AbstractValidator<UpdateFileCommand>
 {
     protected override string ErrorMessage { init; get; } = "不允许更新非 MD 文件";
-    protected override async Task<bool> IsValidAsync(UpdateFileCommand command, CancellationToken ct)
+    protected override Task<bool> IsValidAsync(UpdateFileCommand command, CancellationToken ct)
     {
         foreach (var file in command.GetFiles())
         {
             string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (!options.Value.AllowedDownload.Contains(ext)) return false;
         }
-        return true;
+        return Task.FromResult(true);
     }
 }
 

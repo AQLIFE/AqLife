@@ -14,8 +14,8 @@ namespace AqLife.Application.Account.Validator
     {
         readonly HashSet<string> Extension = [".png", ".jpeg", ".jpg"];
         protected override string ErrorMessage { init; get; } = "更新账户头像必须是图像类型";
-        protected override async Task<bool> IsValidAsync(UpdateAccountAvatarCommand command, CancellationToken ct)
-            => Extension.Contains(Path.GetExtension(command.Avatar.FileName).ToLowerInvariant());
+        protected override Task<bool> IsValidAsync(UpdateAccountAvatarCommand command, CancellationToken ct)
+            => Task.FromResult(Extension.Contains(Path.GetExtension(command.Avatar.FileName).ToLowerInvariant()));
     }
 
     public class SubscriptionIconExistenceValidator(IFileMetaQuerySource fileQuery) : AbstractValidator<UpdateAccountSubscriptionsCommand>
@@ -34,8 +34,8 @@ namespace AqLife.Application.Account.Validator
     public class UpdateAccount_InvalidName_ShouldRejectValidator : AbstractValidator<UpdateAccountProfileCommand>
     {
         protected override string ErrorMessage { init; get; } = "账户名称不允许存在空格";
-        protected override async Task<bool> IsValidAsync(UpdateAccountProfileCommand command, CancellationToken ct)
-            => !string.IsNullOrWhiteSpace(command.Name) && command.Name.All(c => !char.IsWhiteSpace(c));
+        protected override Task<bool> IsValidAsync(UpdateAccountProfileCommand command, CancellationToken ct)
+            => Task.FromResult(!string.IsNullOrWhiteSpace(command.Name) && command.Name.All(c => !char.IsWhiteSpace(c)));
     }
 
     public class SubscriptionIconExtensionValidator(IFileMetaQuerySource fileQuery) : AbstractValidator<UpdateAccountSubscriptionsCommand>

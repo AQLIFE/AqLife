@@ -65,7 +65,7 @@ namespace Core.Search
         /// <param name="ct"></param>
         /// <returns></returns>
         /// <exception cref="RequestCheckException"></exception>
-        public async Task<IQueryable<TEntity>> SearchAsync(TQuery query, CancellationToken ct)
+        public Task<IQueryable<TEntity>> SearchAsync(TQuery query, CancellationToken ct)
         {
             TSearchCriteria criteria = MapToCriteria(query);
             ISearchStrategy<TEntity, TSearchCriteria> strategy = searchStrategies.FirstOrDefault(s => s.IsMatch(criteria)) ?? throw new RequestCheckException("无法完成搜索，请反馈");
@@ -75,7 +75,7 @@ namespace Core.Search
             queryable = strategy.Execute(queryable, criteria, ct);
             queryable = ApplyResultPolicy(queryable, query);
 
-            return queryable;
+            return Task.FromResult(queryable);
         }
         /// <summary>
         /// 仅限子类可重写和使用

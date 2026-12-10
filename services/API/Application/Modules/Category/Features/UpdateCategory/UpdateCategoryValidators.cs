@@ -26,8 +26,8 @@ namespace AqLife.Application.Category.Validator
     {
         protected override string ErrorMessage { init; get; } = "默认分类不允许创建父分类";
 
-        protected override async Task<bool> IsValidAsync(UpdateCategoryCommand command, CancellationToken ct)
-            => command.UID != CategoryEntity.DefaultCategoryId;
+        protected override Task<bool> IsValidAsync(UpdateCategoryCommand command, CancellationToken ct)
+            => Task.FromResult(command.UID != CategoryEntity.DefaultCategoryId);
     }
 
     /// <summary>
