@@ -395,7 +395,9 @@ namespace AqLife.Web.Controllers
             if (!IPAddress.TryParse(forwardedIp, out var clientIp))
                 clientIp = HttpContext.Connection.RemoteIpAddress;
 
-            var accountUid = User.TryGetAccountId();
+            var accountUid = User.Identity?.IsAuthenticated == true
+                ? User.TryGetAccountId()
+                : null;
             var userAgent = Request.Headers.UserAgent.ToString();
             storage.BlogAccessRecords.Add(new BlogAccessRecordEntity(
                 fileUid,
