@@ -32,10 +32,7 @@ public sealed class CategorySearch(
                     .Where(e => e.Files.Any() || e.Favorites.Any())
                     .Include(e => e.Files)
                     .Include(e => e.Favorites)
-                : queryable
-                    .Where(e => e.Files.Any() || e.Favorites.Any())
-                    .Include(e => e.Files)
-                    .Include(e => e.Favorites),
+                : queryable.Where(_ => false),
             CategoryQueryType.File => IsValid
                 ? queryable
                     .Where(e => e.Files.Any())
