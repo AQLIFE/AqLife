@@ -80,13 +80,31 @@ pre, code { overflow-wrap: anywhere; }
 }
 .el-drawer__body { min-height: 0; }
 .el-empty__description p { color: var(--app-text-muted); }
-* { scrollbar-color: #cbd5d9 transparent; scrollbar-width: thin; }
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --app-scrollbar-thumb: #52665b;
+  --app-scrollbar-thumb-hover: #718b7b;
+  --app-scrollbar-track: #1b2721;
+}
+
+:root {
+  --app-scrollbar-thumb: #cbd5d9;
+  --app-scrollbar-thumb-hover: #aebdc3;
+  --app-scrollbar-track: transparent;
+}
+
+* { scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track); scrollbar-width: thin; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: var(--app-scrollbar-track); }
 *::-webkit-scrollbar-thumb {
   border: 2px solid transparent; border-radius: 999px;
-  background: #cbd5d9; background-clip: padding-box;
+  background: var(--app-scrollbar-thumb); background-clip: padding-box;
 }
-*::-webkit-scrollbar-thumb:hover { background: #aebdc3; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover); background-clip: padding-box;
+}
+
 @media (max-width: 900px) {
   html, body, #app { height: 100%; min-height: 100%; }
   img, video, canvas, svg { max-width: 100%; }
