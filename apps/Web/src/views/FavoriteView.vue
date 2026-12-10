@@ -177,7 +177,24 @@ onBeforeUnmount(() => {
   overflow: auto;
   padding: 34px clamp(16px, 4vw, 48px) 48px;
   color: var(--app-text);
+  /* Match the blog page: keep the scrollbar unobtrusive until the page is hovered. */
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.archive-page::-webkit-scrollbar-thumb {
+  border-color: transparent;
+  background: transparent;
+}
+.archive-page:hover {
+  scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+}
+.archive-page:hover::-webkit-scrollbar-thumb {
+  background: var(--app-scrollbar-thumb);
+  background-clip: padding-box;
+}
+.archive-page:hover::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover);
+  background-clip: padding-box;
 }
 .archive-heading,
 .archive-toolbar,
