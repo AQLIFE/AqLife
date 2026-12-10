@@ -2,15 +2,16 @@
 import { computed, onBeforeMount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElButton } from 'element-plus'
-import { FileOrder, FileScope, TagApi, CategoryApi, FileApi, CategoryQueryType, type CategoryDto, type FileDto } from '@/api'
+import { FileApi, FileScope, type CategoryDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
-import { useTagStore } from '@/stores/tagStore'
 import { useBlogStore } from '@/stores/fileStore'
+import { useBlogOverviewStore } from '@/stores/blogOverviewStore'
+import { storeToRefs } from 'pinia'
 
-const BlogCategoryView = ref<CategoryDto[]>([])
-const hotList = ref<FileDto[]>([])
 const fileApi = new FileApi(apiConfiguration)
 const fileStore = useBlogStore()
+const overviewStore = useBlogOverviewStore()
+const { categories: BlogCategoryView, hotList } = storeToRefs(overviewStore)
 const route = useRoute()
 let filterRequestVersion = 0
 
@@ -20,24 +21,11 @@ function progressWidth(item: CategoryDto) {
   return Math.max(5, Math.round(((item.count ?? 0) / maxCategoryCount.value) * 100)) + '%'
 }
 
-async function loadAllPublishedBlogCount(): Promise<number> {
-  let page = 1
-  const pageSize = 100
-  let count = 0
-  while (true) {
-    const result = await fileApi.apiFileGet({ scope:FileScope.Blog, page, pageSize })
-    count += result.items?.length ?? 0
-    if (!result.hasMore) break
-    page = (result.page ?? page) + 1
-  }
-  return count
-}
-
 async function handleFilter(tagId: string) {
   const currentVersion = ++filterRequestVersion
   fileStore.reset(tagId || undefined)
   try {
-    const result = await fileApi.apiFileGet({ scope:FileScope.Blog, categoryUID:tagId || undefined })
+    const result = await fileApi.apiFileGet({ scope: FileScope.Blog, categoryUID: tagId || undefined })
     if (currentVersion !== filterRequestVersion) return
     fileStore.setBlogList(result.items ?? [])
     fileStore.page = (result.page ?? 1) + 1
@@ -48,26 +36,8 @@ async function handleFilter(tagId: string) {
 }
 
 onBeforeMount(async () => {
-  const tagApi = new TagApi(apiConfiguration)
-  const categoryApi = new CategoryApi(apiConfiguration)
-  const tagStore = useTagStore()
   try {
-    if (tagStore.tagList.length === 0) tagStore.tagList = (await tagApi.apiTagGet()).items ?? []
-    const [categories, popular] = await Promise.all([
-      categoryApi.apiCategoryGet({ searchType:CategoryQueryType.File }),
-      fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 }),
-    ])
-    // const [categories, allPublishedBlogCount, popular] = await Promise.all([
-    //   categoryApi.apiCategoryGet({ searchType:CategoryQueryType.File }),
-    //   loadAllPublishedBlogCount(),
-    //   fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 }),
-    // ])
-    // BlogCategoryView.value = [
-    //   ...(categories.items ?? []),
-    //   { uid:'', categoryName:'ALL', count:allPublishedBlogCount },
-    // ]
-    BlogCategoryView.value = categories.items ?? []
-    hotList.value = popular.items ?? []
+    await overviewStore.loadOverview()
   } catch (error) {
     console.warn('加载博文概览失败:', error)
   }
@@ -76,8 +46,7 @@ onBeforeMount(async () => {
 watch(() => route.path, async (path, previousPath) => {
   if (previousPath?.startsWith('/preview/') && path === '/blog') {
     try {
-      const result = await fileApi.apiFileGet({ scope:FileScope.Blog, order:FileOrder.MostViewed, pageSize:3 })
-      hotList.value = result.items ?? []
+      await overviewStore.refreshPopular()
     } catch (error) {
       console.warn('刷新热门文章失败:', error)
     }
@@ -96,7 +65,7 @@ watch(() => route.path, async (path, previousPath) => {
           </ElButton>
           <span class="topic-count">{{ item.count ?? 0 }} 篇</span>
         </div>
-        <div class="progress-track"><i :style="{ width:progressWidth(item) }"></i></div>
+        <div class="progress-track"><i :style="{ width: progressWidth(item) }"></i></div>
       </div>
     </section>
 
