@@ -238,8 +238,10 @@ const sideManager = computed((): { component: Component; props: object } | null 
   --el-color-primary-light-5: #8abda6; --el-color-primary-light-7: #bfddcd;
   --el-color-primary-light-8: #d1e8dc; --el-color-primary-light-9: #eaf5ee;
   --el-color-primary-dark-2: #126246; --el-bg-color: var(--app-surface);
-  --el-bg-color-page: var(--app-canvas); --el-fill-color-blank: var(--app-surface);
-  --el-fill-color-light: var(--app-surface-muted); --el-border-color: var(--app-border-strong);
+  --el-bg-color-overlay: var(--app-surface); --el-bg-color-page: var(--app-canvas);
+  --el-fill-color: var(--app-surface-muted); --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted); --el-fill-color-lighter: #26332b;
+  --el-fill-color-extra-light: #222e27; --el-border-color: var(--app-border-strong);
   --el-border-color-light: var(--app-border); --el-border-color-lighter: var(--app-border);
   --el-text-color-primary: var(--app-text); --el-text-color-regular: #46564e;
   --el-text-color-secondary: var(--app-text-muted); --el-text-color-placeholder: var(--app-text-subtle);
