@@ -323,7 +323,7 @@ onBeforeMount(loadData)
         <FavoriteDetailContent :favorite="detailItem" :tags="tags" :categories="categories" :image-urls="detailImageUrls" editable @edit="editFromDetail" />
       </div>
     </ElDialog>
-    <ElDialog v-model="dialogVisible" :title="editing ? '编辑收藏' : '新增收藏'" width="min(720px, 94vw)" destroy-on-close>
+    <ElDialog v-model="dialogVisible" :title="editing ? '编辑收藏' : '新增收藏'" width="min(720px, 94vw)" top="5vh"  destroy-on-close>
       <ElForm label-position="top">
         <ElFormItem label="标题" required>
           <ElInput v-model="form.title" maxlength="160" show-word-limit />
