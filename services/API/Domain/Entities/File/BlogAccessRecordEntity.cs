@@ -25,14 +25,14 @@ public sealed class BlogAccessRecordEntity
 
     public DateTimeOffset OccurredAt { get; init; } = DateTimeOffset.UtcNow;
 
-    public BlogAccessRecordEntity(Guid fileUid, string eventType, string ipAddress, string? userAgent, Guid? accountUid)
+    public BlogAccessRecordEntity(Guid FileUID, string EventType, string IPAddress, string? UserAgent, Guid? AccountUID)
     {
-        if (fileUid == Guid.Empty) throw new ArgumentException("博文 UID 不能为空。", nameof(fileUid));
-        FileUID = fileUid;
-        EventType = eventType;
-        IPAddress = ipAddress;
-        UserAgent = userAgent;
-        AccountUID = accountUid;
+        if (FileUID == Guid.Empty) throw new ArgumentException("博文 UID 不能为空。", nameof(FileUID));
+        this.FileUID = FileUID;
+        this.EventType = EventType;
+        this.IPAddress = IPAddress;
+        this.UserAgent = UserAgent;
+        this.AccountUID = AccountUID;
     }
 }
 
