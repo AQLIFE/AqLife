@@ -210,7 +210,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
     <ElDrawer v-model="mobileDrawerOpen" class="mobile-drawer"
       :title="mobilePanel === 'search' ? '搜索文章' : mobilePanel === 'sidebar' ? '文章目录' : '作者与博文'"
       :size="mobilePanel === 'account' ? 'min(92vw, 420px)' : 'min(90vw, 360px)'"
-      :append-to-body="true" destroy-on-close>
+      :append-to-body="true">
       <div v-if="mobilePanel === 'search'" class="mobile-drawer-search"><SearchBox /></div>
       <div v-else-if="mobilePanel === 'sidebar'" class="mobile-drawer-sidebar">
         <div v-if="route.meta.sidebarType === SidebarType.Preview && articleStore.isLoading" class="toc-skeleton">
@@ -238,8 +238,10 @@ const sideManager = computed((): { component: Component; props: object } | null 
   --el-color-primary-light-5: #8abda6; --el-color-primary-light-7: #bfddcd;
   --el-color-primary-light-8: #d1e8dc; --el-color-primary-light-9: #eaf5ee;
   --el-color-primary-dark-2: #126246; --el-bg-color: var(--app-surface);
-  --el-bg-color-page: var(--app-canvas); --el-fill-color-blank: var(--app-surface);
-  --el-fill-color-light: var(--app-surface-muted); --el-border-color: var(--app-border-strong);
+  --el-bg-color-overlay: var(--app-surface); --el-bg-color-page: var(--app-canvas);
+  --el-fill-color: var(--app-surface-muted); --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted); --el-fill-color-lighter: #f5f7f6;
+  --el-fill-color-extra-light: #fafbfa; --el-border-color: var(--app-border-strong);
   --el-border-color-light: var(--app-border); --el-border-color-lighter: var(--app-border);
   --el-text-color-primary: var(--app-text); --el-text-color-regular: #46564e;
   --el-text-color-secondary: var(--app-text-muted); --el-text-color-placeholder: var(--app-text-subtle);
@@ -255,8 +257,10 @@ const sideManager = computed((): { component: Component; props: object } | null 
   --el-color-primary-light-5: #9bdcbb; --el-color-primary-light-7: #345b46;
   --el-color-primary-light-8: #294536; --el-color-primary-light-9: #203c2e;
   --el-color-primary-dark-2: #9be0bb; --el-bg-color: var(--app-surface);
-  --el-bg-color-page: var(--app-canvas); --el-fill-color-blank: var(--app-surface);
-  --el-fill-color-light: var(--app-surface-muted); --el-border-color: var(--app-border-strong);
+  --el-bg-color-overlay: var(--app-surface); --el-bg-color-page: var(--app-canvas);
+  --el-fill-color: var(--app-surface-muted); --el-fill-color-blank: var(--app-surface);
+  --el-fill-color-light: var(--app-surface-muted); --el-fill-color-lighter: #26332b;
+  --el-fill-color-extra-light: #222e27; --el-border-color: var(--app-border-strong);
   --el-border-color-light: var(--app-border); --el-border-color-lighter: var(--app-border);
   --el-text-color-primary: var(--app-text); --el-text-color-regular: var(--app-text-muted);
   --el-text-color-secondary: var(--app-text-muted); --el-text-color-placeholder: var(--app-text-subtle);

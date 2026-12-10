@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using AqLife.Application.File;
@@ -16,6 +17,8 @@ using AqLife.Application.File.Upload;
 using AqLife.Application.Abstractions.Persistence;
 using AqLife.Domain.Entities;
 using AqLife.Shared.Tools;
+using AqLife.Infrastructure.Persistence;
+using AqLife.Domain.Entities.File;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
@@ -23,7 +26,7 @@ using System.Text.Json;
 namespace AqLife.Web.Controllers
 {
     [ApiController, Route("[Controller]"), Authorize]
-    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider, IDirectMultipartVideoUploadService directVideoUploads) : ControllerBase
+    public class FileController(IMediator mediator, IDataProtectionProvider dataProtectionProvider, FileReader fileReader, IDirectFileStorage directFileStorage, IOptions<FilePolicyOption> filePolicy, IEntityExistenceChecker<CategoryEntity> categoryExistence, FileExtensionContentTypeProvider contentTypeProvider, IDirectMultipartVideoUploadService directVideoUploads, AppStorage storage) : ControllerBase
     {
         [HttpGet("overview")]
         public async Task<FileOverviewDto> GetOverview([FromQuery] FileOverviewQuery query, CancellationToken ct)
@@ -45,7 +48,10 @@ namespace AqLife.Web.Controllers
             CancellationToken ct = default)
         {
             if (uid == Guid.Empty) throw new ArgumentException("无效的文件 UID。", nameof(uid));
-            return await fileReader.CreateAccessUrlAsync(uid, scope, download, ct);
+            var result = await fileReader.CreateAccessUrlAsync(uid, scope, download, ct);
+            if (scope == FileScope.Blog)
+                await RecordBlogAccessAsync(uid, BlogAccessEventType.Requested, ct);
+            return result;
         }
 
         /// <summary>
@@ -377,7 +383,30 @@ namespace AqLife.Web.Controllers
 
         [HttpPatch("preview/complete"), AllowAnonymous]
         public async Task<Guid> BlogViewed([FromQuery] BlogPreviewCompleteCommand command, CancellationToken ct)
-            => await mediator.Send(command, ct);
+        {
+            var uid = await mediator.Send(command, ct);
+            await RecordBlogAccessAsync(uid, BlogAccessEventType.ReadCompleted, ct);
+            return uid;
+        }
+
+        private async Task RecordBlogAccessAsync(Guid fileUid, string eventType, CancellationToken ct)
+        {
+            var forwardedIp = Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+            if (!IPAddress.TryParse(forwardedIp, out var clientIp))
+                clientIp = HttpContext.Connection.RemoteIpAddress;
+
+            var accountUid = User.Identity?.IsAuthenticated == true
+                ? User.TryGetAccountId()
+                : null;
+            var userAgent = Request.Headers.UserAgent.ToString();
+            storage.BlogAccessRecords.Add(new BlogAccessRecordEntity(
+                fileUid,
+                eventType,
+                clientIp?.ToString() ?? "unknown",
+                string.IsNullOrWhiteSpace(userAgent) ? null : userAgent[..Math.Min(userAgent.Length, 512)],
+                accountUid));
+            await storage.SaveChangesAsync(ct);
+        }
 
         [HttpPatch("tag")]
         public async Task<Guid> UpdateFileTag(UpdateFileTagCommand command, CancellationToken ct)

@@ -23,22 +23,38 @@ public sealed class CategorySearch(
     protected override IQueryable<CategoryEntity> GetQuery() => querySource.Query();
 
 
-    protected  override IQueryable<CategoryEntity> ApplyResultPolicy(
+    protected override IQueryable<CategoryEntity> ApplyResultPolicy(
         IQueryable<CategoryEntity> queryable, CategoryQuery query)
         => query.SearchType switch
         {
-            CategoryQueryType.Default => IsValid ? queryable.Include(e => e.Files).Include(e => e.Favorites) : queryable,
-            CategoryQueryType.File => IsValid
-                ? queryable.Include(e => e.Files) // include 所有文件,不用筛选发布状态,所以不再使用 ThenInclude
+            CategoryQueryType.Default => IsValid
+                ? queryable
+                    .Include(e => e.Files)
+                    .Include(e => e.Favorites)
                 : queryable
+                    .Where(e => e.Files.Any() || e.Favorites.Any())
+                    .Include(e => e.Files)
+                    .Include(e => e.Favorites),
+            CategoryQueryType.File => IsValid
+                ? queryable
+                    .Where(e => e.Files.Any())
+                    .Include(e => e.Files) // include 所有文件,不用筛选发布状态,所以不再使用 ThenInclude
+                : queryable
+                    .Where(e => e.Files.Any(f =>
+                        !f.IsTemplate && f.PublishMeta.PublishStatus == FileStatus.Published &&
+                        options.Value.AllowedBlogExtensions.Contains(f.Extension)))
                     .Include(e => e.Files.Where(f =>
                         !f.IsTemplate && f.PublishMeta.PublishStatus == FileStatus.Published &&
                         options.Value.AllowedBlogExtensions.Contains(f.Extension)))
                     .ThenInclude(f => f.PublishMeta),
 
             CategoryQueryType.Favorite => IsValid
-                ? queryable.Include(e => e.Favorites)
-                : queryable.Include(e => e.Favorites.Where(f => f.IsPublished)),
+                ? queryable
+                    .Where(e => e.Favorites.Any())
+                    .Include(e => e.Favorites)
+                : queryable
+                    .Where(e => e.Favorites.Any(f => f.IsPublished))
+                    .Include(e => e.Favorites.Where(f => f.IsPublished)),
 
             _ => throw new RequestFailException("Invalid search type")
         };

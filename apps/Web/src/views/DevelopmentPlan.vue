@@ -108,7 +108,7 @@ function statusClass(todo: TodoDto) {
   if (statusValue(todo) === 2) return 'active'
   return 'pending'
 }
-async function loadRoadmap(planId = selectedPlanId.value) {
+async function loadRoadmap(planId = selectedPlanId.value, showLoading = true) {
   const currentVersion = ++roadmapRequestVersion
   if (!planId) {
     roadmap.value = null
@@ -120,7 +120,7 @@ async function loadRoadmap(planId = selectedPlanId.value) {
   roadmap.value = null
   selectedId.value = ''
   mobileDetailOpen.value = false
-  loading.value = true
+  if (showLoading) loading.value = true
   try {
     const result = await api.apiTodoRoadmapGet({ planId })
     if (currentVersion === roadmapRequestVersion) roadmap.value = result
@@ -136,16 +136,25 @@ async function refresh() {
   loading.value = true
   try {
     await store.fetchPlans()
-    await loadRoadmap()
+    await loadRoadmap(selectedPlanId.value, false)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '公开计划加载失败')
   } finally { loading.value = false }
 }
 async function changePlan(planId: string) {
   const currentChange = ++planChangeVersion
-  await store.selectPlan(planId)
-  if (currentChange !== planChangeVersion) return
-  await loadRoadmap(planId)
+  loading.value = true
+  try {
+    await store.selectPlan(planId)
+    if (currentChange !== planChangeVersion) return
+    await loadRoadmap(planId, false)
+  } catch (error) {
+    if (currentChange === planChangeVersion) {
+      ElMessage.error(error instanceof Error ? error.message : '计划切换失败')
+    }
+  } finally {
+    if (currentChange === planChangeVersion) loading.value = false
+  }
 }
 function handleCanvasKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && canvasFullscreen.value && !mobileDetailOpen.value) {

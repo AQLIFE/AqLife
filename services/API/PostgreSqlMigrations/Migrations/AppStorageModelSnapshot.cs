@@ -420,6 +420,21 @@ namespace PostgreSqlMigrations.Migrations
                     b.ToTable("FavoriteTags");
                 });
 
+            modelBuilder.Entity("AqLife.Domain.Entities.File.BlogAccessRecordEntity", b =>
+                {
+                    b.Property<Guid>("UID").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<Guid>("FileUID").HasColumnType("uuid");
+                    b.Property<Guid?>("AccountUID").HasColumnType("uuid");
+                    b.Property<string>("EventType").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)");
+                    b.Property<string>("IPAddress").IsRequired().HasMaxLength(45).HasColumnType("character varying(45)");
+                    b.Property<string>("UserAgent").HasMaxLength(512).HasColumnType("character varying(512)");
+                    b.Property<DateTimeOffset>("OccurredAt").HasColumnType("timestamp with time zone");
+                    b.HasKey("UID");
+                    b.HasIndex("FileUID", "OccurredAt");
+                    b.HasIndex("IPAddress", "OccurredAt");
+                    b.ToTable("BlogAccessRecords");
+                });
+
             modelBuilder.Entity("AqLife.Domain.Entities.File.FileMetaEntity", b =>
                 {
                     b.Property<Guid>("UID")
