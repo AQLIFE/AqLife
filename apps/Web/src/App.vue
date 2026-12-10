@@ -210,7 +210,7 @@ const sideManager = computed((): { component: Component; props: object } | null 
     <ElDrawer v-model="mobileDrawerOpen" class="mobile-drawer"
       :title="mobilePanel === 'search' ? '搜索文章' : mobilePanel === 'sidebar' ? '文章目录' : '作者与博文'"
       :size="mobilePanel === 'account' ? 'min(92vw, 420px)' : 'min(90vw, 360px)'"
-      :append-to-body="true" destroy-on-close>
+      :append-to-body="true">
       <div v-if="mobilePanel === 'search'" class="mobile-drawer-search"><SearchBox /></div>
       <div v-else-if="mobilePanel === 'sidebar'" class="mobile-drawer-sidebar">
         <div v-if="route.meta.sidebarType === SidebarType.Preview && articleStore.isLoading" class="toc-skeleton">
