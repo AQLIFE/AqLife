@@ -2,6 +2,14 @@
   backdrop-filter: blur(1px);
 }
 
+html[data-theme='dark'] .el-loading-mask {
+  background-color: rgb(12 18 15 / 78%);
+}
+
+html[data-theme='dark'] .el-loading-spinner .path {
+  stroke: var(--el-color-primary);
+}
+
 .el-loading-spinner .el-loading-text {
   margin-top: 10px;
   color: var(--el-text-color-secondary);
