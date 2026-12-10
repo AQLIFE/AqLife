@@ -35,13 +35,6 @@ public class FileNameConsistencyValidtor(ISearch<FileQuery, PageResult<FileDto>,
     }
 }
 
-public class UpdateFileTagValidator(IEntityExistenceChecker<TagEntity> tags) : AbstractValidator<UpdateFileTagCommand>
-{
-    protected override string ErrorMessage { init; get; } = "一个或多个关联标签不存在";
-    protected override Task<bool> IsValidAsync(UpdateFileTagCommand command, CancellationToken ct)
-        => tags.AllExistAsync(command.tags.Where(id => id != Guid.Empty).Distinct(), ct);
-}
-
 public class UpdateFileCategoryValidator(IEntityExistenceChecker<CategoryEntity> categories) : AbstractValidator<UpdateFileCategoryCommand>
 {
     protected override string ErrorMessage { init; get; } = "预期分类不存在";
