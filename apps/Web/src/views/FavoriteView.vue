@@ -5,7 +5,7 @@ import { useFavoriteStore } from '@/stores/favoriteStore'
 import { useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage, ElOption, ElSelect, ElTag, ElScrollbar } from 'element-plus'
 import { ArrowRight, Refresh } from '@element-plus/icons-vue'
-import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
+import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type FavoriteDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 
 const router = useRouter()
@@ -17,7 +17,6 @@ const categoryApi = new CategoryApi(apiConfiguration)
 const favoriteStore = useFavoriteStore()
 const { items, tags, categories, loading, loadError, hasMore, page, selectedCategory, selectedTag, imageUrls, loaded, filtersLoaded } = storeToRefs(favoriteStore)
 let requestVersion = 0
-const objectUrls = new Set<string>()
 
 
 const tagName = (id: string) => tags.value.find(tag => tag.uid === id)?.name ?? '标签'
@@ -68,7 +67,6 @@ async function loadImages(favorites: FavoriteDto[], version: number) {
         URL.revokeObjectURL(url)
         return
       }
-      objectUrls.add(url)
       imageUrls.value[uid] = url
     } catch {
       // 收藏条目仍保留文字内容；文件可能已被删除或不再公开。
@@ -167,7 +165,7 @@ onBeforeMount(async () => {
 </template>
 
 <style scoped>
-.archive-scrollbar { width:100%; height:100%; }
+.archive-scrollbar { display:block; width:100%; height:100%; }
 .archive-scrollbar :deep(.el-scrollbar__wrap) { overflow-x:hidden; }
 .archive-scrollbar :deep(.el-scrollbar__view) { min-height:100%; }
 .archive-page {
