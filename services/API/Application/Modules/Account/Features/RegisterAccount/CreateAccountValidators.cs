@@ -11,8 +11,8 @@ namespace AqLife.Application.Account.Validator
     public class CreateAccount_InvalidName_ShouldRejectValidator : AbstractValidator<CreateAccountCommand>
     {
         protected override string ErrorMessage { init; get; } = "账户名称不允许存在空格";
-        protected override async Task<bool> IsValidAsync(CreateAccountCommand command, CancellationToken ct)
-        => !string.IsNullOrWhiteSpace(command.Name) && command.Name.All(c => !char.IsWhiteSpace(c));
+        protected override Task<bool> IsValidAsync(CreateAccountCommand command, CancellationToken ct)
+        => Task.FromResult(!string.IsNullOrWhiteSpace(command.Name) && command.Name.All(c => !char.IsWhiteSpace(c)));
     }
 
     /// <summary>

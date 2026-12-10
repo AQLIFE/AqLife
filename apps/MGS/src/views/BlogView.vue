@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { notify, useLoadingTask } from '@aqlife/ui-shared'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElButton, ElDatePicker, ElMessageBox, ElSegmented, ElSelect, ElOption } from 'element-plus'
+import { ElButton, ElDatePicker, ElMessageBox, ElSegmented, ElSelect, ElOption, ElInput } from 'element-plus'
 import { Edit, Check, Lock, Delete } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { useRoute, useRouter } from 'vue-router'
@@ -29,6 +29,9 @@ const categoryApi = new CategoryApi(apiConfiguration)
 const categories = ref<CategoryDto[]>([])
 const selectedCategory = ref('')
 const categorySaving = ref(false)
+const categoryCreating = ref(false)
+const isAddingCategory = ref(false)
+const newCategoryName = ref('')
 const fileStore = useFileStore()
 const videoInput = ref<HTMLInputElement>()
 const { items: videoUploads, busy: videoUploading, addFiles: queueVideos, retry: retryVideoUpload, waitForAll: waitForVideoUploads } = useMarkdownVideoUploadQueue(() => editor, fileApi)
@@ -232,6 +235,46 @@ async function loadCategories() {
   }
 }
 
+function beginAddCategory() {
+  newCategoryName.value = ''
+  isAddingCategory.value = true
+}
+
+function cancelAddCategory() {
+  newCategoryName.value = ''
+  isAddingCategory.value = false
+}
+
+async function commitNewCategory() {
+  const name = newCategoryName.value.trim()
+  if (!name || categoryCreating.value) return
+
+  try {
+    categoryCreating.value = true
+    const uid = await categoryApi.apiCategoryPost({
+      createCategoryCommand: { name, desc: '', parentId: null },
+    })
+
+    await loadCategories()
+    if (!categories.value.some(category => category.uid === uid)) {
+      categories.value.push({
+        uid,
+        categoryName: name,
+        categoryDescription: '',
+        parentId: null,
+      } as CategoryDto)
+    }
+
+    cancelAddCategory()
+    selectedCategory.value = uid
+    await onCategoryChanged(uid)
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '创建分类失败')
+  } finally {
+    categoryCreating.value = false
+  }
+}
+
 async function onCategoryChanged(value: string | undefined) {
   const current = file.value
   if (!current?.uid || categorySaving.value) return
@@ -239,15 +282,10 @@ async function onCategoryChanged(value: string | undefined) {
   const previousCategory = current.category?.uid ?? ''
   if ((value ?? '') === previousCategory) return
 
-  const tagIds = (current.tags ?? [])
-    .map(tag => tag.uid)
-    .filter((uid): uid is string => !!uid && uid !== previousCategory)
-  if (value) tagIds.push(value)
-
   try {
     categorySaving.value = true
-    const uid = await fileApi.apiFileTagPatch({
-      updateFileTagCommand: { uid: current.uid, tags: [...new Set(tagIds)] },
+    const uid = await fileApi.apiFileCategoryPatch({
+      updateFileCategoryCommand: { uid: current.uid, categoryId: value ?? null },
     })
     const latest = await fileApi.apiFileGet({ uID: uid })
     const updated = latest.items?.[0]
@@ -492,7 +530,7 @@ onBeforeUnmount(() => {
             filterable
             placeholder="分类"
             class="blog-category-select"
-            :disabled="categorySaving || publishing || scheduling"
+            :disabled="categorySaving || categoryCreating || publishing || scheduling"
             @change="onCategoryChanged"
           >
             <ElOption
@@ -501,6 +539,30 @@ onBeforeUnmount(() => {
               :label="category.categoryName ?? '未命名分类'"
               :value="category.uid ?? ''"
             />
+            <template #footer>
+              <ElButton v-if="!isAddingCategory" text bg size="small" @click="beginAddCategory">
+                添加分类
+              </ElButton>
+              <template v-else>
+                <ElInput
+                  v-model="newCategoryName"
+                  size="small"
+                  maxlength="32"
+                  show-word-limit
+                  placeholder="输入分类名称"
+                  :disabled="categoryCreating"
+                  @keyup.enter="commitNewCategory"
+                />
+                <div class="category-select-footer-actions">
+                  <ElButton type="primary" size="small" :loading="categoryCreating" :disabled="!newCategoryName.trim()" @click="commitNewCategory">
+                    确认
+                  </ElButton>
+                  <ElButton size="small" :disabled="categoryCreating" @click="cancelAddCategory">
+                    取消
+                  </ElButton>
+                </div>
+              </template>
+            </template>
           </ElSelect>
           <TagSelect
             class="blog-tag-select"
@@ -625,6 +687,13 @@ onBeforeUnmount(() => {
 .publish-control :deep(.blog-category-select) {
   width: 150px;
   min-width: 120px;
+}
+
+.category-select-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .publish-control :deep(.blog-tag-select) {

@@ -383,6 +383,10 @@ namespace AqLife.Web.Controllers
         public async Task<Guid> UpdateFileTag(UpdateFileTagCommand command, CancellationToken ct)
             => await mediator.Send(command, ct);
 
+        [HttpPatch("category")]
+        public async Task<Guid> UpdateFileCategory(UpdateFileCategoryCommand command, CancellationToken ct)
+            => await mediator.Send(command, ct);
+
         [HttpDelete]
         public async Task DeleteFile(DeleteFileCommand command, CancellationToken ct)
             => await mediator.Send(command, ct);

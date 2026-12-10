@@ -4,6 +4,7 @@ using AqLife.Domain.Entities.Favorite;
 using AqLife.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Core.Metadata;
 
 namespace AqLife.Application.Favorite.Handler
 {
@@ -31,13 +32,10 @@ namespace AqLife.Application.Favorite.Handler
                 entity.Media.Add(new FavoriteMediaEntity(item.FileId, entity.UID, sortOrder: item.SortOrder));
             }
 
-            entity.Tags.Clear();
-            foreach (var tagId in (command.TagIds ?? [])
-                .Where(id => id != Guid.Empty)
-                .Distinct())
-            {
-                entity.Tags.Add(new FavoriteTagEntity(entity.UID, tagId));
-            }
+            MetadataRelationshipUpdater.ReplaceTags(
+                entity.Tags,
+                command.TagIds,
+                tagId => new FavoriteTagEntity(entity.UID, tagId));
 
             return entity.UID;
         }

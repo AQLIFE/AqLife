@@ -16,8 +16,8 @@ namespace AqLife.Application.File.Validator
     public class FileTypeValidator<T>(IOptions<FilePolicyOption> options) : AbstractValidator<T> where T : IHasFormFiles
     {
         protected override string ErrorMessage { init; get; } = "不允许上传的文件类型";
-        protected override async Task<bool> IsValidAsync(T command, CancellationToken ct)
-            => command.GetFiles().All(e => options.Value.AllowedUpload.Contains(Path.GetExtension(e.FileName).ToLowerInvariant()));
+        protected override Task<bool> IsValidAsync(T command, CancellationToken ct)
+            => Task.FromResult(command.GetFiles().All(e => options.Value.AllowedUpload.Contains(Path.GetExtension(e.FileName).ToLowerInvariant())));
     }
     /// <summary>
     /// 文件上传策略：普通文件和视频使用独立大小上限
@@ -26,7 +26,7 @@ namespace AqLife.Application.File.Validator
     public class FileSizeValidator<T>(IOptions<FilePolicyOption> options, ILogger<FileSizeValidator<T>> logger) : AbstractValidator<T> where T : IHasFormFiles
     {
         protected override string ErrorMessage { init; get; } = "文件大小超出对应类型的上传限制";
-        protected override async Task<bool> IsValidAsync(T command, CancellationToken ct)
+        protected override Task<bool> IsValidAsync(T command, CancellationToken ct)
         {
             var policy = options.Value;
             long regularLimit = options.Value.DefaultFileSize;
@@ -36,13 +36,13 @@ namespace AqLife.Application.File.Validator
             logger.LogDebug("Checking file size limits: regular={RegularLimit} bytes, video={VideoLimit} bytes",
                 regularLimit, videoLimit);
 
-            return files.All(file =>
+            return Task.FromResult(files.All(file =>
             {
                 var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var isVideo = policy.AllowedVideoExtensions.Contains(extension);
                 var limit = isVideo ? videoLimit : regularLimit;
                 return file.Length > 0 && limit > 0 && file.Length <= limit;
-            });
+            }));
         }
     }
 
@@ -54,11 +54,11 @@ namespace AqLife.Application.File.Validator
     public class FileDuplicateValidator<T> : AbstractValidator<T> where T : IHasFormFiles
     {
         protected override string ErrorMessage { init; get; } = "文件重复";
-        protected override async Task<bool> IsValidAsync(T command, CancellationToken ct)
+        protected override Task<bool> IsValidAsync(T command, CancellationToken ct)
         {
             var files = command.GetFiles();
             var keys = files.Select(f => (Name: f.FileName.Trim().ToLowerInvariant(), f.Length)).ToList();
-            return keys.Count == keys.Distinct().Count();
+            return Task.FromResult(keys.Count == keys.Distinct().Count());
         }
 
     }
@@ -66,19 +66,19 @@ namespace AqLife.Application.File.Validator
     public class FileTemplateValidator(IOptions<FilePolicyOption> options, ILogger<FileTemplateValidator> logger) : AbstractValidator<CreateFileCommand>
     {
         protected override string ErrorMessage { init; get; } = "非 md 文件,禁止标记为模板文件";
-        protected override async Task<bool> IsValidAsync(CreateFileCommand command, CancellationToken ct)
+        protected override Task<bool> IsValidAsync(CreateFileCommand command, CancellationToken ct)
         {
             logger.LogDebug("Checking file template validation for command: {Command}", command);
-            return command.GetFiles().All(e =>
+            return Task.FromResult(command.GetFiles().All(e =>
                 options.Value.AllowedBlogExtensions.Contains(Path.GetExtension(e.FileName).ToLowerInvariant()) || !command.IsTemplate
-            );
+            ));
         }
     }
 
     public class FileListValidator : AbstractValidator<UploadFilesCommand>
     {
         protected override string ErrorMessage { init; get; } = "禁止空上传";
-        protected override async Task<bool> IsValidAsync(UploadFilesCommand command, CancellationToken ct)
-        => command.GetFiles().Count() > 0;
+        protected override Task<bool> IsValidAsync(UploadFilesCommand command, CancellationToken ct)
+        => Task.FromResult(command.GetFiles().Count() > 0);
     }
 }

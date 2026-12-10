@@ -646,7 +646,7 @@ public sealed class AuthController(
 
     private IActionResult RedirectToFrontend(params (string Key, string Value)[] query)
     {
-        var parameters = query.ToDictionary(item => item.Key, item => item.Value);
+        var parameters = query.ToDictionary(item => item.Key, item => (string?)item.Value);
         return Redirect(QueryHelpers.AddQueryString(_options.FrontendCallbackUrl, parameters));
     }
 

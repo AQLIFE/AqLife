@@ -51,8 +51,8 @@ public sealed class AddTodoDependencyPlanLegalityValidator(AqLife.Application.Ab
 public sealed class AddTodoDependencyLegalityValidator : AbstractValidator<AddTodoDependencyCommand>
 {
     protected override string ErrorMessage { init; get; } = "目标任务不能是自身的依赖";
-    protected override async Task<bool> IsValidAsync(AddTodoDependencyCommand command, CancellationToken ct)
-    => command.PredecessorId != command.SuccessorId;
+    protected override Task<bool> IsValidAsync(AddTodoDependencyCommand command, CancellationToken ct)
+    => Task.FromResult(command.PredecessorId != command.SuccessorId);
     protected override Exception CreateException(string message) => new ResourceNotFoundException(message);
 }
 

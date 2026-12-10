@@ -25,13 +25,13 @@ public sealed class UpdateDevelopmentPlanExistsValidator(IPlanPersistence persis
 public sealed class UpdateDevelopmentPlanNameValidator() : AbstractValidator<UpdateDevelopmentPlanCommand>
 {
     protected override string ErrorMessage { init; get; } = "开发计划名称不能为空且不能超过 128 个字符";
-    protected override async Task<bool> IsValidAsync(UpdateDevelopmentPlanCommand command, CancellationToken ct)
-        => !string.IsNullOrWhiteSpace(command.Name) && command.Name.Trim().Length <= 128;
+    protected override Task<bool> IsValidAsync(UpdateDevelopmentPlanCommand command, CancellationToken ct)
+        => Task.FromResult(!string.IsNullOrWhiteSpace(command.Name) && command.Name.Trim().Length <= 128);
 }
 
 public sealed class UpdateDevelopmentPlanDescriptionValidator() : AbstractValidator<UpdateDevelopmentPlanCommand>
 {
     protected override string ErrorMessage { init; get; } = "开发计划描述不能超过 2000 个字符";
-    protected override async Task<bool> IsValidAsync(UpdateDevelopmentPlanCommand command, CancellationToken ct)
-        => command.Description is null || command.Description.Length <= 2000;
+    protected override Task<bool> IsValidAsync(UpdateDevelopmentPlanCommand command, CancellationToken ct)
+        => Task.FromResult(command.Description is null || command.Description.Length <= 2000);
 }

@@ -11,8 +11,8 @@ namespace AqLife.Application.Category.Validator
     {
         protected override string ErrorMessage { init; get; } = "不允许删除默认分类";
 
-        protected override async Task<bool> IsValidAsync(DeleteCategoryCommand command, CancellationToken ct)
-            => command.UID != CategoryEntity.DefaultCategoryId;
+        protected override Task<bool> IsValidAsync(DeleteCategoryCommand command, CancellationToken ct)
+            => Task.FromResult(command.UID != CategoryEntity.DefaultCategoryId);
     }
 
     public sealed class DeleteCategoryQuoteValidator(

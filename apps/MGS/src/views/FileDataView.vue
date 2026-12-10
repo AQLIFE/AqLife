@@ -400,15 +400,10 @@ async function onImageCategoryChanged(value: string | undefined) {
   const previousCategory = current.category?.uid ?? ''
   if ((value ?? '') === previousCategory) return
 
-  const tagIds = (current.tags ?? [])
-    .map(tag => tag.uid)
-    .filter((uid): uid is string => !!uid && uid !== previousCategory)
-  if (value) tagIds.push(value)
-
   try {
     imageSaving.value = true
-    const uid = await fileApi.apiFileTagPatch({
-      updateFileTagCommand: { uid: current.uid, tags: [...new Set(tagIds)] },
+    const uid = await fileApi.apiFileCategoryPatch({
+      updateFileCategoryCommand: { uid: current.uid, categoryId: value ?? null },
     })
     const latest = await fileApi.apiFileGet({ uID: uid })
     const updated = latest.items?.[0]
@@ -432,10 +427,7 @@ async function onImageTagsChanged(value: FileDto['tags']) {
 
   try {
     imageSaving.value = true
-    const tagsWithCategory = current.category?.uid
-      ? [...value, { uid: current.category.uid } as TagDto]
-      : value
-    const updated = await new FileTagUpdateWorkflow(current, tagsWithCategory, fileApi, fileStore).run()
+    const updated = await new FileTagUpdateWorkflow(current, value, fileApi, fileStore).run()
     activeImageFile.value = updated
     imageSelectedTags.value = updated.tags ?? []
     notify.success('文件标签已更新')

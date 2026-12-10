@@ -54,19 +54,32 @@ public static class ApplicationExtensions
         // Commands live in their respective module assemblies, not in the marker-contract assembly.
         var commandTypes = applicationTypes
             .Where(type => !type.IsAbstract && !type.IsInterface)
-            .Where(type => type.GetInterfaces().Any(@interface =>
-                @interface.IsGenericType &&
-                @interface.GetGenericTypeDefinition() == typeof(IRequireValidEntity<>)));
+            .ToArray();
 
         foreach (var commandType in commandTypes)
         {
-            var entityType = commandType.GetInterfaces()
-                .First(@interface => @interface.IsGenericType &&
-                    @interface.GetGenericTypeDefinition() == typeof(IRequireValidEntity<>))
-                .GetGenericArguments()[0];
+            var entityMarker = commandType.GetInterfaces()
+                .FirstOrDefault(@interface => @interface.IsGenericType &&
+                    @interface.GetGenericTypeDefinition() == typeof(IRequireValidEntity<>));
 
-            var validatorType = typeof(ExistenceValidator<,>).MakeGenericType(commandType, entityType);
-            services.AddScoped(typeof(IValidator<>).MakeGenericType(commandType), validatorType);
+            if (entityMarker is not null)
+            {
+                var entityType = entityMarker.GetGenericArguments()[0];
+                var validatorType = typeof(ExistenceValidator<,>).MakeGenericType(commandType, entityType);
+                services.AddScoped(typeof(IValidator<>).MakeGenericType(commandType), validatorType);
+            }
+
+            // A request may require existence checks for more than one related entity type.
+            var entityCollectionMarkers = commandType.GetInterfaces()
+                .Where(@interface => @interface.IsGenericType &&
+                    @interface.GetGenericTypeDefinition() == typeof(IRequireValidEntities<>));
+
+            foreach (var marker in entityCollectionMarkers)
+            {
+                var entityType = marker.GetGenericArguments()[0];
+                var validatorType = typeof(EntitiesExistenceValidator<,>).MakeGenericType(commandType, entityType);
+                services.AddScoped(typeof(IValidator<>).MakeGenericType(commandType), validatorType);
+            }
         }
 
         return services;

@@ -1,33 +1,10 @@
 using AqLife.Application.Abstractions.Persistence;
 using AqLife.Application.Favorite;
 using AqLife.Domain.Entities;
-using AqLife.Domain.Entities.File;
 using Core.Validators;
 
 namespace AqLife.Application.Favorite.Validator
 {
-    public class CreateValidTagsFavoriteValidator(IEntityExistenceChecker<TagEntity> tags)
-        : AbstractValidator<CreateFavoriteCommand>
-    {
-        protected override string ErrorMessage { init; get; } = "一个或多个关联标签不存在";
-        protected override async Task<bool> IsValidAsync(CreateFavoriteCommand command, CancellationToken ct)
-        {
-            var ids = (command.TagIds ?? []).Where(id => id != Guid.Empty).Distinct().ToArray();
-            return await tags.AllExistAsync(ids, ct);
-        }
-    }
-
-    public class CreateValidMediasFavoriteValidator(IEntityExistenceChecker<FileMetaEntity> files)
-        : AbstractValidator<CreateFavoriteCommand>
-    {
-        protected override string ErrorMessage { init; get; } = "一个或多个关联文件不存在";
-        protected override async Task<bool> IsValidAsync(CreateFavoriteCommand command, CancellationToken ct)
-        {
-            var ids = (command.Media ?? []).Where(id => id != Guid.Empty).Distinct().ToArray();
-            return await files.AllExistAsync(ids, ct);
-        }
-    }
-
     public class CreateValidCategoryFavoriteValidator(IEntityExistenceChecker<CategoryEntity> categories)
         : AbstractValidator<CreateFavoriteCommand>
     {

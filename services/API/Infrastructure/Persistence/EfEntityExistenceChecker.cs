@@ -18,6 +18,6 @@ public sealed class EfEntityExistenceChecker<TEntity>(AppStorage dbContext) : IE
 
         var count = await dbContext.Set<TEntity>()
             .CountAsync(entity => ids.Contains(entity.UID), cancellationToken);
-        return count == ids.Length;
+        return count == ids.Length;  
     }
 }

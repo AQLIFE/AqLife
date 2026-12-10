@@ -18,10 +18,8 @@ public sealed class ArchiveDevelopmentPlanExistsValidator(AqLife.Application.Abs
 public sealed class ArchiveDevelopmentPlanNotDefaultValidator() : AbstractValidator<ArchiveDevelopmentPlanCommand>
 {
     protected override string ErrorMessage { init; get; } = "默认开发计划不能归档";
-    protected override async Task<bool> IsValidAsync(ArchiveDevelopmentPlanCommand command, CancellationToken ct)
-    {
-        return command.UID != DevelopmentPlanEntity.DefaultPlanId;
-    }
+    protected override Task<bool> IsValidAsync(ArchiveDevelopmentPlanCommand command, CancellationToken ct)
+        => Task.FromResult(command.UID != DevelopmentPlanEntity.DefaultPlanId);
     protected override Exception CreateException(string message) => new DomainLegalityException(message);
 
 }

@@ -52,8 +52,16 @@ public class FavoriteItemEntity : IEntity
         Description = description ?? this.Description;
         SourceUrl = (string.IsNullOrWhiteSpace(sourceUrl)  || sourceUrl is null)? null : sourceUrl.Trim();
         SortOrder = sortOrder;
-        if (categoryUID is Guid id) CategoryUID = id ;
+        if (categoryUID is Guid id) SetCategory(id);
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Sets the category using the same domain operation as file metadata.
+    /// </summary>
+    public void SetCategory(Guid? categoryUID = null)
+    {
+        CategoryUID = categoryUID ?? CategoryEntity.DefaultCategoryId;
     }
 
     public void SetPublished(bool published)
