@@ -15,10 +15,12 @@ public class EntitiesExistenceValidator<TRequest, TEntity>(
 {
     protected override string ErrorMessage { init; get; } = "一个或多个关联资源不存在";
 
-    protected override Task<bool> IsValidAsync(TRequest query, CancellationToken ct)
-        => existenceChecker.AllExistAsync(
-            query.EntityUIDs.Where(uid => uid != Guid.Empty).Distinct(),
-            ct);
+    protected override async Task<bool> IsValidAsync(TRequest query, CancellationToken ct)
+    {
+        var entityUIDs = query.EntityUIDs.Distinct().ToArray();
+        if (entityUIDs.Any(uid => uid == Guid.Empty)) return false;
+        return await existenceChecker.AllExistAsync(entityUIDs, ct);
+    }
 
     protected override Exception CreateException(string message)
         => new ResourceNotFoundException(message);

@@ -16,8 +16,8 @@ public record UpdateFileTagCommand(Guid UID, IEnumerable<Guid> tags)
     : IRequireValidEntity<FileMetaEntity>, IRequireValidEntities<TagEntity>, IUpdateCommand
 {
     public IEnumerable<Guid> EntityUIDs
-        => tags.Where(uid => uid != Guid.Empty).Distinct();
+        => tags.Distinct();
 }
 
-public record UpdateFileCategoryCommand(Guid UID, Guid categoryId)
+public record UpdateFileCategoryCommand(Guid UID, Guid? categoryId)
     : IRequireValidEntity<FileMetaEntity>, IUpdateCommand;

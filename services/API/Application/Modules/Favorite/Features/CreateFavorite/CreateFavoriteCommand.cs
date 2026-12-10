@@ -19,8 +19,8 @@ public record CreateFavoriteCommand(
     IRequireValidEntities<FileMetaEntity>
 {
     IEnumerable<Guid> IRequireValidEntities<TagEntity>.EntityUIDs
-        => (TagIds ?? []).Where(uid => uid != Guid.Empty).Distinct();
+        => (TagIds ?? []).Distinct();
 
     IEnumerable<Guid> IRequireValidEntities<FileMetaEntity>.EntityUIDs
-        => (Media ?? []).Where(uid => uid != Guid.Empty).Distinct();
+        => (Media ?? []).Distinct();
 }

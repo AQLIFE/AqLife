@@ -201,6 +201,10 @@ export interface ApiFileSchedulePatchRequest {
     scheduledFileCommand?: ScheduledFileCommand;
 }
 
+export interface ApiFileCategoryPatchRequest {
+    updateFileCategoryCommand?: { uid?: string; categoryId?: string | null };
+}
+
 export interface ApiFileTagPatchRequest {
     updateFileTagCommand?: UpdateFileTagCommand;
 }
@@ -723,6 +727,17 @@ export interface FileApiInterface {
     /**
      */
     apiFileSchedulePatch(requestParameters: ApiFileSchedulePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
+
+    /**
+     * Creates request options for apiFileCategoryPatch without sending the request
+     * @throws {RequiredError}
+     * @memberof FileApiInterface
+     */
+    apiFileCategoryPatchRequestOpts(requestParameters: ApiFileCategoryPatchRequest): Promise<runtime.RequestOpts>;
+
+    apiFileCategoryPatchRaw(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
+
+    apiFileCategoryPatch(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
 
     /**
      * Creates request options for apiFileTagPatch without sending the request
@@ -1843,6 +1858,37 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
      */
     async apiFileSchedulePatch(requestParameters: ApiFileSchedulePatchRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
         const response = await this.apiFileSchedulePatchRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileCategoryPatch without sending the request
+     */
+    async apiFileCategoryPatchRequestOpts(requestParameters: ApiFileCategoryPatchRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+        const headerParameters: runtime.HTTPHeaders = {};
+        headerParameters['Content-Type'] = 'application/json';
+        return {
+            path: `/api/File/category`,
+            method: 'PATCH',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['updateFileCategoryCommand'],
+        };
+    }
+
+    async apiFileCategoryPatchRaw(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.apiFileCategoryPatchRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    async apiFileCategoryPatch(requestParameters: ApiFileCategoryPatchRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.apiFileCategoryPatchRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

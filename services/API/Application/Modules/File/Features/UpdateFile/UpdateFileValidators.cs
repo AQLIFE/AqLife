@@ -39,5 +39,7 @@ public class UpdateFileCategoryValidator(IEntityExistenceChecker<CategoryEntity>
 {
     protected override string ErrorMessage { init; get; } = "预期分类不存在";
     protected override Task<bool> IsValidAsync(UpdateFileCategoryCommand command, CancellationToken ct)
-        => categories.ExistsAsync(command.categoryId, ct);
+        => command.categoryId is null
+            ? Task.FromResult(true)
+            : categories.ExistsAsync(command.categoryId.Value, ct);
 }
