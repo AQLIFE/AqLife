@@ -30,7 +30,7 @@
         </div>
         <div v-if="leftPanelView === 'templates' || (!creatingArticle && !creatingTemplate)" class="template-list">
           <div v-for="item in templates" :key="item.uid" class="template-card" :class="{ active: item.uid === selectedTemplate?.uid }" role="button" tabindex="0"
-            @click="selectTemplate(item.uid!)" @keydown.enter="selectTemplate(item.uid!)" @contextmenu.prevent.stop="deleteTemplate(item)">
+            @click="selectTemplate(item.uid!)" @keydown.enter="selectTemplate(item.uid!)">
             <div class="template-card-main">
               <div class="template-icon">M</div>
               <div class="template-info">
@@ -46,6 +46,7 @@
               <template v-else>
                 <ElButton circle text :icon="Edit" title="编辑模板" aria-label="编辑模板" @click.stop="startEditingTemplate(item)" />
                 <ElButton circle text :icon="Paperclip" title="基于此模板新建博文" aria-label="基于此模板新建博文" @click.stop="startArticleFromTemplate(item)" />
+                <ElButton circle text type="danger" :icon="Delete" title="删除模板" aria-label="删除模板" @click.stop="deleteTemplate(item)" />
               </template>
             </div>
           </div>
@@ -56,7 +57,7 @@
           </button>
           <div v-if="!tableOfContents.length" class="chapter-empty">正文中还没有 Markdown 标题</div>
         </div>
-        <div v-if="leftPanelView === 'templates' && !creatingArticle && !creatingTemplate" class="panel-tip"><ElIcon><InfoFilled /></ElIcon><span>右键模板卡片可删除；回形针按钮可直接使用该模板新建博文。</span></div>
+        <div v-if="leftPanelView === 'templates' && !creatingArticle && !creatingTemplate" class="panel-tip"><ElIcon><InfoFilled /></ElIcon><span>使用卡片下方的图标按钮编辑、引用或删除模板。</span></div>
       </aside>
 
       <main class="editor-panel">
@@ -172,7 +173,7 @@ import {
   ElMessageBox,
   ElTag,
 } from 'element-plus'
-import { ArrowDown, Check, Close, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Delete, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
@@ -284,9 +285,6 @@ const { uploading: imageUploading, onPaste: onMarkdownPaste } = useMarkdownClipb
       {},
       file => fileApi.apiFileUploadPost({ file }),
     )
-    await Promise.all(uids.map(uid =>
-      fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
-    ))
     return uids
   },
 })
