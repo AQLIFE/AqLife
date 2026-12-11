@@ -79,7 +79,6 @@
             </template>
             <template v-else-if="editing"></template>
             <template v-else>
-              <ElButton :icon="Paperclip" :disabled="!selectedTemplate" @click="startCreatingArticle">基于此模板新建博文</ElButton>
             </template>
           </div>
         </div>
@@ -174,7 +173,7 @@ import {
   ElMessageBox,
   ElTag,
 } from 'element-plus'
-import { Check, Close, Edit, InfoFilled, Paperclip, Plus } from '@element-plus/icons-vue'
+import { Check, Close, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
