@@ -3,7 +3,8 @@
     <MgsPageHeader title="博文模板" description="选择模板、预览结构，再创建博文" :back="true">
       <template #actions>
         <div class="create-actions">
-          <ElButton type="primary" @click="startCreatingArticleWithoutTemplate">新建</ElButton>
+          <ElButtonGroup class="create-button-group">
+            <ElButton type="primary" @click="startCreatingArticleWithoutTemplate">新建</ElButton>
           <ElDropdown @command="handleAddCommand">
             <ElButton>
               类型：博文 / 模板
@@ -14,6 +15,7 @@
               <ElDropdownItem command="new-template">模板</ElDropdownItem>
             </ElDropdownMenu></template>
           </ElDropdown>
+          </ElButtonGroup>
         </div>
       </template>
     </MgsPageHeader>
@@ -95,7 +97,12 @@
           <ElFormItem v-if="creatingTemplate" label="模板名称">
             <ElInput v-model="templateDraft.name" size="large" placeholder="例如：技术文章模板" clearable />
           </ElFormItem>
-          <ElFormItem label="默认标签">
+          <ElFormItem label="分类">
+            <ElSelect v-model="templateDraft.categoryId" clearable filterable placeholder="选择分类" :disabled="saving">
+              <ElOption v-for="category in categories" :key="category.uid" :label="category.categoryName || '未命名分类'" :value="category.uid || ''" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem v-if="editing" label="默认标签">
             <TagSelect v-model:tag-list="templateTags" :select-disabled="saving" />
           </ElFormItem>
         </ElForm>
@@ -115,11 +122,10 @@
                 clearable
               />
             </ElFormItem>
-            <ElFormItem label="标签">
-              <TagSelect
-                v-model:tag-list="articleDraft.tags"
-                :select-disabled="creatingArticleBusy"
-              />
+            <ElFormItem label="分类">
+              <ElSelect v-model="articleDraft.categoryId" clearable filterable placeholder="选择分类" :disabled="creatingArticleBusy">
+                <ElOption v-for="category in categories" :key="category.uid" :label="category.categoryName || '未命名分类'" :value="category.uid || ''" />
+              </ElSelect>
             </ElFormItem>
           </div>
         </ElForm>
@@ -172,13 +178,16 @@ import {
   ElInput,
   ElMessageBox,
   ElTag,
+  ElSelect,
+  ElOption,
+  ElButtonGroup,
 } from 'element-plus'
 import { ArrowDown, Check, Close, Delete, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
-import { FileApi, FileScope, type FileDto, type TagDto } from '@/api'
+import { CategoryApi, CategoryQueryType, FileApi, FileScope, type CategoryDto, type FileDto, type TagDto } from '@/api'
 import { tokenStore } from '@aqlife/api-client'
 import { apiConfiguration } from '@/services/api'
 import { uploadFileDirect, uploadFilesDirect } from '@/utils/directFileUpload'
@@ -193,6 +202,8 @@ type BlogTemplate = FileDto
 const baseurl = import.meta.env.VITE_API
 const router = useRouter()
 const fileApi = new FileApi(apiConfiguration)
+const categoryApi = new CategoryApi(apiConfiguration)
+const categories = ref<CategoryDto[]>([])
 const fileStore = useFileStore()
 const newArticleDraftKey = 'aqlife:new-blog-draft'
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -244,6 +255,7 @@ const editing = ref(false)
 const creatingTemplate = ref(false)
 const templateDraft = reactive({
   name: '',
+  categoryId: '',
 })
 const templateTags = ref<TagDto[]>([])
 const saving = ref(false)
@@ -254,10 +266,10 @@ const articleUsesTemplate = ref(true)
 
 const articleDraft = reactive<{
   title: string
-  tags: TagDto[]
+  categoryId: string
 }>({
   title: '',
-  tags: [],
+  categoryId: '',
 })
 
 const draft = reactive({
@@ -339,6 +351,7 @@ const markdownRenderRef = ref<{ loading: boolean } | null>(null)
 
 const templateDirty = computed(() =>
   draft.content !== selectedTemplateContent.value ||
+  templateDraft.categoryId !== (selectedTemplate.value?.category?.uid ?? '') ||
   !sameTagSelection(templateTags.value, selectedTemplate.value?.tags ?? []),
 )
 const canSaveNewTemplate = computed(() => Boolean(templateDraft.name.trim() && draft.content.trim()))
@@ -391,10 +404,11 @@ async function selectTemplate(uid: string) {
     selectedTemplate.value = metadata
     selectedTemplateContent.value = content
     templateTags.value = [...(metadata.tags ?? [])]
+    templateDraft.categoryId = metadata.category?.uid ?? ''
     draft.content = content
     if (creatingArticle.value) {
       articleUsesTemplate.value = true
-      articleDraft.tags = [...(metadata.tags ?? [])]
+      articleDraft.categoryId = metadata.category?.uid ?? ''
       articleBaselineContent.value = content
     }
     editing.value = false
@@ -409,7 +423,7 @@ function startCreatingTemplate() {
   leftPanelView.value = 'toc'
   creatingArticle.value = false
   articleDraft.title = ''
-  articleDraft.tags = []
+  articleDraft.categoryId = ''
   editing.value = false
   selectedTemplate.value = undefined
   selectedTemplateContent.value = ''
@@ -417,6 +431,7 @@ function startCreatingTemplate() {
   creatingTemplate.value = true
   templateDraft.name = ''
   templateTags.value = []
+  templateDraft.categoryId = ''
   draft.content = '# {{title}}\n\n'
 
 }
@@ -426,6 +441,7 @@ function cancelCreatingTemplate() {
   creatingTemplate.value = false
   templateDraft.name = ''
   templateTags.value = []
+  templateDraft.categoryId = ''
   draft.content = ''
   if (templates.value[0]?.uid) {
     void selectTemplate(templates.value[0].uid)
@@ -444,6 +460,7 @@ async function startEditingTemplate(template: BlogTemplate) {
 function cancelEditing() {
   draft.content = selectedTemplateContent.value
   templateTags.value = [...(selectedTemplate.value?.tags ?? [])]
+  templateDraft.categoryId = selectedTemplate.value?.category?.uid ?? ''
   editing.value = false
 }
 
@@ -458,22 +475,16 @@ async function saveNewTemplate() {
     const contentFile = new File([resolvedContent], name, { type: 'text/markdown' })
     const uid = await uploadFileDirect(
       contentFile,
-      { isTemplate: true },
-      () => fileApi.apiFileUploadPost({ isTemplate: true, file: contentFile }),
+      { isTemplate: true, categoryId: templateDraft.categoryId || undefined },
+      () => fileApi.apiFileUploadPost({ isTemplate: true, categoryId: templateDraft.categoryId || undefined, file: contentFile }),
     )
     if (!uid) throw new Error('模板创建失败')
 
-    const tagUids = templateTags.value
-      .map(tag => tag.uid)
-      .filter((tagUid): tagUid is string => Boolean(tagUid))
-    if (tagUids.length > 0) {
-      await fileApi.apiFileTagPatch({
-        updateFileTagCommand: { uid, tags: tagUids },
-      })
-    }
+
 
     creatingTemplate.value = false
     templateDraft.name = ''
+    templateDraft.categoryId = ''
     draft.content = resolvedContent
     await loadTemplates(uid)
     notify.success('模板已创建')
@@ -505,6 +516,13 @@ async function saveTemplate() {
         fileStore,
         true,
       ).run()
+    }
+
+    if (templateDraft.categoryId !== (current.category?.uid ?? '')) {
+      await fileApi.apiFileCategoryPatch({
+        updateFileCategoryCommand: { uid: current.uid, categoryId: templateDraft.categoryId || null },
+      })
+      updated = (await fileApi.apiFileGet({ uID: current.uid, scope: FileScope.Template })).items?.[0] ?? updated
     }
 
     const tagUids = templateTags.value
@@ -669,7 +687,7 @@ function startCreatingArticle() {
   articleUsesTemplate.value = true
   creatingArticle.value = true
   articleDraft.title = ''
-  articleDraft.tags = [...(template.tags ?? [])]
+  articleDraft.categoryId = template.category?.uid ?? ''
   articleBaselineContent.value = draft.content
   void restoreNewArticleDraft()
 }
@@ -713,6 +731,7 @@ async function createArticle() {
     const resolvedContent = draft.content.replaceAll('{{title}}', title)
     const uid = await fileApi.apiFileUploadPost({
       isTemplate: false,
+      categoryId: articleDraft.categoryId || undefined,
       file: new File([resolvedContent], fileName, { type: 'text/markdown' }),
     })
     if (!uid) throw new Error('博文创建失败')
@@ -720,16 +739,7 @@ async function createArticle() {
     let article = (await fileApi.apiFileGet({ uID: uid })).items?.[0]
     if (!article) throw new Error('博文创建后无法读取文件')
 
-    const tagUids = (articleDraft.tags ?? [])
-      .map(tag => tag.uid)
-      .filter((tagUid): tagUid is string => Boolean(tagUid))
 
-    await fileApi.apiFileTagPatch({
-      updateFileTagCommand: {
-        uid,
-        tags: tagUids,
-      },
-    })
 
     article = (await fileApi.apiFileGet({ uID: uid })).items?.[0] ?? article
     creatingArticle.value = false
@@ -745,10 +755,19 @@ async function createArticle() {
   }
 }
 
+async function loadCategories() {
+  try {
+    const result = await categoryApi.apiCategoryGet({ searchType: CategoryQueryType.File, page: 1, pageSize: 200 })
+    categories.value = result.items ?? []
+  } catch (error) {
+    notify.error(error instanceof Error ? error.message : '分类加载失败')
+  }
+}
+
 onBeforeMount(async () => {
   try {
     loading.value = true
-    await loadTemplates()
+    await Promise.all([loadTemplates(), loadCategories()])
   } catch (error) {
     notify.error(error instanceof Error ? error.message : '模板列表加载失败')
   } finally {
@@ -758,7 +777,10 @@ onBeforeMount(async () => {
 </script>
 
 <style scoped>
-.create-actions { display:flex; align-items:center; gap:8px; }
+.create-actions { display:flex; align-items:center; }
+.create-button-group { display:inline-flex; }
+.create-button-group > :deep(.el-button) { margin:0; border-top-right-radius:0; border-bottom-right-radius:0; }
+.create-button-group :deep(.el-dropdown .el-button) { border-top-left-radius:0; border-bottom-left-radius:0; }
 .template-view { min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--mgs-bg); }
 .workspace-container { flex:1; min-height:0; display:flex; padding-bottom:24px; }
 .workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); padding: 0; gap: 18px; }
@@ -792,7 +814,7 @@ onBeforeMount(async () => {
 .selected-template-state { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; }
 .template-toolbar-actions { display: flex; align-items: center; gap: 8px; }
 .meta-form { flex: 0 0 auto; }
-.template-meta-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr); gap: 14px; }
+.template-meta-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .template-meta-form :deep(.el-form-item) { margin-bottom: 12px; }
 .form-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 14px; }
 .article-form .form-row { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); }
