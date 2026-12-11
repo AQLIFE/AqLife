@@ -1,31 +1,41 @@
 <template>
-  <aside class="sidebar">
+  <aside class="sidebar" :class="{ 'is-collapsed': collapsed }">
     <div class="brand">
       <div class="brand-mark">M</div>
-      <div class="brand-copy">
+      <div v-if="!collapsed" class="brand-copy">
         <strong>MGS</strong>
         <span>Management Studio</span>
       </div>
+      <ElButton
+        class="collapse-toggle"
+        text
+        circle
+        :icon="collapsed ? Expand : Fold"
+        :aria-label="collapsed ? '展开导航栏' : '折叠导航栏'"
+        :title="collapsed ? '展开导航栏' : '折叠导航栏'"
+        @click="toggleCollapsed"
+      />
     </div>
 
     <nav class="nav">
       <section v-for="group in navGroups" :key="group.title" class="nav-group">
-        <div class="nav-section">{{ group.title }}</div>
+        <div v-if="!collapsed" class="nav-section">{{ group.title }}</div>
         <RouterLink
           v-for="item in group.items"
           :key="item.path"
           class="nav-item"
           :to="item.path"
+          :title="collapsed ? String(item.meta.navTitle) : undefined"
         >
           <ElIcon><component :is="resolveIcon(item.meta.navIcon)" /></ElIcon>
-          <span>{{ item.meta.navTitle }}</span>
+          <span v-if="!collapsed">{{ item.meta.navTitle }}</span>
         </RouterLink>
       </section>
     </nav>
 
     <div class="sidebar-footer" role="timer" :aria-label="`Time remaining ${formattedTime}`">
       <ElIcon class="timer-icon"><Clock /></ElIcon>
-      <div class="timer-copy">
+      <div v-if="!collapsed" class="timer-copy">
         <span class="timer-label">Time remaining</span>
         <strong class="timer-value">{{ formattedTime }}</strong>
       </div>
@@ -36,13 +46,19 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch, type Component } from 'vue'
 import { ElIcon, ElMessageBox } from 'element-plus'
-import { Clock } from '@element-plus/icons-vue'
+import { Clock, Expand, Fold } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { MgsIconName, mgsIconRegistry } from '@aqlife/icons'
 import { useAccountStore } from '@/stores/useAccountStore'
 
 const router = useRouter()
 const accountStore = useAccountStore()
+const collapsed = ref(typeof localStorage !== 'undefined' && localStorage.getItem('mgs-sidebar-collapsed') === 'true')
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  localStorage.setItem('mgs-sidebar-collapsed', String(collapsed.value))
+}
 
 // 后端签发的 JWT 有效期为 1 小时。优先读取 JWT exp，确保倒计时与令牌过期时间一致。
 const FALLBACK_SESSION_DURATION_MS = 60 * 60 * 1000
@@ -177,6 +193,7 @@ onUnmounted(stopCountdown)
 .sidebar {
   width: 236px;
   min-width: 236px;
+  transition: width .2s ease, min-width .2s ease;
   height: 100vh;
   box-sizing: border-box;
   display: flex;
@@ -185,12 +202,20 @@ onUnmounted(stopCountdown)
   background: var(--mgs-surface);
   border-right: 1px solid var(--mgs-border);
 }
+.sidebar.is-collapsed { width:68px;min-width:68px;padding-right:8px;padding-left:8px; }
 .brand { display:flex; align-items:center; gap:10px; padding:4px 10px 24px; }
+.is-collapsed .brand { justify-content:center;padding-right:0;padding-left:0;flex-wrap:wrap;row-gap:12px; }
+.collapse-toggle { flex-shrink:0;margin-left:auto; }
+.is-collapsed .collapse-toggle { margin-left:0; }
 .brand-mark { width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--mgs-text);color:#fff;font-weight:700; }
 .brand-copy { display:flex;flex-direction:column;line-height:1.1; }
 .brand-copy strong { font-size:15px;letter-spacing:.02em; }
 .brand-copy span { margin-top:4px;font-size:11px;color:var(--mgs-muted); }
 .nav { display:flex;flex-direction:column;gap:3px; }
+.is-collapsed .nav { align-items:center; }
+.is-collapsed .nav-group { width:100%; }
+.is-collapsed .nav-item { justify-content:center;padding:0; }
+.is-collapsed .sidebar-footer { justify-content:center;padding-right:0;padding-left:0; }
 .nav-group + .nav-group { margin-top:12px; }
 .nav-section { margin:8px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--mgs-muted); }
 .nav-item { display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--mgs-secondary);text-decoration:none;font-size:13px;transition:.15s ease; }
