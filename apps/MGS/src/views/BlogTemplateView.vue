@@ -242,8 +242,8 @@ const selectedImageIds = ref<string[]>([])
 const selectedVideoIds = ref<string[]>([])
 const tableOfContents = computed(() => {
   const entries: Array<{ title: string; level: number; line: number }> = []
-  draft.content.split('\\n').forEach((line, index) => {
-    const match = /^(#{1,6})\\s+(.+?)\\s*$/.exec(line)
+  draft.content.split('\n').forEach((line, index) => {
+    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line)
     if (match) entries.push({ title: match[2], level: match[1].length, line: index + 1 })
   })
   return entries
@@ -640,7 +640,7 @@ function handleResourcePickerVisibility(visible: boolean) {
   const snippets = [...selectedImageIds.value.map(uid => `![未命名图像](${uid})`), ...selectedVideoIds.value.map(uid => `![视频](${uid})`)]
   const selection = markdownEditor?.getSelection()
   if (snippets.length && selection && markdownEditor?.getModel()) {
-    markdownEditor.executeEdits('insert-resource-reference', [{ range: selection, text: snippets.join('\\n') + '\\n', forceMoveMarkers: true }])
+    markdownEditor.executeEdits('insert-resource-reference', [{ range: selection, text: snippets.join('\n') + '\n', forceMoveMarkers: true }])
     markdownEditor.focus()
   }
   selectedImageIds.value = []
