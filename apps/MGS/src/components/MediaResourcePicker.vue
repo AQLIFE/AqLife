@@ -47,7 +47,7 @@ function updateSelection(uid: string) {
 }
 
 async function getVideoUrl(uid: string): Promise<string | undefined> {
-  const basePath = apiConfiguration.basePath.replace(/\\/+$/, '')
+  const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
   const headers = new Headers()
   const token = tokenStore.get()
   if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
