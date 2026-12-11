@@ -1,22 +1,29 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
-import { ElButton, ElDialog, ElEmpty, ElMessage, ElSegmented } from 'element-plus'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { ElButton, ElDialog, ElEmpty, ElMessage, ElSegmented, ElUpload, type UploadFile } from 'element-plus'
 import { FileApi, FileScope, type FileDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { tokenStore } from '@aqlife/api-client'
+import { Upload } from '@element-plus/icons-vue'
+import { uploadFileDirect } from '@/utils/directFileUpload'
 
 const props = withDefaults(defineProps<{
   modelValue: string[]
   visible: boolean
-  initialScope?: 'image' | 'video'
+  scope?: 'image' | 'video'
+  allowVideo?: boolean
+  allowUpload?: boolean
   title?: string
 }>(), {
-  initialScope: 'image',
+  scope: 'image',
+  allowVideo: true,
+  allowUpload: false,
   title: '选择资源',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string[]]
   'update:visible': [value: boolean]
+  'update:scope': [value: 'image' | 'video']
 }>()
 
 const fileApi = new FileApi(apiConfiguration)
@@ -24,7 +31,8 @@ const files = ref<FileDto[]>([])
 const previews = ref<Record<string, string>>({})
 const videoUrls = ref<Record<string, string>>({})
 const loading = ref(false)
-const scope = ref<'image' | 'video'>(props.initialScope)
+const scope = computed({ get: () => props.scope, set: value => emit('update:scope', value) })
+const quickUploading = ref(false)
 const options = [
   { label: '图片', value: 'image' },
   { label: '视频', value: 'video' },
@@ -81,6 +89,27 @@ async function loadResources() {
   }
 }
 
+async function handleQuickUpload(uploadFile: UploadFile) {
+  const raw = uploadFile.raw
+  if (!raw || quickUploading.value || !props.allowUpload) return
+  if (!raw.type.startsWith('image/')) { ElMessage.warning('这里只支持上传图片文件'); return }
+  quickUploading.value = true
+  try {
+    const uid = await uploadFileDirect(raw, {}, () => fileApi.apiFileUploadPost({ file: raw }))
+    if (!uid) throw new Error('上传成功，但服务端未返回文件标识')
+    const result = await fileApi.apiFileGet({ uID: uid, scope: FileScope.Image })
+    const uploaded = result.items?.[0]
+    if (!uploaded?.uid) throw new Error('图片已上传，但无法读取文件信息')
+    if (!files.value.some(file => file.uid === uid)) files.value.unshift(uploaded)
+    emit('update:modelValue', [...props.modelValue, uid])
+    const blob = await fileApi.apiFilePreviewGet({ uID: uid })
+    previews.value[uid] = URL.createObjectURL(blob)
+    ElMessage.success('图片上传成功并已选中')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '图片上传失败')
+  } finally { quickUploading.value = false }
+}
+
 function pauseAtFirstFrame(event: Event) {
   const video = event.target as HTMLVideoElement
   video.pause()
@@ -102,8 +131,12 @@ onBeforeUnmount(() => {
   <ElDialog :model-value="visible" :title="title" width="min(860px, 94vw)" @close="emit('update:visible', false)">
     <div class="resource-picker">
       <div class="picker-toolbar">
-        <ElSegmented v-model="scope" :options="options" />
+        <ElSegmented v-if="allowVideo" v-model="scope" :options="options" />
+        <strong v-else>图片素材库</strong>
         <span>{{ scope === 'image' ? '选择图片资源' : '视频仅展示首帧封面，不提供播放' }}</span>
+        <ElUpload v-if="allowUpload && scope === 'image'" accept="image/*" :auto-upload="false" :show-file-list="false" :on-change="handleQuickUpload">
+          <ElButton type="primary" :icon="Upload" :loading="quickUploading">上传图片</ElButton>
+        </ElUpload>
       </div>
       <div class="resource-grid" v-loading="loading">
         <button
