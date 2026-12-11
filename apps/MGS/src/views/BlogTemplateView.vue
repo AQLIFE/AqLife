@@ -710,7 +710,6 @@ function cancelCreatingArticle() {
   creatingArticleBusy.value = false
   articleUsesTemplate.value = true
   articleDraft.title = ''
-  articleDraft.tags = []
   draft.content = selectedTemplate.value ? selectedTemplateContent.value : ''
 }
 
