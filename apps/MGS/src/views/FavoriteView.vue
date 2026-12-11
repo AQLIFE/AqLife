@@ -205,6 +205,11 @@ async function remove(item: FavoriteDto) {
   }
 }
 
+async function openFilePicker() {
+  fileDialogVisible.value = true
+  await loadFilePreviews(files.value.map(file => file.uid ?? '').filter(Boolean))
+}
+
 function fileName(fileId?: string) {
   return files.value.find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
 }
@@ -327,7 +332,7 @@ onBeforeMount(loadData)
       </template>
     </ElDialog>
 
-    <MediaResourcePicker v-model="selectedFileIds" v-model:visible="fileDialogVisible" title="选择图片素材" />
+    <MediaResourcePicker v-model="selectedFileIds" v-model:visible="fileDialogVisible" :allow-video="false" :allow-upload="true" title="选择图片素材" />
   </div>
 </template>
 
