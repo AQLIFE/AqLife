@@ -194,7 +194,7 @@ const newArticleDraftKey = 'aqlife:new-blog-draft'
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const articleBaselineContent = ref('')
 const articleTitle = computed(() => {
-  const heading = draft.content.match(/^#\\s+(.+?)\\s*$/m)?.[1]?.trim() ?? ''
+  const heading = draft.content.match(/^#\s+(.+?)\s*$/m)?.[1]?.trim() ?? ''
   return heading && heading !== '{{title}}' ? heading.replaceAll('{{title}}', '').trim() : ''
 })
 const articleDirty = computed(() => creatingArticle.value && draft.content !== articleBaselineContent.value)
@@ -676,7 +676,6 @@ function startCreatingArticle() {
   draft.content = selectedTemplateContent.value
   articleUsesTemplate.value = true
   creatingArticle.value = true
-  articleDraft.title = ''
   articleDraft.categoryId = template.category?.uid ?? ''
   articleBaselineContent.value = draft.content
   void restoreNewArticleDraft()
