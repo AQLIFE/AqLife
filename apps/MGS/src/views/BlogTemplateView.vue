@@ -32,10 +32,10 @@
             </div>
             <div class="template-card-actions">
               <template v-if="editing && item.uid === selectedTemplate?.uid">
-                <ElTooltip content="保存修改"><ElButton circle text type="primary" :icon="Check" :disabled="!templateDirty || saving" @click.stop="saveTemplate" /></ElTooltip>
-                <ElTooltip content="取消修改"><ElButton circle text :icon="Close" :disabled="saving" @click.stop="cancelEditing" /></ElTooltip>
+                <ElButton size="small" text type="primary" :icon="Check" :disabled="!templateDirty || saving" @click.stop="saveTemplate">保存修改</ElButton>
+                <ElButton size="small" text :icon="Close" :disabled="saving" @click.stop="cancelEditing">取消修改</ElButton>
               </template>
-              <ElTooltip v-else content="编辑模板"><ElButton circle text :icon="Edit" @click.stop="startEditingTemplate(item)" /></ElTooltip>
+              <ElButton v-else size="small" text :icon="Edit" @click.stop="startEditingTemplate(item)">编辑模板</ElButton>
               <ElTooltip content="基于此模板新建博文"><ElButton circle text :icon="Paperclip" @click.stop="startArticleFromTemplate(item)" /></ElTooltip>
             </div>
           </div>
@@ -240,14 +240,7 @@ const resourcePickerVisible = ref(false)
 const resourceScope = ref<'image' | 'video'>('image')
 const selectedImageIds = ref<string[]>([])
 const selectedVideoIds = ref<string[]>([])
-const tableOfContents = computed(() => {
-  const entries: Array<{ title: string; level: number; line: number }> = []
-  draft.content.split('\n').forEach((line, index) => {
-    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line)
-    if (match) entries.push({ title: match[2], level: match[1].length, line: index + 1 })
-  })
-  return entries
-})
+
 const selectedTemplate = ref<BlogTemplate>()
 const selectedTemplateContent = ref('')
 const editing = ref(false)
@@ -272,6 +265,15 @@ const articleDraft = reactive<{
 
 const draft = reactive({
   content: '',
+})
+
+const tableOfContents = computed(() => {
+  const entries: Array<{ title: string; level: number; line: number }> = []
+  draft.content.split('\n').forEach((line, index) => {
+    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line)
+    if (match) entries.push({ title: match[2], level: match[1].length, line: index + 1 })
+  })
+  return entries
 })
 
 const markdownEditorContainer = ref<HTMLElement>()
