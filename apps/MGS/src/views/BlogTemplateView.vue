@@ -3,11 +3,11 @@
     <MgsPageHeader title="博文模板" description="选择模板、预览结构，再创建博文" :back="true">
       <template #actions>
         <div class="create-actions">
-          <ElButtonGroup class="create-button-group">
-            <ElButton type="primary" @click="startCreatingArticleWithoutTemplate">新建</ElButton>
+          <div class="create-button-group">
+            <ElButton type="primary" @click="createSelectedType">新建</ElButton>
           <ElDropdown @command="handleAddCommand">
-            <ElButton>
-              类型：博文 / 模板
+            <ElButton class="create-type-button">
+              {{ selectedCreateType === 'new-template' ? '模板' : '博文' }}
               <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
             </ElButton>
             <template #dropdown><ElDropdownMenu>
@@ -15,7 +15,7 @@
               <ElDropdownItem command="new-template">模板</ElDropdownItem>
             </ElDropdownMenu></template>
           </ElDropdown>
-          </ElButtonGroup>
+          </div>
         </div>
       </template>
     </MgsPageHeader>
@@ -180,7 +180,6 @@ import {
   ElTag,
   ElSelect,
   ElOption,
-  ElButtonGroup,
 } from 'element-plus'
 import { ArrowDown, Check, Close, Delete, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
@@ -249,6 +248,7 @@ const resourceScope = ref<'image' | 'video'>('image')
 const selectedImageIds = ref<string[]>([])
 const selectedVideoIds = ref<string[]>([])
 
+const selectedCreateType = ref<'new-article' | 'new-template'>('new-article')
 const selectedTemplate = ref<BlogTemplate>()
 const selectedTemplateContent = ref('')
 const editing = ref(false)
@@ -667,14 +667,18 @@ async function startArticleFromTemplate(template: BlogTemplate) {
   if (selectedTemplate.value?.uid !== template.uid) await selectTemplate(template.uid)
   if (selectedTemplate.value?.uid === template.uid) startCreatingArticle()
 }
-async function handleAddCommand(command: string) {
-  if (command === 'new-template') {
+function handleAddCommand(command: string) {
+  if (command === 'new-template' || command === 'new-article') {
+    selectedCreateType.value = command
+  }
+}
+
+function createSelectedType() {
+  if (selectedCreateType.value === 'new-template') {
     startCreatingTemplate()
     return
   }
-  if (command === 'new-article') {
-    startCreatingArticleWithoutTemplate()
-  }
+  startCreatingArticleWithoutTemplate()
 }
 function startCreatingArticle() {
   leftPanelView.value = 'toc'
@@ -776,9 +780,9 @@ onBeforeMount(async () => {
 
 <style scoped>
 .create-actions { display:flex; align-items:center; }
-.create-button-group { display:inline-flex; }
+.create-button-group { display:inline-flex; align-items:center; }
 .create-button-group > :deep(.el-button) { margin:0; border-top-right-radius:0; border-bottom-right-radius:0; }
-.create-button-group :deep(.el-dropdown .el-button) { border-top-left-radius:0; border-bottom-left-radius:0; }
+.create-button-group :deep(.el-dropdown .el-button) { margin-left:-1px; border-top-left-radius:0; border-bottom-left-radius:0; }
 .template-view { min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--mgs-bg); }
 .workspace-container { flex:1; min-height:0; display:flex; padding-bottom:24px; }
 .workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); padding: 0; gap: 18px; }
