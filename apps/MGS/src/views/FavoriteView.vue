@@ -1,21 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
-  ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
-  ElMessageBox, ElOption, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, ElUpload,
+  ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage,
+  ElMessageBox, ElOption, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag,
 } from 'element-plus'
-import { Delete, Edit, Plus, Refresh, Upload } from '@element-plus/icons-vue'
+import { Delete, Edit, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType,
   type CategoryDto, type FavoriteDto, type FavoriteMediaInput, type FileDto, type TagDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
-import { uploadFileDirect } from '@/utils/directFileUpload'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import { FavoriteDetailContent } from '@aqlife/ui-shared'
-import type { UploadFile } from 'element-plus'
+import MediaResourcePicker from '@/components/MediaResourcePicker.vue'
 
 const favoriteApi = new FavoriteApi(apiConfiguration)
 const fileApi = new FileApi(apiConfiguration)
@@ -39,7 +38,6 @@ const categoryFilter = ref('')
 const selectedFileIds = ref<string[]>([])
 const selectedTagIds = ref<string[]>([])
 const previewUrls = ref<Record<string, string>>({})
-const quickUploading = ref(false)
 
 const form = ref({
   title: '',
@@ -207,48 +205,6 @@ async function remove(item: FavoriteDto) {
   }
 }
 
-function toggleFile(fileId: string, checked: string | number | boolean) {
-  if (!fileId) return
-  if (checked && !selectedFileIds.value.includes(fileId)) selectedFileIds.value.push(fileId)
-  else if (!checked) selectedFileIds.value = selectedFileIds.value.filter(value => value !== fileId)
-}
-
-async function openFilePicker() {
-  fileDialogVisible.value = true
-  await loadFilePreviews(files.value.map(file => file.uid ?? '').filter(Boolean))
-}
-
-async function handleQuickUpload(uploadFile: UploadFile) {
-  const raw = uploadFile.raw
-  if (!raw || quickUploading.value) return
-  if (!raw.type.startsWith('image/')) {
-    ElMessage.warning('这里只支持上传图片文件')
-    return
-  }
-
-  quickUploading.value = true
-  try {
-    const uid = await uploadFileDirect(raw, {}, () => fileApi.apiFileUploadPost({ file: raw }))
-    if (!uid) throw new Error('上传成功，但服务端未返回文件标识')
-    const result = await fileApi.apiFileGet({ uID: uid })
-    const uploaded = result.items?.[0]
-    if (!uploaded?.uid) throw new Error('图片已上传，但无法读取文件信息')
-    if (!files.value.some(file => file.uid === uploaded.uid)) files.value.unshift(uploaded)
-    selectedFileIds.value = [...selectedFileIds.value, uploaded.uid]
-    try {
-      const blob = await fileApi.apiFilePreviewGet({ uID: uploaded.uid })
-      previewUrls.value[uploaded.uid] = URL.createObjectURL(blob)
-    } catch {
-      // Keep the uploaded file selectable even if a preview cannot be loaded.
-    }
-    ElMessage.success('图片上传成功并已选中')
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '图片上传失败')
-  } finally {
-    quickUploading.value = false
-  }
-}
-
 function fileName(fileId?: string) {
   return files.value.find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
 }
@@ -371,31 +327,7 @@ onBeforeMount(loadData)
       </template>
     </ElDialog>
 
-    <ElDialog v-model="fileDialogVisible" title="选择图片素材" width="min(860px, 94vw)">
-      <div class="picker-toolbar">
-        <div><strong>图片素材库</strong><span>点击卡片即可多选，第一张图片将作为封面</span></div>
-        <ElUpload accept="image/*" :auto-upload="false" :show-file-list="false" :on-change="handleQuickUpload">
-          <ElButton type="primary" :icon="Upload" :loading="quickUploading">上传图片</ElButton>
-        </ElUpload>
-      </div>
-      <div class="file-options">
-        <button v-for="file in files" :key="file.uid" type="button" class="file-option"
-          :class="{ selected: selectedFileIds.includes(file.uid ?? '') }"
-          @click="toggleFile(file.uid ?? '', !selectedFileIds.includes(file.uid ?? ''))">
-          <div class="file-option-preview">
-            <img v-if="file.uid && previewUrls[file.uid]" :src="previewUrls[file.uid]" :alt="file.fileName ?? '图片预览'">
-            <span v-else>暂无预览</span>
-            <span v-if="selectedFileIds.includes(file.uid ?? '')" class="selected-mark">✓</span>
-          </div>
-          <span class="file-option-name">{{ file.fileName || file.uid }}</span>
-        </button>
-        <ElEmpty v-if="!files.length" description="暂无图片素材，可直接上传" />
-      </div>
-      <template #footer>
-        <span class="picker-selection">已选择 {{ selectedFileIds.length }} 张图片</span>
-        <ElButton @click="fileDialogVisible = false">完成</ElButton>
-      </template>
-    </ElDialog>
+    <MediaResourcePicker v-model="selectedFileIds" v-model:visible="fileDialogVisible" title="选择图片素材" />
   </div>
 </template>
 
