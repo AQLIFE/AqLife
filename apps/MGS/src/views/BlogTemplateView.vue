@@ -3,10 +3,10 @@
     <MgsPageHeader title="博文模板" description="选择模板、预览结构，再创建博文" :back="true">
       <template #actions>
         <ElDropdown split-button type="primary" @click="startCreatingArticleWithoutTemplate" @command="handleAddCommand">
-          博文
+          新建
           <template #dropdown><ElDropdownMenu>
-            <ElDropdownItem v-for="item in templates" :key="item.uid" :command="'template:' + item.uid">{{ item.fileName || '未命名模板' }}</ElDropdownItem>
-            <ElDropdownItem divided command="new-template">新建模板</ElDropdownItem>
+            <ElDropdownItem command="new-article">博文</ElDropdownItem>
+            <ElDropdownItem command="new-template">模板</ElDropdownItem>
           </ElDropdownMenu></template>
         </ElDropdown>
       </template>
@@ -25,18 +25,22 @@
         <div v-if="leftPanelView === 'templates' || (!creatingArticle && !creatingTemplate)" class="template-list">
           <div v-for="item in templates" :key="item.uid" class="template-card" :class="{ active: item.uid === selectedTemplate?.uid }" role="button" tabindex="0"
             @click="selectTemplate(item.uid!)" @keydown.enter="selectTemplate(item.uid!)" @contextmenu.prevent.stop="deleteTemplate(item)">
-            <div class="template-icon">M</div>
-            <div class="template-info">
-              <div class="template-name">{{ item.fileName || '未命名模板' }}</div>
-              <div class="template-description">{{ item.category?.categoryName || '未分类' }} · 更新于 {{ formatTemplateUpdatedAt(item.uploadTime) }}</div>
+            <div class="template-card-main">
+              <div class="template-icon">M</div>
+              <div class="template-info">
+                <div class="template-name">{{ item.fileName || '未命名模板' }}</div>
+                <div class="template-description">{{ item.category?.categoryName || '未分类' }} · 更新于 {{ formatTemplateUpdatedAt(item.uploadTime) }}</div>
+              </div>
             </div>
             <div class="template-card-actions">
               <template v-if="editing && item.uid === selectedTemplate?.uid">
-                <ElButton size="small" text type="primary" :icon="Check" :disabled="!templateDirty || saving" @click.stop="saveTemplate">保存修改</ElButton>
-                <ElButton size="small" text :icon="Close" :disabled="saving" @click.stop="cancelEditing">取消修改</ElButton>
+                <ElButton circle text type="primary" :icon="Check" :disabled="!templateDirty || saving" title="保存修改" aria-label="保存修改" @click.stop="saveTemplate" />
+                <ElButton circle text :icon="Close" :disabled="saving" title="取消修改" aria-label="取消修改" @click.stop="cancelEditing" />
               </template>
-              <ElButton v-else size="small" text :icon="Edit" @click.stop="startEditingTemplate(item)">编辑模板</ElButton>
-              <ElTooltip content="基于此模板新建博文"><ElButton circle text :icon="Paperclip" @click.stop="startArticleFromTemplate(item)" /></ElTooltip>
+              <template v-else>
+                <ElButton circle text :icon="Edit" title="编辑模板" aria-label="编辑模板" @click.stop="startEditingTemplate(item)" />
+                <ElButton circle text :icon="Paperclip" title="基于此模板新建博文" aria-label="基于此模板新建博文" @click.stop="startArticleFromTemplate(item)" />
+              </template>
             </div>
           </div>
         </div>
@@ -642,11 +646,13 @@ async function startArticleFromTemplate(template: BlogTemplate) {
   if (selectedTemplate.value?.uid === template.uid) startCreatingArticle()
 }
 async function handleAddCommand(command: string) {
-  if (command === 'new-template') { startCreatingTemplate(); return }
-  const uid = command.startsWith('template:') ? command.slice('template:'.length) : ''
-  if (!uid) return
-  await selectTemplate(uid)
-  if (selectedTemplate.value?.uid === uid) startCreatingArticle()
+  if (command === 'new-template') {
+    startCreatingTemplate()
+    return
+  }
+  if (command === 'new-article') {
+    startCreatingArticleWithoutTemplate()
+  }
 }
 function startCreatingArticle() {
   leftPanelView.value = 'toc'
@@ -756,14 +762,16 @@ onBeforeMount(async () => {
 .title { font-size: 15px; font-weight: 650; }
 .subtitle { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; }
 .template-list { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
- .template-card { position:relative; width:100%; display:flex; align-items:flex-start; gap:12px; padding:12px; margin-bottom:8px; text-align:left; border:1px solid transparent; border-radius:8px; background:transparent; cursor:pointer; }
+ .template-card { position:relative; width:100%; display:flex; flex-direction:column; gap:10px; padding:12px; margin-bottom:8px; text-align:left; border:1px solid transparent; border-radius:8px; background:transparent; cursor:pointer; }
+.template-card-main { width:100%; min-width:0; display:flex; align-items:flex-start; gap:12px; }
 .template-card:hover { background: var(--mgs-surface-soft); }
 .template-card.active { border-color: #b9c9f7; background: var(--mgs-accent-soft); }
 .template-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 7px; background: var(--mgs-surface-soft); color: var(--mgs-accent); font-weight: 700; font-family: monospace; }
 .template-info { flex:1; min-width:0; }
 .template-name { color: var(--mgs-text); font-size: 14px; font-weight: 600; }
 .template-description { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; line-height: 1.5; }
-.template-card-actions { display:flex; align-items:center; gap:2px; margin-left:auto; opacity:0; transition:opacity .15s ease; }
+.template-card-actions { width:100%; display:flex; align-items:center; justify-content:flex-end; gap:4px; padding-top:7px; border-top:1px solid var(--mgs-border); opacity:0; transition:opacity .15s ease; }
+.template-card-actions :deep(.el-button) { margin:0; }
 .template-card:hover .template-card-actions, .template-card:focus-within .template-card-actions { opacity:1; }
 .panel-view-switch { padding:8px 12px 0; }
 .panel-view-switch :deep(.el-segmented) { width:100%; }
