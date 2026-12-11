@@ -538,7 +538,7 @@ async function saveTemplate() {
     selectedTemplate.value = updated
     draft.content = resolvedContent
     selectedTemplateContent.value = resolvedContent
-      templateTags.value = [...(updated.tags ?? templateTags.value)]
+    templateTags.value = [...(updated.tags ?? templateTags.value)]
     templates.value = templates.value.map(item => item.uid === updated.uid ? updated : item)
     editing.value = false
     notify.success('模板已保存')
@@ -699,7 +699,6 @@ function startCreatingArticleWithoutTemplate() {
   articleUsesTemplate.value = false
   creatingArticle.value = true
   articleDraft.title = ''
-  articleDraft.tags = []
   draft.content = '# {{title}}\n\n'
   articleBaselineContent.value = draft.content
   void restoreNewArticleDraft()
