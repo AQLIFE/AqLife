@@ -64,8 +64,6 @@
               <ElButton type="primary" :disabled="!canSaveNewTemplate || saving" @click="saveNewTemplate">保存模板</ElButton>
             </template>
             <template v-else-if="creatingArticle">
-              <input ref="videoInput" type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple hidden @change="onVideoSelected">
-              <ElButton @click="chooseVideo">插入视频</ElButton>
               <ElButton :icon="Paperclip" @click="openResourcePicker">引用资源</ElButton>
               <ElButton @click="cancelCreatingArticle">取消</ElButton>
               <ElButton
@@ -117,15 +115,7 @@
 
 
 
-        <div v-if="creatingArticle && videoUploads.length" class="video-upload-queue">
-          <div v-for="item in videoUploads" :key="item.id" class="video-upload-item">
-            <span class="video-upload-name">{{ item.name }}</span>
-            <span>{{ item.state === 'queued' ? '排队中' : item.state === 'uploading' ? '上传中 ' + item.progress + '%' : item.state === 'completed' ? '已完成' : '上传失败' }}</span>
-            <span v-if="item.error" class="video-upload-error">{{ item.error }}</span>
-        <ElButton v-if="item.state === 'failed'" text type="primary" @click="retryVideoUpload(item.id)">重试</ElButton>
-          </div>
-        </div>
-        <div class="sheet">
+                <div class="sheet">
           <div class="sheet-toolbar">
             <div class="sheet-cell">正文 / Markdown</div>
             <div class="sheet-cell preview-heading">实时预览</div>
@@ -186,7 +176,6 @@ import { FileContentUpdateWorkflow, FileDeleteWorkflow } from '@/workflow'
 import TagSelect from '@/components/TagSelect.vue'
 import MediaResourcePicker from '@/components/MediaResourcePicker.vue'
 import { useMarkdownClipboardImagePaste } from '@/composables/useMarkdownClipboardImagePaste'
-import { useMarkdownVideoUploadQueue } from '@/composables/useMarkdownVideoUploadQueue'
 
 type BlogTemplate = FileDto
 
@@ -194,12 +183,10 @@ const baseurl = import.meta.env.VITE_API
 const router = useRouter()
 const fileApi = new FileApi(apiConfiguration)
 const fileStore = useFileStore()
-const videoInput = ref<HTMLInputElement>()
-const { items: videoUploads, busy: videoUploading, addFiles: queueVideos, retry: retryVideoUpload, waitForAll: waitForVideoUploads } = useMarkdownVideoUploadQueue(() => markdownEditor, fileApi)
 const newArticleDraftKey = 'aqlife:new-blog-draft'
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const articleBaselineContent = ref('')
-const articleDirty = computed(() => creatingArticle.value && (articleDraft.title.trim().length > 0 || draft.content !== articleBaselineContent.value || videoUploading.value))
+const articleDirty = computed(() => creatingArticle.value && (articleDraft.title.trim().length > 0 || draft.content !== articleBaselineContent.value))
 async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
   const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
   const headers = new Headers()
@@ -600,14 +587,6 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
   event.returnValue = ''
 }
 
-function chooseVideo() { videoInput.value?.click() }
-function onVideoSelected(event: Event) {
-  const input = event.target as HTMLInputElement
-  const files = Array.from(input.files ?? [])
-  input.value = ''
-  try { queueVideos(files) } catch (error) { notify.warning(error instanceof Error ? error.message : '无法添加视频') }
-}
-
 function sameTagSelection(left: TagDto[], right: TagDto[]): boolean {
   const leftUids = left.map(tag => tag.uid).filter((uid): uid is string => Boolean(uid)).sort()
   const rightUids = right.map(tag => tag.uid).filter((uid): uid is string => Boolean(uid)).sort()
@@ -720,7 +699,6 @@ async function createArticle() {
   loading.value = true
 
   try {
-    await waitForVideoUploads()
     if (draft.content.includes('pending-video:')) throw new Error('草稿中仍有未完成的视频占位符，请重新插入视频后再保存。')
     const resolvedContent = draft.content.replaceAll('{{title}}', title)
     const uid = await fileApi.apiFileUploadPost({
@@ -806,10 +784,6 @@ onBeforeMount(async () => {
 .form-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 14px; }
 .article-form .form-row { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); }
 .meta-form :deep(.el-form-item) { margin-bottom: 12px; }
-.video-upload-queue { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0; font-size: 12px; }
-.video-upload-item { display: flex; align-items: center; gap: 8px; min-width: 240px; }
-.video-upload-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.video-upload-error { color: var(--el-color-danger); }
 .sheet { min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--mgs-border); border-radius: var(--mgs-radius); background: var(--mgs-surface); box-shadow: var(--mgs-shadow); }
 .sheet-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 0 0 34px; border-bottom: 1px solid var(--mgs-border); background: var(--mgs-surface-soft); }
 .sheet-body { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
