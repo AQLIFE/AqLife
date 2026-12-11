@@ -5,6 +5,7 @@
       :src="src"
       :poster="poster"
       :controls="controls"
+      controlsList="nodownload"
       :autoplay="autoplay"
       :loop="loop"
       :muted="muted"
