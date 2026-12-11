@@ -412,6 +412,10 @@ async function selectTemplate(uid: string) {
 
 function startCreatingTemplate() {
   leftPanelView.value = 'toc'
+  creatingArticle.value = false
+  articleDraft.title = ''
+  articleDraft.tags = []
+  editing.value = false
   selectedTemplate.value = undefined
   selectedTemplateContent.value = ''
   editing.value = false
@@ -670,6 +674,9 @@ function startCreatingArticle() {
   const template = selectedTemplate.value
   if (!template?.uid || !selectedTemplateContent.value) return
 
+  creatingTemplate.value = false
+  editing.value = false
+  draft.content = selectedTemplateContent.value
   articleUsesTemplate.value = true
   creatingArticle.value = true
   articleDraft.title = ''
