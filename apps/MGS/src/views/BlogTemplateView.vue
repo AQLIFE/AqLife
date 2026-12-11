@@ -782,6 +782,7 @@ onBeforeMount(async () => {
 .template-card:hover { background: var(--mgs-surface-soft); }
 .template-card.active { border-color: #b9c9f7; background: var(--mgs-accent-soft); }
 .template-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 7px; background: var(--mgs-surface-soft); color: var(--mgs-accent); font-weight: 700; font-family: monospace; }
+.template-info { flex:1; min-width:0; }
 .template-name { color: var(--mgs-text); font-size: 14px; font-weight: 600; }
 .template-description { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; line-height: 1.5; }
 .template-card-actions { display:flex; align-items:center; gap:2px; margin-left:auto; opacity:0; transition:opacity .15s ease; }
