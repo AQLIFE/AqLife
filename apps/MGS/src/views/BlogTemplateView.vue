@@ -125,7 +125,7 @@
           </div>
 
           <div class="sheet-body">
-            <div ref="markdownEditorContainer" class="markdown-editor" v-loading="imageUploading" />
+            <div ref="markdownEditorContainer" class="markdown-editor" v-loading="templatesLoading || imageUploading" />
             <div class="render" v-loading="markdownRenderRef?.loading">
               <MarkdownRender ref="markdownRenderRef" :markdown="draft.content" :baseurl="baseurl" :file-resolver="markdownFileResolver" />
             </div>
@@ -250,6 +250,7 @@ const templateDraft = reactive({
 const templateTags = ref<TagDto[]>([])
 const saving = ref(false)
 const loading = ref(false)
+const templatesLoading = ref(false)
 const creatingArticle = ref(false)
 const creatingArticleBusy = ref(false)
 const articleUsesTemplate = ref(true)
@@ -347,10 +348,14 @@ const bodyLines = computed(() => draft.content.split('\n'))
 
 
 async function loadTemplates(selectUid?: string) {
-  fileStore.clearCache()
-  await fileStore.fetchAllFiles(fileApi, FileScope.Template)
-
-  templates.value = fileStore.fileList.filter(item => item.isTemplate)
+  templatesLoading.value = true
+  try {
+    fileStore.clearCache()
+    await fileStore.fetchAllFiles(fileApi, FileScope.Template)
+    templates.value = fileStore.fileList.filter(item => item.isTemplate)
+  } finally {
+    templatesLoading.value = false
+  }
 
   if (!templates.value.length) {
     selectedTemplate.value = undefined
