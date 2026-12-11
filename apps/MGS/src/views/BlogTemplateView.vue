@@ -2,8 +2,13 @@
   <div class="template-view">
     <MgsPageHeader title="博文模板" description="选择模板、预览结构，再创建博文" :back="true">
       <template #actions>
-        <ElButton @click="startCreatingArticleWithoutTemplate">直接新建博文</ElButton>
-        <ElButton :icon="Plus" @click="startCreatingTemplate">添加模板</ElButton>
+        <ElDropdown split-button type="primary" @click="startCreatingArticleWithoutTemplate" @command="handleAddCommand">
+          博文
+          <template #dropdown><ElDropdownMenu>
+            <ElDropdownItem v-for="item in templates" :key="item.uid" :command="'template:' + item.uid">{{ item.fileName || '未命名模板' }}</ElDropdownItem>
+            <ElDropdownItem divided command="new-template">新建模板</ElDropdownItem>
+          </ElDropdownMenu></template>
+        </ElDropdown>
       </template>
     </MgsPageHeader>
 
@@ -11,39 +16,37 @@
     <div class="workspace">
       <aside class="template-panel">
         <div class="panel-title">
-          <div>
-            <div class="title">选择模板</div>
-            <div class="subtitle">先选一个结构，再开始写</div>
-          </div>
-          <ElTag size="small">{{ templates.length }} 个</ElTag>
+          <div><div class="title">{{ leftPanelView === 'toc' ? '章节目录' : '选择模板' }}</div><div class="subtitle">{{ leftPanelView === 'toc' ? '点击章节跳转到正文位置' : '选择已有模板作为创作起点' }}</div></div>
+          <ElTag size="small">{{ leftPanelView === 'toc' ? tableOfContents.length + ' 章' : templates.length + ' 个' }}</ElTag>
         </div>
-
-        <div class="template-list">
-          <div
-            v-for="item in templates"
-            :key="item.uid"
-            class="template-card"
-            :class="{ active: item.uid === selectedTemplate?.uid }"
-            role="button"
-            tabindex="0"
-            @click="selectTemplate(item.uid!)"
-            @keydown.enter="selectTemplate(item.uid!)"
-          >
+        <div v-if="creatingArticle || creatingTemplate" class="panel-view-switch">
+          <ElSegmented v-model="leftPanelView" :options="[{ label: '章节目录', value: 'toc' }, { label: '模板列表', value: 'templates' }]" />
+        </div>
+        <div v-if="leftPanelView === 'templates' || (!creatingArticle && !creatingTemplate)" class="template-list">
+          <div v-for="item in templates" :key="item.uid" class="template-card" :class="{ active: item.uid === selectedTemplate?.uid }" role="button" tabindex="0"
+            @click="selectTemplate(item.uid!)" @keydown.enter="selectTemplate(item.uid!)" @contextmenu.prevent.stop="deleteTemplate(item)">
             <div class="template-icon">M</div>
             <div class="template-info">
               <div class="template-name">{{ item.fileName || '未命名模板' }}</div>
-              <div class="template-description">Version {{ item.version ?? 1 }} · {{ item.fileType || '.md' }}</div>
-              <div class="template-tags">
-                <ElTag v-for="(tag, index) in item.tags ?? []" :key="tag.uid ?? index" size="small" effect="plain">{{ tag.name }}</ElTag>
-              </div>
+              <div class="template-description">{{ item.category?.categoryName || '未分类' }} · 更新于 {{ formatTemplateUpdatedAt(item.uploadTime) }}</div>
+            </div>
+            <div class="template-card-actions">
+              <template v-if="editing && item.uid === selectedTemplate?.uid">
+                <ElTooltip content="保存修改"><ElButton circle text type="primary" :icon="Check" :disabled="!templateDirty || saving" @click.stop="saveTemplate" /></ElTooltip>
+                <ElTooltip content="取消修改"><ElButton circle text :icon="Close" :disabled="saving" @click.stop="cancelEditing" /></ElTooltip>
+              </template>
+              <ElTooltip v-else content="编辑模板"><ElButton circle text :icon="Edit" @click.stop="startEditingTemplate(item)" /></ElTooltip>
+              <ElTooltip content="基于此模板新建博文"><ElButton circle text :icon="Paperclip" @click.stop="startArticleFromTemplate(item)" /></ElTooltip>
             </div>
           </div>
         </div>
-
-        <div class="panel-tip">
-          <ElIcon><InfoFilled /></ElIcon>
-          <span>模板默认只读。使用模板创建博文后，后续修改不会影响原模板。</span>
+        <div v-else class="chapter-list">
+          <button v-for="heading in tableOfContents" :key="heading.line" type="button" class="chapter-item" :style="{ paddingLeft: (12 + (heading.level - 1) * 14) + 'px' }" @click="navigateToHeading(heading)">
+            <span class="chapter-level">{{ heading.level }}</span><span>{{ heading.title }}</span>
+          </button>
+          <div v-if="!tableOfContents.length" class="chapter-empty">正文中还没有 Markdown 标题</div>
         </div>
+        <div v-if="leftPanelView === 'templates' && !creatingArticle && !creatingTemplate" class="panel-tip"><ElIcon><InfoFilled /></ElIcon><span>右键模板卡片可删除；回形针按钮可直接使用该模板新建博文。</span></div>
       </aside>
 
       <main class="editor-panel">
@@ -57,12 +60,14 @@
           </div>
           <div class="template-toolbar-actions">
             <template v-if="creatingTemplate">
+              <ElButton :icon="Paperclip" @click="openResourcePicker">引用资源</ElButton>
               <ElButton @click="cancelCreatingTemplate">取消</ElButton>
               <ElButton type="primary" :disabled="!canSaveNewTemplate || saving" @click="saveNewTemplate">保存模板</ElButton>
             </template>
             <template v-else-if="creatingArticle">
               <input ref="videoInput" type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple hidden @change="onVideoSelected">
               <ElButton @click="chooseVideo">插入视频</ElButton>
+              <ElButton :icon="Paperclip" @click="openResourcePicker">引用资源</ElButton>
               <ElButton @click="cancelCreatingArticle">取消</ElButton>
               <ElButton
                 type="primary"
@@ -72,14 +77,9 @@
                 创建并进入预览
               </ElButton>
             </template>
-            <template v-else-if="editing">
-              <ElButton @click="cancelEditing">取消</ElButton>
-              <ElButton type="primary" :disabled="!templateDirty || saving" @click="saveTemplate">保存模板</ElButton>
-            </template>
+            <template v-else-if="editing"></template>
             <template v-else>
-              <ElButton :icon="Edit" :disabled="!selectedTemplate" @click="selectedTemplate && startEditingTemplate(selectedTemplate)">编辑模板</ElButton>
-              <ElButton type="danger" :disabled="!selectedTemplate" @click="selectedTemplate && deleteTemplate(selectedTemplate)">删除模板</ElButton>
-              <ElButton type="primary" :icon="Plus" @click="startCreatingArticle">基于此模板新建博文</ElButton>
+              <ElButton :icon="Paperclip" :disabled="!selectedTemplate" @click="startCreatingArticle">基于此模板新建博文</ElButton>
             </template>
           </div>
         </div>
@@ -151,6 +151,8 @@
       </main>
     </div>
     </MgsPageContainer>
+    <MediaResourcePicker :visible="resourcePickerVisible" :model-value="resourceScope === 'image' ? selectedImageIds : selectedVideoIds" :scope="resourceScope" title="引用资源"
+      @update:visible="handleResourcePickerVisibility" @update:scope="resourceScope = $event" @update:model-value="updateResourceSelection" />
   </div>
 </template>
 
@@ -160,6 +162,11 @@ import { computed, onBeforeMount, onBeforeUnmount, onMounted, reactive, ref, wat
 import { useRouter } from 'vue-router'
 import {
   ElButton,
+  ElDropdown,
+  ElDropdownMenu,
+  ElDropdownItem,
+  ElTooltip,
+  ElSegmented,
   ElForm,
   ElFormItem,
   ElIcon,
@@ -167,7 +174,7 @@ import {
   ElMessageBox,
   ElTag,
 } from 'element-plus'
-import { Edit, InfoFilled, Plus } from '@element-plus/icons-vue'
+import { Check, Close, Edit, InfoFilled, Paperclip, Plus } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
@@ -179,6 +186,7 @@ import { uploadFileDirect, uploadFilesDirect } from '@/utils/directFileUpload'
 import { useFileStore } from '@/stores/useFileStore'
 import { FileContentUpdateWorkflow, FileDeleteWorkflow } from '@/workflow'
 import TagSelect from '@/components/TagSelect.vue'
+import MediaResourcePicker from '@/components/MediaResourcePicker.vue'
 import { useMarkdownClipboardImagePaste } from '@/composables/useMarkdownClipboardImagePaste'
 import { useMarkdownVideoUploadQueue } from '@/composables/useMarkdownVideoUploadQueue'
 
@@ -228,6 +236,19 @@ const markdownFileResolver = {
 }
 
 const templates = ref<BlogTemplate[]>([])
+const leftPanelView = ref<'templates' | 'toc'>('templates')
+const resourcePickerVisible = ref(false)
+const resourceScope = ref<'image' | 'video'>('image')
+const selectedImageIds = ref<string[]>([])
+const selectedVideoIds = ref<string[]>([])
+const tableOfContents = computed(() => {
+  const entries: Array<{ title: string; level: number; line: number }> = []
+  draft.content.split('\\n').forEach((line, index) => {
+    const match = /^(#{1,6})\\s+(.+?)\\s*$/.exec(line)
+    if (match) entries.push({ title: match[2], level: match[1].length, line: index + 1 })
+  })
+  return entries
+})
 const selectedTemplate = ref<BlogTemplate>()
 const selectedTemplateContent = ref('')
 const editing = ref(false)
@@ -385,6 +406,7 @@ async function selectTemplate(uid: string) {
 }
 
 function startCreatingTemplate() {
+  leftPanelView.value = 'toc'
   selectedTemplate.value = undefined
   selectedTemplateContent.value = ''
   editing.value = false
@@ -396,6 +418,7 @@ function startCreatingTemplate() {
 }
 
 function cancelCreatingTemplate() {
+  leftPanelView.value = 'templates'
   creatingTemplate.value = false
   templateDraft.name = ''
   templateTags.value = []
@@ -590,7 +613,54 @@ function sanitizeFileName(value: string) {
   return normalized || '未命名文章'
 }
 
+
+function formatTemplateUpdatedAt(value?: string | null) {
+  if (!value) return '暂无记录'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '暂无记录'
+  return date.toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+function navigateToHeading(heading: { line: number }) {
+  if (!markdownEditor) return
+  markdownEditor.revealLineInCenter(heading.line)
+  markdownEditor.setPosition({ lineNumber: heading.line, column: 1 })
+  markdownEditor.focus()
+}
+function openResourcePicker() {
+  selectedImageIds.value = []
+  selectedVideoIds.value = []
+  resourcePickerVisible.value = true
+}
+function updateResourceSelection(ids: string[]) {
+  if (resourceScope.value === 'image') selectedImageIds.value = ids
+  else selectedVideoIds.value = ids
+}
+function handleResourcePickerVisibility(visible: boolean) {
+  resourcePickerVisible.value = visible
+  if (visible) return
+  const snippets = [...selectedImageIds.value.map(uid => `![未命名图像](${uid})`), ...selectedVideoIds.value.map(uid => `![视频](${uid})`)]
+  const selection = markdownEditor?.getSelection()
+  if (snippets.length && selection && markdownEditor?.getModel()) {
+    markdownEditor.executeEdits('insert-resource-reference', [{ range: selection, text: snippets.join('\\n') + '\\n', forceMoveMarkers: true }])
+    markdownEditor.focus()
+  }
+  selectedImageIds.value = []
+  selectedVideoIds.value = []
+}
+async function startArticleFromTemplate(template: BlogTemplate) {
+  if (!template.uid) return
+  if (selectedTemplate.value?.uid !== template.uid) await selectTemplate(template.uid)
+  if (selectedTemplate.value?.uid === template.uid) startCreatingArticle()
+}
+async function handleAddCommand(command: string) {
+  if (command === 'new-template') { startCreatingTemplate(); return }
+  const uid = command.startsWith('template:') ? command.slice('template:'.length) : ''
+  if (!uid) return
+  await selectTemplate(uid)
+  if (selectedTemplate.value?.uid === uid) startCreatingArticle()
+}
 function startCreatingArticle() {
+  leftPanelView.value = 'toc'
   const template = selectedTemplate.value
   if (!template?.uid || !selectedTemplateContent.value) return
 
@@ -603,6 +673,7 @@ function startCreatingArticle() {
 }
 
 function startCreatingArticleWithoutTemplate() {
+  leftPanelView.value = 'toc'
   creatingTemplate.value = false
   editing.value = false
   articleUsesTemplate.value = false
@@ -615,6 +686,7 @@ function startCreatingArticleWithoutTemplate() {
 }
 
 function cancelCreatingArticle() {
+  leftPanelView.value = 'templates'
   creatingArticle.value = false
   creatingArticleBusy.value = false
   articleUsesTemplate.value = true
@@ -693,14 +765,21 @@ onBeforeMount(async () => {
 .title { font-size: 15px; font-weight: 650; }
 .subtitle { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; }
 .template-list { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
-.template-card { width: 100%; display: flex; gap: 12px; padding: 12px; margin-bottom: 8px; text-align: left; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+ .template-card { position:relative; width:100%; display:flex; align-items:flex-start; gap:12px; padding:12px; margin-bottom:8px; text-align:left; border:1px solid transparent; border-radius:8px; background:transparent; cursor:pointer; }
 .template-card:hover { background: var(--mgs-surface-soft); }
 .template-card.active { border-color: #b9c9f7; background: var(--mgs-accent-soft); }
 .template-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 7px; background: var(--mgs-surface-soft); color: var(--mgs-accent); font-weight: 700; font-family: monospace; }
 .template-name { color: var(--mgs-text); font-size: 14px; font-weight: 600; }
 .template-description { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; line-height: 1.5; }
-.template-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-.template-actions { display: flex; gap: 2px; margin-top: 7px; }
+.template-card-actions { display:flex; align-items:center; gap:2px; margin-left:auto; opacity:0; transition:opacity .15s ease; }
+.template-card:hover .template-card-actions, .template-card:focus-within .template-card-actions { opacity:1; }
+.panel-view-switch { padding:8px 12px 0; }
+.panel-view-switch :deep(.el-segmented) { width:100%; }
+.chapter-list { flex:1; min-height:0; overflow:auto; padding:8px; }
+.chapter-item { width:100%; min-height:34px; display:flex; align-items:center; gap:8px; border:0; border-radius:6px; background:transparent; color:var(--mgs-secondary); text-align:left; cursor:pointer; font-size:12px; }
+.chapter-item:hover { background:var(--mgs-surface-soft); color:var(--mgs-accent); }
+.chapter-level { width:16px; height:16px; display:grid; place-items:center; flex:0 0 16px; border-radius:4px; background:var(--mgs-surface-soft); color:var(--mgs-muted); font-size:10px; }
+.chapter-empty { padding:18px 10px; color:var(--mgs-muted); font-size:12px; text-align:center; }
 .panel-tip { display: flex; gap: 7px; padding: 12px 14px; color: var(--mgs-muted); font-size: 12px; line-height: 1.5; border-top: 1px solid var(--mgs-border); }
 .editor-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0; }
 .template-toolbar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
