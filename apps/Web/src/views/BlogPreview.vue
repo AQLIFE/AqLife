@@ -194,7 +194,10 @@ async function loadArticle(id: string) {
     }
 
     await nextTick()
-    if (currentVersion === requestVersion) articleStore.isLoading = false
+    if (currentVersion === requestVersion) {
+      articleStore.isLoading = false
+      handleMarkdownScroll()
+    }
   } catch (error) {
     if (currentVersion !== requestVersion) {
       return
@@ -223,6 +226,15 @@ watch(
     immediate: true,
   },
 )
+watch(
+  () => markdownRenderRef.value?.loading,
+  isLoading => {
+    if (isLoading === false) {
+      handleMarkdownScroll()
+    }
+  },
+)
+
 watch(
   () => sourceMarkdown.value,
   async markdown => {
@@ -292,6 +304,31 @@ function updateActiveAnchor() {
   }
 }
 
+function completeShortArticleIfVisible() {
+  if (articleStore.isLoading || markdownRenderRef.value?.loading || hasViewed.value) {
+    return
+  }
+
+  const container = markdownContainer.value
+  const viewport = getScrollViewport()
+  const renderedContent = container?.querySelector<HTMLElement>('#mdRender')
+  const lastBlock = renderedContent?.lastElementChild as HTMLElement | null
+
+  if (!container || !viewport || !lastBlock || !fileMeta.value?.uid) {
+    return
+  }
+
+  // 内容本身没有铺满视口时，用户已经看完全部文章；不能依赖一个永远不会发生的滚动到底事件。
+  const viewportBottom = viewport.getBoundingClientRect().bottom
+  const lastBlockStyle = getComputedStyle(lastBlock)
+  const lastBlockBottom = lastBlock.getBoundingClientRect().bottom
+    + (Number.parseFloat(lastBlockStyle.marginBottom) || 0)
+
+  if (lastBlockBottom <= viewportBottom + 1) {
+    void completePreview()
+  }
+}
+
 function handleMarkdownScroll() {
   if (scrollFrame !== null) {
     return
@@ -300,6 +337,7 @@ function handleMarkdownScroll() {
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = null
     updateActiveAnchor()
+    completeShortArticleIfVisible()
   })
 }
 
@@ -323,6 +361,11 @@ onMounted(async () => {
     if (typeof ResizeObserver !== 'undefined') {
       markdownResizeObserver = new ResizeObserver(handleMarkdownScroll)
       markdownResizeObserver.observe(container)
+
+      const renderedContent = container.querySelector<HTMLElement>('#mdRender')
+      if (renderedContent) {
+        markdownResizeObserver.observe(renderedContent)
+      }
 
       const viewport = getScrollViewport()
       if (viewport) {
