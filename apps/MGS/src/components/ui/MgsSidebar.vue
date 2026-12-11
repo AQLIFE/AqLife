@@ -18,8 +18,9 @@
     </div>
 
     <nav class="nav">
-      <section v-for="group in navGroups" :key="group.title" class="nav-group">
-        <div v-if="!collapsed" class="nav-section">{{ group.title }}</div>
+      <section v-for="(group, groupIndex) in navGroups" :key="group.title" class="nav-group">
+        <div v-if="collapsed && groupIndex > 0" class="nav-divider" aria-hidden="true" />
+        <div v-else-if="!collapsed" class="nav-section">{{ group.title }}</div>
         <RouterLink
           v-for="item in group.items"
           :key="item.path"
@@ -217,6 +218,8 @@ onUnmounted(stopCountdown)
 .is-collapsed .nav-item { justify-content:center;padding:0; }
 .is-collapsed .sidebar-footer { justify-content:center;padding-right:0;padding-left:0; }
 .nav-group + .nav-group { margin-top:12px; }
+.is-collapsed .nav-group + .nav-group { margin-top:0; }
+.nav-divider { width:24px;height:0;margin:10px auto 9px;border-top:1px solid var(--mgs-border); }
 .nav-section { margin:8px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--mgs-muted); }
 .nav-item { display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--mgs-secondary);text-decoration:none;font-size:13px;transition:.15s ease; }
 .nav-item:hover { background:var(--mgs-surface-soft);color:var(--mgs-text); }
