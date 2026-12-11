@@ -55,7 +55,6 @@
             <div class="selected-template-name">{{ creatingArticle && !articleUsesTemplate ? '新建博文' : creatingTemplate ? (templateDraft.name || '新建模板') : selectedTemplate?.fileName }}</div>
             <div class="selected-template-state">
               {{ creatingTemplate ? '正在创建模板' : creatingArticle ? '正在设置博文' : editing ? '正在修改模板' : '只读预览' }}
-              <template v-if="!creatingTemplate && (!creatingArticle || articleUsesTemplate)"> · Version {{ selectedTemplate?.version ?? 1 }}</template>
             </div>
           </div>
           <div class="template-toolbar-actions">
@@ -398,6 +397,11 @@ async function selectTemplate(uid: string) {
     selectedTemplateContent.value = content
     templateTags.value = [...(metadata.tags ?? [])]
     draft.content = content
+    if (creatingArticle.value) {
+      articleUsesTemplate.value = true
+      articleDraft.tags = [...(metadata.tags ?? [])]
+      articleBaselineContent.value = content
+    }
     editing.value = false
   } catch (error) {
     notify.error(error instanceof Error ? error.message : '模板加载失败')
@@ -440,6 +444,7 @@ async function startEditingTemplate(template: BlogTemplate) {
 
 function cancelEditing() {
   draft.content = selectedTemplateContent.value
+  templateTags.value = [...(selectedTemplate.value?.tags ?? [])]
   editing.value = false
 }
 
