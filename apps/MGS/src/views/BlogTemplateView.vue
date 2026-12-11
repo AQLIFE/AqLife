@@ -687,7 +687,6 @@ function startCreatingArticleWithoutTemplate() {
   editing.value = false
   articleUsesTemplate.value = false
   creatingArticle.value = true
-  articleDraft.title = ''
   draft.content = '# {{title}}\n\n'
   articleBaselineContent.value = draft.content
   void restoreNewArticleDraft()
@@ -698,7 +697,6 @@ function cancelCreatingArticle() {
   creatingArticle.value = false
   creatingArticleBusy.value = false
   articleUsesTemplate.value = true
-  articleDraft.title = ''
   draft.content = selectedTemplate.value ? selectedTemplateContent.value : ''
 }
 
