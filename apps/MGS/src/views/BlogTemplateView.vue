@@ -77,11 +77,21 @@
               <ElButton type="primary" :disabled="!canSaveNewTemplate || saving" @click="saveNewTemplate">保存模板</ElButton>
             </template>
             <template v-else-if="creatingArticle">
+              <ElSelect
+                v-model="articleDraft.categoryId"
+                class="article-category-select"
+                clearable
+                filterable
+                placeholder="选择分类"
+                :disabled="creatingArticleBusy"
+              >
+                <ElOption v-for="category in categories" :key="category.uid" :label="category.categoryName || '未命名分类'" :value="category.uid || ''" />
+              </ElSelect>
               <ElButton :icon="Paperclip" @click="openResourcePicker">引用资源</ElButton>
               <ElButton @click="cancelCreatingArticle">取消</ElButton>
               <ElButton
                 type="primary"
-                :disabled="!articleDraft.title.trim() || creatingArticleBusy"
+                :disabled="!articleTitle || creatingArticleBusy"
                 @click="createArticle"
               >
                 创建并进入预览
@@ -106,30 +116,6 @@
             <TagSelect v-model:tag-list="templateTags" :select-disabled="saving" />
           </ElFormItem>
         </ElForm>
-
-        <ElForm
-          v-if="creatingArticle"
-          :model="articleDraft"
-          label-position="top"
-          class="meta-form article-form"
-        >
-          <div class="form-row">
-            <ElFormItem label="博文标题">
-              <ElInput
-                v-model="articleDraft.title"
-                size="large"
-                placeholder="请输入博文标题"
-                clearable
-              />
-            </ElFormItem>
-            <ElFormItem label="分类">
-              <ElSelect v-model="articleDraft.categoryId" clearable filterable placeholder="选择分类" :disabled="creatingArticleBusy">
-                <ElOption v-for="category in categories" :key="category.uid" :label="category.categoryName || '未命名分类'" :value="category.uid || ''" />
-              </ElSelect>
-            </ElFormItem>
-          </div>
-        </ElForm>
-
 
 
                 <div class="sheet">
@@ -207,7 +193,11 @@ const fileStore = useFileStore()
 const newArticleDraftKey = 'aqlife:new-blog-draft'
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const articleBaselineContent = ref('')
-const articleDirty = computed(() => creatingArticle.value && (articleDraft.title.trim().length > 0 || draft.content !== articleBaselineContent.value))
+const articleTitle = computed(() => {
+  const heading = draft.content.match(/^#\\s+(.+?)\\s*$/m)?.[1]?.trim() ?? ''
+  return heading && heading !== '{{title}}' ? heading.replaceAll('{{title}}', '').trim() : ''
+})
+const articleDirty = computed(() => creatingArticle.value && draft.content !== articleBaselineContent.value)
 async function getDirectFileUrl(uid: string, scope: FileScope): Promise<string | undefined> {
   const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
   const headers = new Headers()
@@ -265,10 +255,8 @@ const creatingArticleBusy = ref(false)
 const articleUsesTemplate = ref(true)
 
 const articleDraft = reactive<{
-  title: string
   categoryId: string
 }>({
-  title: '',
   categoryId: '',
 })
 
@@ -301,10 +289,10 @@ const { uploading: imageUploading, onPaste: onMarkdownPaste } = useMarkdownClipb
   },
 })
 
-watch([() => draft.content, () => articleDraft.title], () => {
+watch(() => draft.content, () => {
   if (!articleDirty.value) return
   try {
-    localStorage.setItem(newArticleDraftKey, JSON.stringify({ title: articleDraft.title, content: draft.content, savedAt: Date.now() }))
+    localStorage.setItem(newArticleDraftKey, JSON.stringify({ content: draft.content, savedAt: Date.now() }))
   } catch { /* Storage may be unavailable or full. */ }
 }, { flush: 'sync' })
 
@@ -422,7 +410,6 @@ async function selectTemplate(uid: string) {
 function startCreatingTemplate() {
   leftPanelView.value = 'toc'
   creatingArticle.value = false
-  articleDraft.title = ''
   articleDraft.categoryId = ''
   editing.value = false
   selectedTemplate.value = undefined
@@ -592,13 +579,12 @@ async function restoreNewArticleDraft() {
     const raw = localStorage.getItem(newArticleDraftKey)
     if (!raw) return
     const saved = JSON.parse(raw) as { title?: string; content?: string; savedAt?: number }
-    if (!saved.savedAt || Date.now() - saved.savedAt > DRAFT_TTL_MS || !saved.content || (saved.content === articleBaselineContent.value && !saved.title)) {
+    if (!saved.savedAt || Date.now() - saved.savedAt > DRAFT_TTL_MS || !saved.content || (saved.content === articleBaselineContent.value)) {
       localStorage.removeItem(newArticleDraftKey)
       return
     }
     try {
       await ElMessageBox.confirm('发现 7 天内保存的本地未提交博文，是否恢复？', '恢复博文草稿', { confirmButtonText: '恢复草稿', cancelButtonText: '不恢复', type: 'info' })
-      articleDraft.title = saved.title ?? ''
       draft.content = saved.content
       markdownEditor?.setValue(saved.content)
       notify.success('已恢复本地博文草稿')
@@ -719,7 +705,7 @@ function cancelCreatingArticle() {
 
 async function createArticle() {
   const template = articleUsesTemplate.value ? selectedTemplate.value : undefined
-  const title = articleDraft.title.trim()
+  const title = articleTitle.value
 
   if ((articleUsesTemplate.value && !template?.uid) || !draft.content || !title || creatingArticleBusy.value) return
 
@@ -815,6 +801,7 @@ onBeforeMount(async () => {
 .selected-template-name { font-size: 16px; font-weight: 650; }
 .selected-template-state { margin-top: 4px; color: var(--mgs-muted); font-size: 12px; }
 .template-toolbar-actions { display: flex; align-items: center; gap: 8px; }
+.article-category-select { width: 180px; }
 .meta-form { flex: 0 0 auto; }
 .template-meta-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .template-meta-form :deep(.el-form-item) { margin-bottom: 12px; }
