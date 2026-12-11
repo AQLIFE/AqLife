@@ -4,6 +4,8 @@ using AqLife.Application.File;
 using AqLife.Domain.Entities.File;
 using AqLife.Shared.Tools;
 using System.Security.Cryptography;
+using Microsoft.Extensions.Options;
+using AqLife.Shared.Options;
 
 namespace AqLife.Application.File.Service
 {
@@ -15,7 +17,8 @@ namespace AqLife.Application.File.Service
         Abstractions.Contracts.File.Storage.IFileStorage fileStorage,
         UploadContext uploadContext,
         Abstractions.Contracts.File.Storage.IDirectFileStorage directFileStorage,
-        ICreateMapper<FileMetaEntity, CreateFileCommand> fileMapper)
+        ICreateMapper<FileMetaEntity, CreateFileCommand> fileMapper,
+        IOptions<FilePolicyOption> filePolicy)
     {
         public async Task<Guid> WriteDirectAsync(DirectUploadPayload payload, CancellationToken ct)
         {
@@ -51,7 +54,7 @@ namespace AqLife.Application.File.Service
 
             if (payload.ScheduledTime is DateTimeOffset scheduledTime)
                 meta.PublishMeta.Schedule(scheduledTime);
-            else
+            else if (ShouldPublishImmediately(meta.Extension, payload.ContentType, payload.IsTemplate))
                 meta.PublishMeta.Publish();
 
             await persistence.AddFileAsync(meta, ct);
@@ -103,7 +106,7 @@ namespace AqLife.Application.File.Service
 
             if (command.ScheduledTime is DateTimeOffset offset)
                 meta.PublishMeta.Schedule(offset);
-            else
+            else if (ShouldPublishImmediately(meta.Extension, null, command.IsTemplate))
                 meta.PublishMeta.Publish();
 
             await persistence.AddFileAsync(meta, ct);
@@ -112,6 +115,24 @@ namespace AqLife.Application.File.Service
             await using var content = command.File.OpenReadStream();
             await fileStorage.SaveAsync(content, meta.StorageKey, ct);
             return meta.UID;
+        }
+
+        private bool ShouldPublishImmediately(string extension, string? contentType, bool isTemplate)
+        {
+            // Keep the existing publication behavior for images and templates.
+            if (isTemplate
+                || contentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true
+                || filePolicy.Value.AllowedImageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                return true;
+
+            // Blogs and videos are uploaded as drafts unless an explicit schedule was supplied.
+            if (contentType?.StartsWith("video/", StringComparison.OrdinalIgnoreCase) == true
+                || filePolicy.Value.AllowedBlogExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
+                || filePolicy.Value.AllowedVideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                return false;
+
+            // Preserve the previous default for other supported file types.
+            return true;
         }
 
         private async Task RollbackPhysicalFilesAsync(HashSet<string> savedPaths, CancellationToken ct)

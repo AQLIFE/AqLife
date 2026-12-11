@@ -94,9 +94,6 @@ const { uploading: imageUploading, onPaste: onEditorPaste } = useMarkdownClipboa
       { categoryId },
       file => fileApi.apiFileUploadPost({ categoryId, file }),
     )
-    await Promise.all(uids.map(uid =>
-      fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } }),
-    ))
     return uids
   },
 })

@@ -108,8 +108,7 @@ export function useMarkdownVideoUploadQueue(getEditor: () => monaco.editor.IStan
         pendingUids.set(id, uid)
       }
 
-      // Make the uploaded media publicly readable like images pasted into Markdown.
-      await fileApi.apiFileSchedulePatch({ scheduledFileCommand: { uid } })
+      // Video uploads remain drafts; publication is an explicit user action.
       item.progress = 98
 
       const inserted = replaceToken(token, uid)
