@@ -576,7 +576,7 @@ async function restoreNewArticleDraft() {
       draft.content = saved.content
       markdownEditor?.setValue(saved.content)
       notify.success('已恢复本地博文草稿')
-      if (saved.content.includes('pending-video:')) notify.warning('草稿中有尚未上传的视频占位符；浏览器未保存视频文件，请删除该占位行后重新插入视频。')
+      if (saved.content.includes('pending-video:')) notify.warning('草稿中有尚未上传的视频占位符；浏览器未保存视频文件，请删除该占位行，再通过“引用资源”选择已有视频。')
     } catch { localStorage.removeItem(newArticleDraftKey) }
   } catch { /* Ignore unavailable or malformed local drafts. */ }
 }
@@ -699,7 +699,7 @@ async function createArticle() {
   loading.value = true
 
   try {
-    if (draft.content.includes('pending-video:')) throw new Error('草稿中仍有未完成的视频占位符，请重新插入视频后再保存。')
+    if (draft.content.includes('pending-video:')) throw new Error('草稿中仍有未完成的视频占位符，请删除该占位行，再通过“引用资源”选择已有视频后保存。')
     const resolvedContent = draft.content.replaceAll('{{title}}', title)
     const uid = await fileApi.apiFileUploadPost({
       isTemplate: false,
