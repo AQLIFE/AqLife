@@ -2,13 +2,19 @@
   <div class="template-view">
     <MgsPageHeader title="博文模板" description="选择模板、预览结构，再创建博文" :back="true">
       <template #actions>
-        <ElDropdown split-button type="primary" @click="startCreatingArticleWithoutTemplate" @command="handleAddCommand">
-          新建
-          <template #dropdown><ElDropdownMenu>
-            <ElDropdownItem command="new-article">博文</ElDropdownItem>
-            <ElDropdownItem command="new-template">模板</ElDropdownItem>
-          </ElDropdownMenu></template>
-        </ElDropdown>
+        <div class="create-actions">
+          <ElButton type="primary" @click="startCreatingArticleWithoutTemplate">新建</ElButton>
+          <ElDropdown @command="handleAddCommand">
+            <ElButton>
+              类型：博文 / 模板
+              <ElIcon class="el-icon--right"><ArrowDown /></ElIcon>
+            </ElButton>
+            <template #dropdown><ElDropdownMenu>
+              <ElDropdownItem command="new-article">博文</ElDropdownItem>
+              <ElDropdownItem command="new-template">模板</ElDropdownItem>
+            </ElDropdownMenu></template>
+          </ElDropdown>
+        </div>
       </template>
     </MgsPageHeader>
 
@@ -166,7 +172,7 @@ import {
   ElMessageBox,
   ElTag,
 } from 'element-plus'
-import { Check, Close, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Edit, InfoFilled, Paperclip } from '@element-plus/icons-vue'
 import * as monaco from 'monaco-editor'
 import { MarkdownRender } from '@aqlife/ui-shared'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
@@ -754,6 +760,7 @@ onBeforeMount(async () => {
 </script>
 
 <style scoped>
+.create-actions { display:flex; align-items:center; gap:8px; }
 .template-view { min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--mgs-bg); }
 .workspace-container { flex:1; min-height:0; display:flex; padding-bottom:24px; }
 .workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); padding: 0; gap: 18px; }
