@@ -22,6 +22,7 @@ using AqLife.Domain.Entities.File;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
+using AqLife.Application.File.DailyPic;
 
 namespace AqLife.Web.Controllers
 {
@@ -31,6 +32,10 @@ namespace AqLife.Web.Controllers
         [HttpGet("overview")]
         public async Task<FileOverviewDto> GetOverview([FromQuery] FileOverviewQuery query, CancellationToken ct)
             => await mediator.Send(query, ct);
+
+        [HttpGet("DailyPic"),AllowAnonymous]
+        public async Task<BingWallpaperResult> GetDailyPic(CancellationToken ct)
+            => await mediator.Send(new DailyPicQuery(), ct);
 
         [HttpGet, AllowAnonymous]
         public async Task<PageResult<FileDto>> SearchFile([FromQuery] FileQuery query, CancellationToken ct)

@@ -37,7 +37,6 @@ public sealed class CategorySearch(
                     .Include(e => e.Favorites),
             CategoryQueryType.File => IsValid
                 ? queryable
-                    .Where(e => e.Files.Any())
                     .Include(e => e.Files) // include 所有文件,不用筛选发布状态,所以不再使用 ThenInclude
                 : queryable
                     .Where(e => e.Files.Any(f =>
@@ -50,7 +49,6 @@ public sealed class CategorySearch(
 
             CategoryQueryType.Favorite => IsValid
                 ? queryable
-                    .Where(e => e.Favorites.Any())
                     .Include(e => e.Favorites)
                 : queryable
                     .Where(e => e.Favorites.Any(f => f.IsPublished))
