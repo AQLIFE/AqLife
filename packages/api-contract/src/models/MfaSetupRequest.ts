@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface MfaSetupRequest {
     /**
      * 
-     * @type {string}
-     * @memberof MfaSetupRequest
      */
     password?: string | null;
 }
@@ -44,7 +42,7 @@ export function MfaSetupRequestFromJSONTyped(json: any, ignoreDiscriminator: boo
     }
     return {
         
-        'password': json['password'] == null ? undefined : json['password'],
+        'password': json['password'] === undefined ? undefined : json['password'] === null ? null : json['password'],
     };
 }
 

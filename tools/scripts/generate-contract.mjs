@@ -10,10 +10,16 @@ console.log('[AqLife] 请确保 API 已在 http://localhost:5110 启动')
 
 if (isWindows) {
   const result = spawnSync(
-    'powershell',
+    'pwsh',
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
     { cwd: paths.openapiGenerator, stdio: 'inherit' },
   )
+
+  if (result.error) {
+    console.error('[AqLife] 无法启动 PowerShell 7：', result.error.message)
+    process.exit(1)
+  }
+
   process.exit(result.status ?? 1)
 }
 

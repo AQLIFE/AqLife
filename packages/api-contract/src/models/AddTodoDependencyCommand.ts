@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface AddTodoDependencyCommand {
     /**
      * 
-     * @type {string}
-     * @memberof AddTodoDependencyCommand
      */
     planId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof AddTodoDependencyCommand
      */
     predecessorId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof AddTodoDependencyCommand
      */
     successorId?: string;
 }

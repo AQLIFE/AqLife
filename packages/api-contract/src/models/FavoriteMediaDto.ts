@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface FavoriteMediaDto {
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteMediaDto
      */
     favoriteId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteMediaDto
      */
     fileId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteMediaDto
      */
     role?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof FavoriteMediaDto
      */
     sortOrder?: number;
 }
@@ -64,7 +56,7 @@ export function FavoriteMediaDtoFromJSONTyped(json: any, ignoreDiscriminator: bo
         
         'favoriteId': json['favoriteId'] == null ? undefined : json['favoriteId'],
         'fileId': json['fileId'] == null ? undefined : json['fileId'],
-        'role': json['role'] == null ? undefined : json['role'],
+        'role': json['role'] === undefined ? undefined : json['role'] === null ? null : json['role'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
     };
 }

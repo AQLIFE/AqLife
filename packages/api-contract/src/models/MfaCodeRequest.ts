@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface MfaCodeRequest {
     /**
      * 
-     * @type {string}
-     * @memberof MfaCodeRequest
      */
     code?: string | null;
 }
@@ -44,7 +42,7 @@ export function MfaCodeRequestFromJSONTyped(json: any, ignoreDiscriminator: bool
     }
     return {
         
-        'code': json['code'] == null ? undefined : json['code'],
+        'code': json['code'] === undefined ? undefined : json['code'] === null ? null : json['code'],
     };
 }
 

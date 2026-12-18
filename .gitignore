@@ -130,3 +130,4 @@ services/API/Web/Configurations/appsettings.Development.json
 /config/env/.env.dev
 /config/env/.env.prod
 !/config/env/.env.example
+packages/api-contract/src/.openapi-generator-ignore

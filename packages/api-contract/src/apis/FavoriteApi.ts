@@ -35,158 +35,64 @@ import {
 } from '../models/UpdateFavoriteCommand';
 
 export interface ApiFavoriteDeleteRequest {
+    /**
+     * 
+     */
     uID?: string;
 }
 
 export interface ApiFavoriteGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     categoryId?: string;
+    /**
+     * 
+     */
     tagId?: string;
+    /**
+     * 
+     */
     cName?: string;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
 }
 
 export interface ApiFavoritePostRequest {
+    /**
+     * 
+     */
     createFavoriteCommand?: CreateFavoriteCommand;
 }
 
 export interface ApiFavoritePublishPatchRequest {
+    /**
+     * 
+     */
     setFavoritePublishedCommand?: SetFavoritePublishedCommand;
 }
 
 export interface ApiFavoritePutRequest {
+    /**
+     * 
+     */
     updateFavoriteCommand?: UpdateFavoriteCommand;
 }
 
 /**
- * FavoriteApi - interface
- * 
- * @export
- * @interface FavoriteApiInterface
- */
-export interface FavoriteApiInterface {
-    /**
-     * Creates request options for apiFavoriteDelete without sending the request
-     * @param {string} [uID] 
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoriteDeleteRequestOpts(requestParameters: ApiFavoriteDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoriteDeleteRaw(requestParameters: ApiFavoriteDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFavoriteDelete(requestParameters: ApiFavoriteDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFavoriteGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [categoryId] 
-     * @param {string} [tagId] 
-     * @param {string} [cName] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoriteGetRequestOpts(requestParameters: ApiFavoriteGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [categoryId] 
-     * @param {string} [tagId] 
-     * @param {string} [cName] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoriteGetRaw(requestParameters: ApiFavoriteGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FavoriteDtoPageResult>>;
-
-    /**
-     */
-    apiFavoriteGet(requestParameters: ApiFavoriteGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FavoriteDtoPageResult>;
-
-    /**
-     * Creates request options for apiFavoritePost without sending the request
-     * @param {CreateFavoriteCommand} [createFavoriteCommand] 
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePostRequestOpts(requestParameters: ApiFavoritePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateFavoriteCommand} [createFavoriteCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePostRaw(requestParameters: ApiFavoritePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFavoritePost(requestParameters: ApiFavoritePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFavoritePublishPatch without sending the request
-     * @param {SetFavoritePublishedCommand} [setFavoritePublishedCommand] 
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePublishPatchRequestOpts(requestParameters: ApiFavoritePublishPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {SetFavoritePublishedCommand} [setFavoritePublishedCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePublishPatchRaw(requestParameters: ApiFavoritePublishPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFavoritePublishPatch(requestParameters: ApiFavoritePublishPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFavoritePut without sending the request
-     * @param {UpdateFavoriteCommand} [updateFavoriteCommand] 
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePutRequestOpts(requestParameters: ApiFavoritePutRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateFavoriteCommand} [updateFavoriteCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FavoriteApiInterface
-     */
-    apiFavoritePutRaw(requestParameters: ApiFavoritePutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFavoritePut(requestParameters: ApiFavoritePutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class FavoriteApi extends runtime.BaseAPI implements FavoriteApiInterface {
+export class FavoriteApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiFavoriteDelete without sending the request

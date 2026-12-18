@@ -30,121 +30,42 @@ import {
 } from '../models/DeleteCorepusCommand';
 
 export interface ApiCorpusDeleteRequest {
+    /**
+     * 
+     */
     deleteCorepusCommand?: DeleteCorepusCommand;
 }
 
 export interface ApiCorpusGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     content?: string;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
 }
 
 export interface ApiCorpusPostRequest {
+    /**
+     * 
+     */
     createCorpusCommand?: CreateCorpusCommand;
 }
 
 /**
- * CorpusApi - interface
- * 
- * @export
- * @interface CorpusApiInterface
- */
-export interface CorpusApiInterface {
-    /**
-     * Creates request options for apiCorpusDelete without sending the request
-     * @param {DeleteCorepusCommand} [deleteCorepusCommand] 
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusDeleteRequestOpts(requestParameters: ApiCorpusDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {DeleteCorepusCommand} [deleteCorepusCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusDeleteRaw(requestParameters: ApiCorpusDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiCorpusDelete(requestParameters: ApiCorpusDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiCorpusGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [content] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusGetRequestOpts(requestParameters: ApiCorpusGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [content] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusGetRaw(requestParameters: ApiCorpusGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CorpusDtoPageResult>>;
-
-    /**
-     */
-    apiCorpusGet(requestParameters: ApiCorpusGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CorpusDtoPageResult>;
-
-    /**
-     * Creates request options for apiCorpusPost without sending the request
-     * @param {CreateCorpusCommand} [createCorpusCommand] 
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusPostRequestOpts(requestParameters: ApiCorpusPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateCorpusCommand} [createCorpusCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusPostRaw(requestParameters: ApiCorpusPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiCorpusPost(requestParameters: ApiCorpusPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiCorpusRandomGet without sending the request
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusRandomGetRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CorpusApiInterface
-     */
-    apiCorpusRandomGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiCorpusRandomGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class CorpusApi extends runtime.BaseAPI implements CorpusApiInterface {
+export class CorpusApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiCorpusDelete without sending the request

@@ -36,56 +36,38 @@ import {
 export interface FileOverviewDto {
     /**
      * 
-     * @type {Array<FileDto>}
-     * @memberof FileOverviewDto
      */
     items?: Array<FileDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof FileOverviewDto
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FileOverviewDto
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof FileOverviewDto
      */
     hasMore?: boolean;
     /**
      * 
-     * @type {number}
-     * @memberof FileOverviewDto
      */
     draftCount?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FileOverviewDto
      */
     scheduledCount?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FileOverviewDto
      */
     publishedCount?: number;
     /**
      * 
-     * @type {Array<FileDto>}
-     * @memberof FileOverviewDto
      */
     recentFiles?: Array<FileDto> | null;
     /**
      * 
-     * @type {PublishStatusSearch}
-     * @memberof FileOverviewDto
      */
     searchStatus?: PublishStatusSearch;
 }
@@ -109,14 +91,14 @@ export function FileOverviewDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(FileDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(FileDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],
         'draftCount': json['draftCount'] == null ? undefined : json['draftCount'],
         'scheduledCount': json['scheduledCount'] == null ? undefined : json['scheduledCount'],
         'publishedCount': json['publishedCount'] == null ? undefined : json['publishedCount'],
-        'recentFiles': json['recentFiles'] == null ? undefined : ((json['recentFiles'] as Array<any>).map(FileDtoFromJSON)),
+        'recentFiles': json['recentFiles'] === undefined ? undefined : json['recentFiles'] === null ? null : ((json['recentFiles'] as Array<any>).map(FileDtoFromJSON)),
         'searchStatus': json['searchStatus'] == null ? undefined : PublishStatusSearchFromJSON(json['searchStatus']),
     };
 }

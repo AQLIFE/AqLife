@@ -36,7 +36,7 @@ export const PublishStatusSearch = {
     /**
     * 
     */
-    Published: 3
+    Published: 3,
 } as const;
 export type PublishStatusSearch = typeof PublishStatusSearch[keyof typeof PublishStatusSearch];
 

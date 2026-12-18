@@ -70,308 +70,106 @@ import {
 } from '../models/UpdateTodoStatusCommand';
 
 export interface ApiTodoArchivePatchRequest {
+    /**
+     * 
+     */
     archiveTodoCommand?: ArchiveTodoCommand;
 }
 
 export interface ApiTodoDeleteRequest {
+    /**
+     * 
+     */
     deleteTodoCommand?: DeleteTodoCommand;
 }
 
 export interface ApiTodoDependenciesDeleteRequest {
+    /**
+     * 
+     */
     removeTodoDependencyCommand?: RemoveTodoDependencyCommand;
 }
 
 export interface ApiTodoDependenciesPostRequest {
+    /**
+     * 
+     */
     addTodoDependencyCommand?: AddTodoDependencyCommand;
 }
 
 export interface ApiTodoDetailsPatchRequest {
+    /**
+     * 
+     */
     updateTodoCommand?: UpdateTodoCommand;
 }
 
 export interface ApiTodoGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     title?: string;
+    /**
+     * 
+     */
     planId?: string;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
 }
 
 export interface ApiTodoPostRequest {
+    /**
+     * 
+     */
     createTodoCommand?: CreateTodoCommand;
 }
 
 export interface ApiTodoRestorePatchRequest {
+    /**
+     * 
+     */
     restoreTodoCommand?: RestoreTodoCommand;
 }
 
 export interface ApiTodoRoadmapGetRequest {
+    /**
+     * 
+     */
     planId?: string;
+    /**
+     * 
+     */
     uID?: string;
 }
 
 export interface ApiTodoRoadmapLayoutPutRequest {
+    /**
+     * 
+     */
     saveRoadmapNodeLayoutCommand?: SaveRoadmapNodeLayoutCommand;
 }
 
 export interface ApiTodoStatusPatchRequest {
+    /**
+     * 
+     */
     updateTodoStatusCommand?: UpdateTodoStatusCommand;
 }
 
 /**
- * TodoApi - interface
- * 
- * @export
- * @interface TodoApiInterface
- */
-export interface TodoApiInterface {
-    /**
-     * Creates request options for apiTodoArchivePatch without sending the request
-     * @param {ArchiveTodoCommand} [archiveTodoCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoArchivePatchRequestOpts(requestParameters: ApiTodoArchivePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {ArchiveTodoCommand} [archiveTodoCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoArchivePatchRaw(requestParameters: ApiTodoArchivePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoArchivePatch(requestParameters: ApiTodoArchivePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoDelete without sending the request
-     * @param {DeleteTodoCommand} [deleteTodoCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDeleteRequestOpts(requestParameters: ApiTodoDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {DeleteTodoCommand} [deleteTodoCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDeleteRaw(requestParameters: ApiTodoDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiTodoDelete(requestParameters: ApiTodoDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiTodoDependenciesDelete without sending the request
-     * @param {RemoveTodoDependencyCommand} [removeTodoDependencyCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDependenciesDeleteRequestOpts(requestParameters: ApiTodoDependenciesDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {RemoveTodoDependencyCommand} [removeTodoDependencyCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDependenciesDeleteRaw(requestParameters: ApiTodoDependenciesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiTodoDependenciesDelete(requestParameters: ApiTodoDependenciesDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiTodoDependenciesPost without sending the request
-     * @param {AddTodoDependencyCommand} [addTodoDependencyCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDependenciesPostRequestOpts(requestParameters: ApiTodoDependenciesPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {AddTodoDependencyCommand} [addTodoDependencyCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDependenciesPostRaw(requestParameters: ApiTodoDependenciesPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoDependenciesPost(requestParameters: ApiTodoDependenciesPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoDetailsPatch without sending the request
-     * @param {UpdateTodoCommand} [updateTodoCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDetailsPatchRequestOpts(requestParameters: ApiTodoDetailsPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateTodoCommand} [updateTodoCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoDetailsPatchRaw(requestParameters: ApiTodoDetailsPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoDetailsPatch(requestParameters: ApiTodoDetailsPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @param {string} [planId] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoGetRequestOpts(requestParameters: ApiTodoGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @param {string} [planId] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoGetRaw(requestParameters: ApiTodoGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TodoDtoPageResult>>;
-
-    /**
-     */
-    apiTodoGet(requestParameters: ApiTodoGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TodoDtoPageResult>;
-
-    /**
-     * Creates request options for apiTodoPost without sending the request
-     * @param {CreateTodoCommand} [createTodoCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoPostRequestOpts(requestParameters: ApiTodoPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateTodoCommand} [createTodoCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoPostRaw(requestParameters: ApiTodoPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoPost(requestParameters: ApiTodoPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoRestorePatch without sending the request
-     * @param {RestoreTodoCommand} [restoreTodoCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRestorePatchRequestOpts(requestParameters: ApiTodoRestorePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {RestoreTodoCommand} [restoreTodoCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRestorePatchRaw(requestParameters: ApiTodoRestorePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoRestorePatch(requestParameters: ApiTodoRestorePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoRoadmapGet without sending the request
-     * @param {string} [planId] 
-     * @param {string} [uID] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRoadmapGetRequestOpts(requestParameters: ApiTodoRoadmapGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [planId] 
-     * @param {string} [uID] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRoadmapGetRaw(requestParameters: ApiTodoRoadmapGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TodoRoadmapDto>>;
-
-    /**
-     */
-    apiTodoRoadmapGet(requestParameters: ApiTodoRoadmapGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TodoRoadmapDto>;
-
-    /**
-     * Creates request options for apiTodoRoadmapLayoutPut without sending the request
-     * @param {SaveRoadmapNodeLayoutCommand} [saveRoadmapNodeLayoutCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRoadmapLayoutPutRequestOpts(requestParameters: ApiTodoRoadmapLayoutPutRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {SaveRoadmapNodeLayoutCommand} [saveRoadmapNodeLayoutCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoRoadmapLayoutPutRaw(requestParameters: ApiTodoRoadmapLayoutPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoRoadmapLayoutPut(requestParameters: ApiTodoRoadmapLayoutPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTodoStatusPatch without sending the request
-     * @param {UpdateTodoStatusCommand} [updateTodoStatusCommand] 
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoStatusPatchRequestOpts(requestParameters: ApiTodoStatusPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateTodoStatusCommand} [updateTodoStatusCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TodoApiInterface
-     */
-    apiTodoStatusPatchRaw(requestParameters: ApiTodoStatusPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTodoStatusPatch(requestParameters: ApiTodoStatusPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class TodoApi extends runtime.BaseAPI implements TodoApiInterface {
+export class TodoApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiTodoArchivePatch without sending the request

@@ -29,26 +29,18 @@ import {
 export interface TagDtoPageResult {
     /**
      * 
-     * @type {Array<TagDto>}
-     * @memberof TagDtoPageResult
      */
     items?: Array<TagDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof TagDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof TagDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof TagDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function TagDtoPageResultFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(TagDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(TagDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

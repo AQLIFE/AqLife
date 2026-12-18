@@ -31,7 +31,7 @@ export const FileOrder = {
     /**
     * 
     */
-    MostViewed: 2
+    MostViewed: 2,
 } as const;
 export type FileOrder = typeof FileOrder[keyof typeof FileOrder];
 

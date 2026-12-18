@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,34 +21,24 @@ import { mapValues } from '../runtime';
 export interface FileHashMatch {
     /**
      * 
-     * @type {string}
-     * @memberof FileHashMatch
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FileHashMatch
      */
     fileName?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileHashMatch
      */
     extension?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof FileHashMatch
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof FileHashMatch
      */
-    uploadTime?: string;
+    uploadTime?: Date;
 }
 
 /**
@@ -69,10 +59,10 @@ export function FileHashMatchFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
-        'extension': json['extension'] == null ? undefined : json['extension'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
+        'extension': json['extension'] === undefined ? undefined : json['extension'] === null ? null : json['extension'],
         'fileSize': json['fileSize'] == null ? undefined : json['fileSize'],
-        'uploadTime': json['uploadTime'] == null ? undefined : json['uploadTime'],
+        'uploadTime': json['uploadTime'] == null ? undefined : (parseDateTime(json['uploadTime'])),
     };
 }
 
@@ -91,7 +81,7 @@ export function FileHashMatchToJSONTyped(value?: FileHashMatch | null, ignoreDis
         'fileName': value['fileName'],
         'extension': value['extension'],
         'fileSize': value['fileSize'],
-        'uploadTime': value['uploadTime'],
+        'uploadTime': value['uploadTime'] == null ? value['uploadTime'] : serializeDateTime(value['uploadTime']),
     };
 }
 

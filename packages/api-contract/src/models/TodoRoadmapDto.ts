@@ -43,32 +43,22 @@ import {
 export interface TodoRoadmapDto {
     /**
      * 
-     * @type {string}
-     * @memberof TodoRoadmapDto
      */
     planId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof TodoRoadmapDto
      */
     dependencyVersion?: number;
     /**
      * 
-     * @type {Array<TodoDto>}
-     * @memberof TodoRoadmapDto
      */
     nodes?: Array<TodoDto> | null;
     /**
      * 
-     * @type {Array<TodoDependencyDto>}
-     * @memberof TodoRoadmapDto
      */
     dependencies?: Array<TodoDependencyDto> | null;
     /**
      * 
-     * @type {Array<RoadmapNodeLayoutDto>}
-     * @memberof TodoRoadmapDto
      */
     layouts?: Array<RoadmapNodeLayoutDto> | null;
 }
@@ -92,9 +82,9 @@ export function TodoRoadmapDtoFromJSONTyped(json: any, ignoreDiscriminator: bool
         
         'planId': json['planId'] == null ? undefined : json['planId'],
         'dependencyVersion': json['dependencyVersion'] == null ? undefined : json['dependencyVersion'],
-        'nodes': json['nodes'] == null ? undefined : ((json['nodes'] as Array<any>).map(TodoDtoFromJSON)),
-        'dependencies': json['dependencies'] == null ? undefined : ((json['dependencies'] as Array<any>).map(TodoDependencyDtoFromJSON)),
-        'layouts': json['layouts'] == null ? undefined : ((json['layouts'] as Array<any>).map(RoadmapNodeLayoutDtoFromJSON)),
+        'nodes': json['nodes'] === undefined ? undefined : json['nodes'] === null ? null : ((json['nodes'] as Array<any>).map(TodoDtoFromJSON)),
+        'dependencies': json['dependencies'] === undefined ? undefined : json['dependencies'] === null ? null : ((json['dependencies'] as Array<any>).map(TodoDependencyDtoFromJSON)),
+        'layouts': json['layouts'] === undefined ? undefined : json['layouts'] === null ? null : ((json['layouts'] as Array<any>).map(RoadmapNodeLayoutDtoFromJSON)),
     };
 }
 

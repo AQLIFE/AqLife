@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { FavoriteMediaDto } from './FavoriteMediaDto';
 import {
     FavoriteMediaDtoFromJSON,
@@ -29,68 +29,46 @@ import {
 export interface FavoriteDto {
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
     description?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
     sourceUrl?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof FavoriteDto
      */
     sortOrder?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof FavoriteDto
      */
     isPublished?: boolean;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
-    createdAt?: string;
+    createdAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
-    updatedAt?: string;
+    updatedAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteDto
      */
     cid?: string;
     /**
      * 
-     * @type {Array<FavoriteMediaDto>}
-     * @memberof FavoriteDto
      */
     media?: Array<FavoriteMediaDto> | null;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof FavoriteDto
      */
     tagIds?: Array<string> | null;
 }
@@ -113,16 +91,16 @@ export function FavoriteDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'title': json['title'] == null ? undefined : json['title'],
-        'description': json['description'] == null ? undefined : json['description'],
-        'sourceUrl': json['sourceUrl'] == null ? undefined : json['sourceUrl'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
+        'sourceUrl': json['sourceUrl'] === undefined ? undefined : json['sourceUrl'] === null ? null : json['sourceUrl'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
         'isPublished': json['isPublished'] == null ? undefined : json['isPublished'],
-        'createdAt': json['createdAt'] == null ? undefined : json['createdAt'],
-        'updatedAt': json['updatedAt'] == null ? undefined : json['updatedAt'],
+        'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
+        'updatedAt': json['updatedAt'] == null ? undefined : (parseDateTime(json['updatedAt'])),
         'cid': json['cid'] == null ? undefined : json['cid'],
-        'media': json['media'] == null ? undefined : ((json['media'] as Array<any>).map(FavoriteMediaDtoFromJSON)),
-        'tagIds': json['tagIds'] == null ? undefined : json['tagIds'],
+        'media': json['media'] === undefined ? undefined : json['media'] === null ? null : ((json['media'] as Array<any>).map(FavoriteMediaDtoFromJSON)),
+        'tagIds': json['tagIds'] === undefined ? undefined : json['tagIds'] === null ? null : json['tagIds'],
     };
 }
 
@@ -143,8 +121,8 @@ export function FavoriteDtoToJSONTyped(value?: FavoriteDto | null, ignoreDiscrim
         'sourceUrl': value['sourceUrl'],
         'sortOrder': value['sortOrder'],
         'isPublished': value['isPublished'],
-        'createdAt': value['createdAt'],
-        'updatedAt': value['updatedAt'],
+        'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
+        'updatedAt': value['updatedAt'] == null ? value['updatedAt'] : serializeDateTime(value['updatedAt']),
         'cid': value['cid'],
         'media': value['media'] == null ? undefined : ((value['media'] as Array<any>).map(FavoriteMediaDtoToJSON)),
         'tagIds': value['tagIds'],

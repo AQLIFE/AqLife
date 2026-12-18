@@ -29,26 +29,18 @@ import {
 export interface FavoriteDtoPageResult {
     /**
      * 
-     * @type {Array<FavoriteDto>}
-     * @memberof FavoriteDtoPageResult
      */
     items?: Array<FavoriteDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof FavoriteDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FavoriteDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof FavoriteDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function FavoriteDtoPageResultFromJSONTyped(json: any, ignoreDiscriminato
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(FavoriteDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(FavoriteDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,16 +21,12 @@ import { mapValues } from '../runtime';
 export interface ScheduledFileCommand {
     /**
      * 
-     * @type {string}
-     * @memberof ScheduledFileCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ScheduledFileCommand
      */
-    scheduledAt?: string | null;
+    scheduledAt?: Date | null;
 }
 
 /**
@@ -51,7 +47,7 @@ export function ScheduledFileCommandFromJSONTyped(json: any, ignoreDiscriminator
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'scheduledAt': json['scheduledAt'] == null ? undefined : json['scheduledAt'],
+        'scheduledAt': json['scheduledAt'] === undefined ? undefined : json['scheduledAt'] === null ? null : (parseDateTime(json['scheduledAt'])),
     };
 }
 
@@ -67,7 +63,7 @@ export function ScheduledFileCommandToJSONTyped(value?: ScheduledFileCommand | n
     return {
         
         'uid': value['uid'],
-        'scheduledAt': value['scheduledAt'],
+        'scheduledAt': value['scheduledAt'] == null ? value['scheduledAt'] : serializeDateTime(value['scheduledAt']),
     };
 }
 

@@ -21,38 +21,26 @@ import { mapValues } from '../runtime';
 export interface ResumableUploadStatus {
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadStatus
      */
     uploadId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadStatus
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadStatus
      */
     categoryId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadStatus
      */
     chunkSize?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadStatus
      */
     chunkCount?: number;
     /**
      * 
-     * @type {Array<number>}
-     * @memberof ResumableUploadStatus
      */
     uploadedChunks?: Array<number> | null;
 }
@@ -79,7 +67,7 @@ export function ResumableUploadStatusFromJSONTyped(json: any, ignoreDiscriminato
         'categoryId': json['categoryId'] == null ? undefined : json['categoryId'],
         'chunkSize': json['chunkSize'] == null ? undefined : json['chunkSize'],
         'chunkCount': json['chunkCount'] == null ? undefined : json['chunkCount'],
-        'uploadedChunks': json['uploadedChunks'] == null ? undefined : json['uploadedChunks'],
+        'uploadedChunks': json['uploadedChunks'] === undefined ? undefined : json['uploadedChunks'] === null ? null : json['uploadedChunks'],
     };
 }
 

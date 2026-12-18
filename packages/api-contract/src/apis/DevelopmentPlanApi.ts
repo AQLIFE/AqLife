@@ -35,121 +35,41 @@ import {
 } from '../models/UpdateDevelopmentPlanCommand';
 
 export interface ApiDevelopmentPlansArchivePostRequest {
+    /**
+     * 
+     */
     archiveDevelopmentPlanCommand?: ArchiveDevelopmentPlanCommand;
 }
 
 export interface ApiDevelopmentPlansGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     title?: string;
 }
 
 export interface ApiDevelopmentPlansPatchRequest {
+    /**
+     * 
+     */
     updateDevelopmentPlanCommand?: UpdateDevelopmentPlanCommand;
 }
 
 export interface ApiDevelopmentPlansPostRequest {
+    /**
+     * 
+     */
     createDevelopmentPlanCommand?: CreateDevelopmentPlanCommand;
 }
 
 /**
- * DevelopmentPlanApi - interface
- * 
- * @export
- * @interface DevelopmentPlanApiInterface
- */
-export interface DevelopmentPlanApiInterface {
-    /**
-     * Creates request options for apiDevelopmentPlansArchivePost without sending the request
-     * @param {ArchiveDevelopmentPlanCommand} [archiveDevelopmentPlanCommand] 
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansArchivePostRequestOpts(requestParameters: ApiDevelopmentPlansArchivePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {ArchiveDevelopmentPlanCommand} [archiveDevelopmentPlanCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansArchivePostRaw(requestParameters: ApiDevelopmentPlansArchivePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiDevelopmentPlansArchivePost(requestParameters: ApiDevelopmentPlansArchivePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiDevelopmentPlansGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansGetRequestOpts(requestParameters: ApiDevelopmentPlansGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansGetRaw(requestParameters: ApiDevelopmentPlansGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<DevelopmentPlanDto>>>;
-
-    /**
-     */
-    apiDevelopmentPlansGet(requestParameters: ApiDevelopmentPlansGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<DevelopmentPlanDto>>;
-
-    /**
-     * Creates request options for apiDevelopmentPlansPatch without sending the request
-     * @param {UpdateDevelopmentPlanCommand} [updateDevelopmentPlanCommand] 
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansPatchRequestOpts(requestParameters: ApiDevelopmentPlansPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateDevelopmentPlanCommand} [updateDevelopmentPlanCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansPatchRaw(requestParameters: ApiDevelopmentPlansPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiDevelopmentPlansPatch(requestParameters: ApiDevelopmentPlansPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiDevelopmentPlansPost without sending the request
-     * @param {CreateDevelopmentPlanCommand} [createDevelopmentPlanCommand] 
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansPostRequestOpts(requestParameters: ApiDevelopmentPlansPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateDevelopmentPlanCommand} [createDevelopmentPlanCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof DevelopmentPlanApiInterface
-     */
-    apiDevelopmentPlansPostRaw(requestParameters: ApiDevelopmentPlansPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiDevelopmentPlansPost(requestParameters: ApiDevelopmentPlansPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class DevelopmentPlanApi extends runtime.BaseAPI implements DevelopmentPlanApiInterface {
+export class DevelopmentPlanApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiDevelopmentPlansArchivePost without sending the request

@@ -45,300 +45,73 @@ import {
 } from '../models/OAuthUnlinkRequest';
 
 export interface ApiAuthGithubCallbackGetRequest {
+    /**
+     * 
+     */
     code?: string;
+    /**
+     * 
+     */
     state?: string;
+    /**
+     * 
+     */
     error?: string;
 }
 
 export interface ApiAuthGithubLinkDeleteRequest {
+    /**
+     * 
+     */
     oAuthUnlinkRequest?: OAuthUnlinkRequest;
 }
 
 export interface ApiAuthMfaDisablePostRequest {
+    /**
+     * 
+     */
     mfaCodeRequest?: MfaCodeRequest;
 }
 
 export interface ApiAuthMfaEnablePostRequest {
+    /**
+     * 
+     */
     mfaCodeRequest?: MfaCodeRequest;
 }
 
 export interface ApiAuthMfaRecoveryCodesRegeneratePostRequest {
+    /**
+     * 
+     */
     mfaCodeRequest?: MfaCodeRequest;
 }
 
 export interface ApiAuthMfaSetupPostRequest {
+    /**
+     * 
+     */
     mfaSetupRequest?: MfaSetupRequest;
 }
 
 export interface ApiAuthMfaVerifyPostRequest {
+    /**
+     * 
+     */
     mfaChallengeRequest?: MfaChallengeRequest;
 }
 
 export interface ApiAuthOauthExchangePostRequest {
+    /**
+     * 
+     */
     oAuthExchangeRequest?: OAuthExchangeRequest;
 }
 
 /**
- * AuthApi - interface
- * 
- * @export
- * @interface AuthApiInterface
- */
-export interface AuthApiInterface {
-    /**
-     * Creates request options for apiAuthGithubCallbackGet without sending the request
-     * @param {string} [code] 
-     * @param {string} [state] 
-     * @param {string} [error] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubCallbackGetRequestOpts(requestParameters: ApiAuthGithubCallbackGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [code] 
-     * @param {string} [state] 
-     * @param {string} [error] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubCallbackGetRaw(requestParameters: ApiAuthGithubCallbackGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthGithubCallbackGet(requestParameters: ApiAuthGithubCallbackGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthGithubLinkDelete without sending the request
-     * @param {OAuthUnlinkRequest} [oAuthUnlinkRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubLinkDeleteRequestOpts(requestParameters: ApiAuthGithubLinkDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {OAuthUnlinkRequest} [oAuthUnlinkRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubLinkDeleteRaw(requestParameters: ApiAuthGithubLinkDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthGithubLinkDelete(requestParameters: ApiAuthGithubLinkDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthGithubLinkStartPost without sending the request
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubLinkStartPostRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubLinkStartPostRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthGithubLinkStartPost(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthGithubStartGet without sending the request
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubStartGetRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubStartGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthGithubStartGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthGithubStatusGet without sending the request
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubStatusGetRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthGithubStatusGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthGithubStatusGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaDisablePost without sending the request
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaDisablePostRequestOpts(requestParameters: ApiAuthMfaDisablePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaDisablePostRaw(requestParameters: ApiAuthMfaDisablePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthMfaDisablePost(requestParameters: ApiAuthMfaDisablePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaEnablePost without sending the request
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaEnablePostRequestOpts(requestParameters: ApiAuthMfaEnablePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaEnablePostRaw(requestParameters: ApiAuthMfaEnablePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthMfaEnablePost(requestParameters: ApiAuthMfaEnablePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaRecoveryCodesRegeneratePost without sending the request
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaRecoveryCodesRegeneratePostRequestOpts(requestParameters: ApiAuthMfaRecoveryCodesRegeneratePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {MfaCodeRequest} [mfaCodeRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaRecoveryCodesRegeneratePostRaw(requestParameters: ApiAuthMfaRecoveryCodesRegeneratePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthMfaRecoveryCodesRegeneratePost(requestParameters: ApiAuthMfaRecoveryCodesRegeneratePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaSetupPost without sending the request
-     * @param {MfaSetupRequest} [mfaSetupRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaSetupPostRequestOpts(requestParameters: ApiAuthMfaSetupPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {MfaSetupRequest} [mfaSetupRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaSetupPostRaw(requestParameters: ApiAuthMfaSetupPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthMfaSetupPost(requestParameters: ApiAuthMfaSetupPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaStatusGet without sending the request
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaStatusGetRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaStatusGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiAuthMfaStatusGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAuthMfaVerifyPost without sending the request
-     * @param {MfaChallengeRequest} [mfaChallengeRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaVerifyPostRequestOpts(requestParameters: ApiAuthMfaVerifyPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {MfaChallengeRequest} [mfaChallengeRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthMfaVerifyPostRaw(requestParameters: ApiAuthMfaVerifyPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>>;
-
-    /**
-     */
-    apiAuthMfaVerifyPost(requestParameters: ApiAuthMfaVerifyPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse>;
-
-    /**
-     * Creates request options for apiAuthOauthExchangePost without sending the request
-     * @param {OAuthExchangeRequest} [oAuthExchangeRequest] 
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthOauthExchangePostRequestOpts(requestParameters: ApiAuthOauthExchangePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {OAuthExchangeRequest} [oAuthExchangeRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AuthApiInterface
-     */
-    apiAuthOauthExchangePostRaw(requestParameters: ApiAuthOauthExchangePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>>;
-
-    /**
-     */
-    apiAuthOauthExchangePost(requestParameters: ApiAuthOauthExchangePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse>;
-
-}
-
-/**
  * 
  */
-export class AuthApi extends runtime.BaseAPI implements AuthApiInterface {
+export class AuthApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiAuthGithubCallbackGet without sending the request

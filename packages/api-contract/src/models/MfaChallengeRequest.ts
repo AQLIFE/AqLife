@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface MfaChallengeRequest {
     /**
      * 
-     * @type {string}
-     * @memberof MfaChallengeRequest
      */
     challengeId?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof MfaChallengeRequest
      */
     code?: string | null;
 }
@@ -50,8 +46,8 @@ export function MfaChallengeRequestFromJSONTyped(json: any, ignoreDiscriminator:
     }
     return {
         
-        'challengeId': json['challengeId'] == null ? undefined : json['challengeId'],
-        'code': json['code'] == null ? undefined : json['code'],
+        'challengeId': json['challengeId'] === undefined ? undefined : json['challengeId'] === null ? null : json['challengeId'],
+        'code': json['code'] === undefined ? undefined : json['code'] === null ? null : json['code'],
     };
 }
 

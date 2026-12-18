@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,34 +21,24 @@ import { mapValues } from '../runtime';
 export interface DirectUploadIntentRequest {
     /**
      * 
-     * @type {string}
-     * @memberof DirectUploadIntentRequest
      */
     fileName?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof DirectUploadIntentRequest
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof DirectUploadIntentRequest
      */
     categoryId?: string | null;
     /**
      * 
-     * @type {boolean}
-     * @memberof DirectUploadIntentRequest
      */
     isTemplate?: boolean;
     /**
      * 
-     * @type {string}
-     * @memberof DirectUploadIntentRequest
      */
-    scheduledTime?: string | null;
+    scheduledTime?: Date | null;
 }
 
 /**
@@ -68,11 +58,11 @@ export function DirectUploadIntentRequestFromJSONTyped(json: any, ignoreDiscrimi
     }
     return {
         
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
         'fileSize': json['fileSize'] == null ? undefined : json['fileSize'],
-        'categoryId': json['categoryId'] == null ? undefined : json['categoryId'],
+        'categoryId': json['categoryId'] === undefined ? undefined : json['categoryId'] === null ? null : json['categoryId'],
         'isTemplate': json['isTemplate'] == null ? undefined : json['isTemplate'],
-        'scheduledTime': json['scheduledTime'] == null ? undefined : json['scheduledTime'],
+        'scheduledTime': json['scheduledTime'] === undefined ? undefined : json['scheduledTime'] === null ? null : (parseDateTime(json['scheduledTime'])),
     };
 }
 
@@ -91,7 +81,7 @@ export function DirectUploadIntentRequestToJSONTyped(value?: DirectUploadIntentR
         'fileSize': value['fileSize'],
         'categoryId': value['categoryId'],
         'isTemplate': value['isTemplate'],
-        'scheduledTime': value['scheduledTime'],
+        'scheduledTime': value['scheduledTime'] == null ? value['scheduledTime'] : serializeDateTime(value['scheduledTime']),
     };
 }
 

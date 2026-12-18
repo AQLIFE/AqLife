@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface ArchiveTodoCommand {
     /**
      * 
-     * @type {string}
-     * @memberof ArchiveTodoCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ArchiveTodoCommand
      */
     planId?: string;
 }

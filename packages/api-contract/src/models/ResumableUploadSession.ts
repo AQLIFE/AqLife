@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,46 +21,32 @@ import { mapValues } from '../runtime';
 export interface ResumableUploadSession {
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadSession
      */
     uploadId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadSession
      */
     fileName?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadSession
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadSession
      */
     categoryId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadSession
      */
     chunkSize?: number;
     /**
      * 
-     * @type {number}
-     * @memberof ResumableUploadSession
      */
     chunkCount?: number;
     /**
      * 
-     * @type {string}
-     * @memberof ResumableUploadSession
      */
-    createdAt?: string;
+    createdAt?: Date;
 }
 
 /**
@@ -81,12 +67,12 @@ export function ResumableUploadSessionFromJSONTyped(json: any, ignoreDiscriminat
     return {
         
         'uploadId': json['uploadId'] == null ? undefined : json['uploadId'],
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
         'fileSize': json['fileSize'] == null ? undefined : json['fileSize'],
         'categoryId': json['categoryId'] == null ? undefined : json['categoryId'],
         'chunkSize': json['chunkSize'] == null ? undefined : json['chunkSize'],
         'chunkCount': json['chunkCount'] == null ? undefined : json['chunkCount'],
-        'createdAt': json['createdAt'] == null ? undefined : json['createdAt'],
+        'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
     };
 }
 
@@ -107,7 +93,7 @@ export function ResumableUploadSessionToJSONTyped(value?: ResumableUploadSession
         'categoryId': value['categoryId'],
         'chunkSize': value['chunkSize'],
         'chunkCount': value['chunkCount'],
-        'createdAt': value['createdAt'],
+        'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
     };
 }
 

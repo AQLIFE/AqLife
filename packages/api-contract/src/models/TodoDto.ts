@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,86 +21,58 @@ import { mapValues } from '../runtime';
 export interface TodoDto {
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
     planId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
     status?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
-    createdAt?: string;
+    createdAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
-    updatedAt?: string;
+    updatedAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
-    completedAt?: string | null;
+    completedAt?: Date | null;
     /**
      * 
-     * @type {number}
-     * @memberof TodoDto
      */
     sortOrder?: number;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof TodoDto
      */
     predecessorIds?: Array<string> | null;
     /**
      * 
-     * @type {number}
-     * @memberof TodoDto
      */
     incompleteDependencyCount?: number;
     /**
      * 
-     * @type {number}
-     * @memberof TodoDto
      */
     uncompletedDependencyCount?: number;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDto
      */
     description?: string | null;
     /**
      * 
-     * @type {boolean}
-     * @memberof TodoDto
      */
     isBlocked?: boolean;
     /**
      * 
-     * @type {boolean}
-     * @memberof TodoDto
      */
     isArchived?: boolean;
 }
@@ -124,16 +96,16 @@ export function TodoDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean): T
         
         'uid': json['uid'] == null ? undefined : json['uid'],
         'planId': json['planId'] == null ? undefined : json['planId'],
-        'title': json['title'] == null ? undefined : json['title'],
-        'status': json['status'] == null ? undefined : json['status'],
-        'createdAt': json['createdAt'] == null ? undefined : json['createdAt'],
-        'updatedAt': json['updatedAt'] == null ? undefined : json['updatedAt'],
-        'completedAt': json['completedAt'] == null ? undefined : json['completedAt'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'status': json['status'] === undefined ? undefined : json['status'] === null ? null : json['status'],
+        'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
+        'updatedAt': json['updatedAt'] == null ? undefined : (parseDateTime(json['updatedAt'])),
+        'completedAt': json['completedAt'] === undefined ? undefined : json['completedAt'] === null ? null : (parseDateTime(json['completedAt'])),
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
-        'predecessorIds': json['predecessorIds'] == null ? undefined : json['predecessorIds'],
+        'predecessorIds': json['predecessorIds'] === undefined ? undefined : json['predecessorIds'] === null ? null : json['predecessorIds'],
         'incompleteDependencyCount': json['incompleteDependencyCount'] == null ? undefined : json['incompleteDependencyCount'],
         'uncompletedDependencyCount': json['uncompletedDependencyCount'] == null ? undefined : json['uncompletedDependencyCount'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'isBlocked': json['isBlocked'] == null ? undefined : json['isBlocked'],
         'isArchived': json['isArchived'] == null ? undefined : json['isArchived'],
     };
@@ -154,9 +126,9 @@ export function TodoDtoToJSONTyped(value?: TodoDto | null, ignoreDiscriminator: 
         'planId': value['planId'],
         'title': value['title'],
         'status': value['status'],
-        'createdAt': value['createdAt'],
-        'updatedAt': value['updatedAt'],
-        'completedAt': value['completedAt'],
+        'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
+        'updatedAt': value['updatedAt'] == null ? value['updatedAt'] : serializeDateTime(value['updatedAt']),
+        'completedAt': value['completedAt'] == null ? value['completedAt'] : serializeDateTime(value['completedAt']),
         'sortOrder': value['sortOrder'],
         'predecessorIds': value['predecessorIds'],
         'incompleteDependencyCount': value['incompleteDependencyCount'],

@@ -29,26 +29,18 @@ import {
 export interface FileDtoPageResult {
     /**
      * 
-     * @type {Array<FileDto>}
-     * @memberof FileDtoPageResult
      */
     items?: Array<FileDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof FileDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FileDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof FileDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function FileDtoPageResultFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(FileDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(FileDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

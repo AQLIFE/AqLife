@@ -29,14 +29,10 @@ import {
 export interface FileHashCheckResult {
     /**
      * 
-     * @type {boolean}
-     * @memberof FileHashCheckResult
      */
     isDuplicate?: boolean;
     /**
      * 
-     * @type {FileHashMatch}
-     * @memberof FileHashCheckResult
      */
     existingFile?: FileHashMatch;
 }

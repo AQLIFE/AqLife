@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface CreateCategoryCommand {
     /**
      * 
-     * @type {string}
-     * @memberof CreateCategoryCommand
      */
     name?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CreateCategoryCommand
      */
     desc?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CreateCategoryCommand
      */
     parentId?: string | null;
 }
@@ -56,9 +50,9 @@ export function CreateCategoryCommandFromJSONTyped(json: any, ignoreDiscriminato
     }
     return {
         
-        'name': json['name'] == null ? undefined : json['name'],
-        'desc': json['desc'] == null ? undefined : json['desc'],
-        'parentId': json['parentId'] == null ? undefined : json['parentId'],
+        'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
+        'desc': json['desc'] === undefined ? undefined : json['desc'] === null ? null : json['desc'],
+        'parentId': json['parentId'] === undefined ? undefined : json['parentId'] === null ? null : json['parentId'],
     };
 }
 

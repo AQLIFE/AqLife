@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,28 +21,20 @@ import { mapValues } from '../runtime';
 export interface TodoDependencyDto {
     /**
      * 
-     * @type {string}
-     * @memberof TodoDependencyDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDependencyDto
      */
     predecessorId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDependencyDto
      */
     successorId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof TodoDependencyDto
      */
-    createdAt?: string;
+    createdAt?: Date;
 }
 
 /**
@@ -65,7 +57,7 @@ export function TodoDependencyDtoFromJSONTyped(json: any, ignoreDiscriminator: b
         'uid': json['uid'] == null ? undefined : json['uid'],
         'predecessorId': json['predecessorId'] == null ? undefined : json['predecessorId'],
         'successorId': json['successorId'] == null ? undefined : json['successorId'],
-        'createdAt': json['createdAt'] == null ? undefined : json['createdAt'],
+        'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
     };
 }
 
@@ -83,7 +75,7 @@ export function TodoDependencyDtoToJSONTyped(value?: TodoDependencyDto | null, i
         'uid': value['uid'],
         'predecessorId': value['predecessorId'],
         'successorId': value['successorId'],
-        'createdAt': value['createdAt'],
+        'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
     };
 }
 

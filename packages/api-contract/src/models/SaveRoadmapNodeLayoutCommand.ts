@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface SaveRoadmapNodeLayoutCommand {
     /**
      * 
-     * @type {string}
-     * @memberof SaveRoadmapNodeLayoutCommand
      */
     planId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof SaveRoadmapNodeLayoutCommand
      */
     todoId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof SaveRoadmapNodeLayoutCommand
      */
     x?: number;
     /**
      * 
-     * @type {number}
-     * @memberof SaveRoadmapNodeLayoutCommand
      */
     y?: number;
 }

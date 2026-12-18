@@ -31,7 +31,7 @@ export const CategoryQueryType = {
     /**
     * 
     */
-    Favorite: 2
+    Favorite: 2,
 } as const;
 export type CategoryQueryType = typeof CategoryQueryType[keyof typeof CategoryQueryType];
 

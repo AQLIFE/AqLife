@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface FileAccessUrlDto {
     /**
      * 
-     * @type {string}
-     * @memberof FileAccessUrlDto
      */
     url?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileAccessUrlDto
      */
-    expiresAt?: string;
+    expiresAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof FileAccessUrlDto
      */
     contentType?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileAccessUrlDto
      */
     fileName?: string | null;
 }
@@ -62,10 +54,10 @@ export function FileAccessUrlDtoFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
-        'url': json['url'] == null ? undefined : json['url'],
-        'expiresAt': json['expiresAt'] == null ? undefined : json['expiresAt'],
-        'contentType': json['contentType'] == null ? undefined : json['contentType'],
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
+        'url': json['url'] === undefined ? undefined : json['url'] === null ? null : json['url'],
+        'expiresAt': json['expiresAt'] == null ? undefined : (parseDateTime(json['expiresAt'])),
+        'contentType': json['contentType'] === undefined ? undefined : json['contentType'] === null ? null : json['contentType'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
     };
 }
 
@@ -81,7 +73,7 @@ export function FileAccessUrlDtoToJSONTyped(value?: FileAccessUrlDto | null, ign
     return {
         
         'url': value['url'],
-        'expiresAt': value['expiresAt'],
+        'expiresAt': value['expiresAt'] == null ? value['expiresAt'] : serializeDateTime(value['expiresAt']),
         'contentType': value['contentType'],
         'fileName': value['fileName'],
     };

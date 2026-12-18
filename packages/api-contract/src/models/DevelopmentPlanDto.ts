@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,40 +21,28 @@ import { mapValues } from '../runtime';
 export interface DevelopmentPlanDto {
     /**
      * 
-     * @type {string}
-     * @memberof DevelopmentPlanDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof DevelopmentPlanDto
      */
     name?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof DevelopmentPlanDto
      */
     description?: string | null;
     /**
      * 
-     * @type {boolean}
-     * @memberof DevelopmentPlanDto
      */
     isArchived?: boolean;
     /**
      * 
-     * @type {string}
-     * @memberof DevelopmentPlanDto
      */
-    createdAt?: string;
+    createdAt?: Date;
     /**
      * 
-     * @type {string}
-     * @memberof DevelopmentPlanDto
      */
-    updatedAt?: string;
+    updatedAt?: Date;
 }
 
 /**
@@ -75,11 +63,11 @@ export function DevelopmentPlanDtoFromJSONTyped(json: any, ignoreDiscriminator: 
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'name': json['name'] == null ? undefined : json['name'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'isArchived': json['isArchived'] == null ? undefined : json['isArchived'],
-        'createdAt': json['createdAt'] == null ? undefined : json['createdAt'],
-        'updatedAt': json['updatedAt'] == null ? undefined : json['updatedAt'],
+        'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
+        'updatedAt': json['updatedAt'] == null ? undefined : (parseDateTime(json['updatedAt'])),
     };
 }
 
@@ -98,8 +86,8 @@ export function DevelopmentPlanDtoToJSONTyped(value?: DevelopmentPlanDto | null,
         'name': value['name'],
         'description': value['description'],
         'isArchived': value['isArchived'],
-        'createdAt': value['createdAt'],
-        'updatedAt': value['updatedAt'],
+        'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
+        'updatedAt': value['updatedAt'] == null ? value['updatedAt'] : serializeDateTime(value['updatedAt']),
     };
 }
 

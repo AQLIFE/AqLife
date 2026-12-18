@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface SetFavoritePublishedCommand {
     /**
      * 
-     * @type {string}
-     * @memberof SetFavoritePublishedCommand
      */
     uid?: string;
     /**
      * 
-     * @type {boolean}
-     * @memberof SetFavoritePublishedCommand
      */
     isPublished?: boolean;
 }

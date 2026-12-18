@@ -35,127 +35,51 @@ import {
 } from '../models/UpdateCategoryCommand';
 
 export interface ApiCategoryDeleteRequest {
+    /**
+     * 
+     */
     uID?: string;
 }
 
 export interface ApiCategoryGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * - 0 = Default
+     * - 1 = File
+     * - 2 = Favorite
+     */
     searchType?: CategoryQueryType;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
 }
 
 export interface ApiCategoryPostRequest {
+    /**
+     * 
+     */
     createCategoryCommand?: CreateCategoryCommand;
 }
 
 export interface ApiCategoryPutRequest {
+    /**
+     * 
+     */
     updateCategoryCommand?: UpdateCategoryCommand;
 }
 
 /**
- * CategoryApi - interface
- * 
- * @export
- * @interface CategoryApiInterface
- */
-export interface CategoryApiInterface {
-    /**
-     * Creates request options for apiCategoryDelete without sending the request
-     * @param {string} [uID] 
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryDeleteRequestOpts(requestParameters: ApiCategoryDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryDeleteRaw(requestParameters: ApiCategoryDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiCategoryDelete(requestParameters: ApiCategoryDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiCategoryGet without sending the request
-     * @param {string} [uID] 
-     * @param {CategoryQueryType} [searchType] - 0 &#x3D; Default - 1 &#x3D; File - 2 &#x3D; Favorite
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryGetRequestOpts(requestParameters: ApiCategoryGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {CategoryQueryType} [searchType] - 0 &#x3D; Default - 1 &#x3D; File - 2 &#x3D; Favorite
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryGetRaw(requestParameters: ApiCategoryGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CategoryDtoPageResult>>;
-
-    /**
-     */
-    apiCategoryGet(requestParameters: ApiCategoryGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CategoryDtoPageResult>;
-
-    /**
-     * Creates request options for apiCategoryPost without sending the request
-     * @param {CreateCategoryCommand} [createCategoryCommand] 
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryPostRequestOpts(requestParameters: ApiCategoryPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateCategoryCommand} [createCategoryCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryPostRaw(requestParameters: ApiCategoryPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiCategoryPost(requestParameters: ApiCategoryPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiCategoryPut without sending the request
-     * @param {UpdateCategoryCommand} [updateCategoryCommand] 
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryPutRequestOpts(requestParameters: ApiCategoryPutRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateCategoryCommand} [updateCategoryCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof CategoryApiInterface
-     */
-    apiCategoryPutRaw(requestParameters: ApiCategoryPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiCategoryPut(requestParameters: ApiCategoryPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class CategoryApi extends runtime.BaseAPI implements CategoryApiInterface {
+export class CategoryApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiCategoryDelete without sending the request

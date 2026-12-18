@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface OAuthExchangeRequest {
     /**
      * 
-     * @type {string}
-     * @memberof OAuthExchangeRequest
      */
     code?: string | null;
 }
@@ -44,7 +42,7 @@ export function OAuthExchangeRequestFromJSONTyped(json: any, ignoreDiscriminator
     }
     return {
         
-        'code': json['code'] == null ? undefined : json['code'],
+        'code': json['code'] === undefined ? undefined : json['code'] === null ? null : json['code'],
     };
 }
 

@@ -21,44 +21,30 @@ import { mapValues } from '../runtime';
 export interface CreateFavoriteCommand {
     /**
      * 
-     * @type {string}
-     * @memberof CreateFavoriteCommand
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CreateFavoriteCommand
      */
     description?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CreateFavoriteCommand
      */
     cid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CreateFavoriteCommand
      */
     sourceUrl?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof CreateFavoriteCommand
      */
     sortOrder?: number;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof CreateFavoriteCommand
      */
     media?: Array<string> | null;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof CreateFavoriteCommand
      */
     tagIds?: Array<string> | null;
 }
@@ -80,13 +66,13 @@ export function CreateFavoriteCommandFromJSONTyped(json: any, ignoreDiscriminato
     }
     return {
         
-        'title': json['title'] == null ? undefined : json['title'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'cid': json['cid'] == null ? undefined : json['cid'],
-        'sourceUrl': json['sourceUrl'] == null ? undefined : json['sourceUrl'],
+        'sourceUrl': json['sourceUrl'] === undefined ? undefined : json['sourceUrl'] === null ? null : json['sourceUrl'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
-        'media': json['media'] == null ? undefined : json['media'],
-        'tagIds': json['tagIds'] == null ? undefined : json['tagIds'],
+        'media': json['media'] === undefined ? undefined : json['media'] === null ? null : json['media'],
+        'tagIds': json['tagIds'] === undefined ? undefined : json['tagIds'] === null ? null : json['tagIds'],
     };
 }
 

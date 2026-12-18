@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface RemoveTodoDependencyCommand {
     /**
      * 
-     * @type {string}
-     * @memberof RemoveTodoDependencyCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof RemoveTodoDependencyCommand
      */
     planId?: string;
 }

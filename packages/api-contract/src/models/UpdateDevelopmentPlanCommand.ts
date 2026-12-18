@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface UpdateDevelopmentPlanCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdateDevelopmentPlanCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateDevelopmentPlanCommand
      */
     name?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateDevelopmentPlanCommand
      */
     description?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateDevelopmentPlanCommand
      */
     planId?: string;
 }
@@ -63,8 +55,8 @@ export function UpdateDevelopmentPlanCommandFromJSONTyped(json: any, ignoreDiscr
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'name': json['name'] == null ? undefined : json['name'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'planId': json['planId'] == null ? undefined : json['planId'],
     };
 }

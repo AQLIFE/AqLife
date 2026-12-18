@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface OAuthUnlinkRequest {
     /**
      * 
-     * @type {string}
-     * @memberof OAuthUnlinkRequest
      */
     password?: string | null;
 }
@@ -44,7 +42,7 @@ export function OAuthUnlinkRequestFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'password': json['password'] == null ? undefined : json['password'],
+        'password': json['password'] === undefined ? undefined : json['password'] === null ? null : json['password'],
     };
 }
 

@@ -50,213 +50,51 @@ import {
 } from '../models/UpdatePwdCommand';
 
 export interface ApiAccountAvatarPatchRequest {
+    /**
+     * 
+     */
     avatar?: Blob;
 }
 
 export interface ApiAccountLoginPostRequest {
+    /**
+     * 
+     */
     loginCommand?: LoginCommand;
 }
 
 export interface ApiAccountPostRequest {
+    /**
+     * 
+     */
     createAccountCommand?: CreateAccountCommand;
 }
 
 export interface ApiAccountProfilePatchRequest {
+    /**
+     * 
+     */
     accountProfile?: AccountProfile;
 }
 
 export interface ApiAccountPwdPatchRequest {
+    /**
+     * 
+     */
     updatePwdCommand?: UpdatePwdCommand;
 }
 
 export interface ApiAccountSubscriptionsPutRequest {
+    /**
+     * 
+     */
     subscriptionDto?: Array<SubscriptionDto>;
 }
 
 /**
- * AccountApi - interface
- * 
- * @export
- * @interface AccountApiInterface
- */
-export interface AccountApiInterface {
-    /**
-     * Creates request options for apiAccountAvatarPatch without sending the request
-     * @param {Blob} [avatar] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountAvatarPatchRequestOpts(requestParameters: ApiAccountAvatarPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 发送一个图像用以更新账户头像,返回 Guid
-     * @param {Blob} [avatar] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountAvatarPatchRaw(requestParameters: ApiAccountAvatarPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     * 发送一个图像用以更新账户头像,返回 Guid
-     */
-    apiAccountAvatarPatch(requestParameters: ApiAccountAvatarPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiAccountDelete without sending the request
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountDeleteRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 删除指定ID的账户,无返回
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountDeleteRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     * 删除指定ID的账户,无返回
-     */
-    apiAccountDelete(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiAccountGet without sending the request
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountGetRequestOpts(): Promise<runtime.RequestOpts>;
-
-    /**
-     * 返回一个有效的账户,可能为 null
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AccountDto>>;
-
-    /**
-     * 返回一个有效的账户,可能为 null
-     */
-    apiAccountGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AccountDto>;
-
-    /**
-     * Creates request options for apiAccountLoginPost without sending the request
-     * @param {LoginCommand} [loginCommand] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountLoginPostRequestOpts(requestParameters: ApiAccountLoginPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
-     * @param {LoginCommand} [loginCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountLoginPostRaw(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AuthLoginResponse>>;
-
-    /**
-     * 验证密码；启用 MFA 时返回短时 Challenge，否则返回 AqLife JWT
-     */
-    apiAccountLoginPost(requestParameters: ApiAccountLoginPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AuthLoginResponse>;
-
-    /**
-     * Creates request options for apiAccountPost without sending the request
-     * @param {CreateAccountCommand} [createAccountCommand] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountPostRequestOpts(requestParameters: ApiAccountPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 注册账户成功后返回唯一登录账户名
-     * @param {CreateAccountCommand} [createAccountCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountPostRaw(requestParameters: ApiAccountPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     * 注册账户成功后返回唯一登录账户名
-     */
-    apiAccountPost(requestParameters: ApiAccountPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiAccountProfilePatch without sending the request
-     * @param {AccountProfile} [accountProfile] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountProfilePatchRequestOpts(requestParameters: ApiAccountProfilePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 更新账户信息(包含公开名称,BIO);返回账户ID
-     * @param {AccountProfile} [accountProfile] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountProfilePatchRaw(requestParameters: ApiAccountProfilePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     * 更新账户信息(包含公开名称,BIO);返回账户ID
-     */
-    apiAccountProfilePatch(requestParameters: ApiAccountProfilePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiAccountPwdPatch without sending the request
-     * @param {UpdatePwdCommand} [updatePwdCommand] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountPwdPatchRequestOpts(requestParameters: ApiAccountPwdPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdatePwdCommand} [updatePwdCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountPwdPatchRaw(requestParameters: ApiAccountPwdPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiAccountPwdPatch(requestParameters: ApiAccountPwdPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiAccountSubscriptionsPut without sending the request
-     * @param {Array<SubscriptionDto>} [subscriptionDto] 
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountSubscriptionsPutRequestOpts(requestParameters: ApiAccountSubscriptionsPutRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 更新账户个人主页列表,返回账户ID
-     * @param {Array<SubscriptionDto>} [subscriptionDto] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof AccountApiInterface
-     */
-    apiAccountSubscriptionsPutRaw(requestParameters: ApiAccountSubscriptionsPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     * 更新账户个人主页列表,返回账户ID
-     */
-    apiAccountSubscriptionsPut(requestParameters: ApiAccountSubscriptionsPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class AccountApi extends runtime.BaseAPI implements AccountApiInterface {
+export class AccountApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiAccountAvatarPatch without sending the request

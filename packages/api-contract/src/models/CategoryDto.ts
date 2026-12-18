@@ -21,38 +21,26 @@ import { mapValues } from '../runtime';
 export interface CategoryDto {
     /**
      * 
-     * @type {string}
-     * @memberof CategoryDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryDto
      */
     categoryName?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryDto
      */
     categoryDescription?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof CategoryDto
      */
     count?: number;
     /**
      * 
-     * @type {string}
-     * @memberof CategoryDto
      */
     parentId?: string | null;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof CategoryDto
      */
     resultIds?: Array<string> | null;
 }
@@ -75,11 +63,11 @@ export function CategoryDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'categoryName': json['categoryName'] == null ? undefined : json['categoryName'],
-        'categoryDescription': json['categoryDescription'] == null ? undefined : json['categoryDescription'],
+        'categoryName': json['categoryName'] === undefined ? undefined : json['categoryName'] === null ? null : json['categoryName'],
+        'categoryDescription': json['categoryDescription'] === undefined ? undefined : json['categoryDescription'] === null ? null : json['categoryDescription'],
         'count': json['count'] == null ? undefined : json['count'],
-        'parentId': json['parentId'] == null ? undefined : json['parentId'],
-        'resultIds': json['resultIds'] == null ? undefined : json['resultIds'],
+        'parentId': json['parentId'] === undefined ? undefined : json['parentId'] === null ? null : json['parentId'],
+        'resultIds': json['resultIds'] === undefined ? undefined : json['resultIds'] === null ? null : json['resultIds'],
     };
 }
 
