@@ -29,50 +29,34 @@ import {
 export interface UpdateFavoriteCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFavoriteCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFavoriteCommand
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFavoriteCommand
      */
     cid?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFavoriteCommand
      */
     description?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFavoriteCommand
      */
     sourceUrl?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof UpdateFavoriteCommand
      */
     sortOrder?: number;
     /**
      * 
-     * @type {Array<FavoriteMediaInput>}
-     * @memberof UpdateFavoriteCommand
      */
     media?: Array<FavoriteMediaInput> | null;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof UpdateFavoriteCommand
      */
     tagIds?: Array<string> | null;
 }
@@ -95,13 +79,13 @@ export function UpdateFavoriteCommandFromJSONTyped(json: any, ignoreDiscriminato
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'title': json['title'] == null ? undefined : json['title'],
-        'cid': json['cid'] == null ? undefined : json['cid'],
-        'description': json['description'] == null ? undefined : json['description'],
-        'sourceUrl': json['sourceUrl'] == null ? undefined : json['sourceUrl'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'cid': json['cid'] === undefined ? undefined : json['cid'] === null ? null : json['cid'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
+        'sourceUrl': json['sourceUrl'] === undefined ? undefined : json['sourceUrl'] === null ? null : json['sourceUrl'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
-        'media': json['media'] == null ? undefined : ((json['media'] as Array<any>).map(FavoriteMediaInputFromJSON)),
-        'tagIds': json['tagIds'] == null ? undefined : json['tagIds'],
+        'media': json['media'] === undefined ? undefined : json['media'] === null ? null : ((json['media'] as Array<any>).map(FavoriteMediaInputFromJSON)),
+        'tagIds': json['tagIds'] === undefined ? undefined : json['tagIds'] === null ? null : json['tagIds'],
     };
 }
 

@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface AuthLoginResponse {
     /**
      * 
-     * @type {string}
-     * @memberof AuthLoginResponse
      */
     accessToken?: string | null;
     /**
      * 
-     * @type {boolean}
-     * @memberof AuthLoginResponse
      */
     challengeRequired?: boolean;
     /**
      * 
-     * @type {string}
-     * @memberof AuthLoginResponse
      */
     challengeId?: string | null;
 }
@@ -56,9 +50,9 @@ export function AuthLoginResponseFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'accessToken': json['accessToken'] == null ? undefined : json['accessToken'],
+        'accessToken': json['accessToken'] === undefined ? undefined : json['accessToken'] === null ? null : json['accessToken'],
         'challengeRequired': json['challengeRequired'] == null ? undefined : json['challengeRequired'],
-        'challengeId': json['challengeId'] == null ? undefined : json['challengeId'],
+        'challengeId': json['challengeId'] === undefined ? undefined : json['challengeId'] === null ? null : json['challengeId'],
     };
 }
 

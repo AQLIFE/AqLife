@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface CompleteDirectUploadRequest {
     /**
      * 
-     * @type {string}
-     * @memberof CompleteDirectUploadRequest
      */
     uploadToken?: string | null;
 }
@@ -44,7 +42,7 @@ export function CompleteDirectUploadRequestFromJSONTyped(json: any, ignoreDiscri
     }
     return {
         
-        'uploadToken': json['uploadToken'] == null ? undefined : json['uploadToken'],
+        'uploadToken': json['uploadToken'] === undefined ? undefined : json['uploadToken'] === null ? null : json['uploadToken'],
     };
 }
 

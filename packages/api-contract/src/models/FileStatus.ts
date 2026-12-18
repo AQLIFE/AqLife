@@ -31,7 +31,7 @@ export const FileStatus = {
     /**
     * 
     */
-    Published: 2
+    Published: 2,
 } as const;
 export type FileStatus = typeof FileStatus[keyof typeof FileStatus];
 

@@ -46,7 +46,7 @@ export const FileScope = {
     /**
     * Video 搜索策略
     */
-    Video: 5
+    Video: 5,
 } as const;
 export type FileScope = typeof FileScope[keyof typeof FileScope];
 

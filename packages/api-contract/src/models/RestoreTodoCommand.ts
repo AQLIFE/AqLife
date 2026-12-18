@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface RestoreTodoCommand {
     /**
      * 
-     * @type {string}
-     * @memberof RestoreTodoCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof RestoreTodoCommand
      */
     planId?: string;
 }

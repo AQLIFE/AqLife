@@ -26,7 +26,7 @@ export class FilePublishWorkflow {
     const updatedFile: FileDto = {
       ...this.file,
       publishStatus: FileStatus.Published,
-      publishAt: new Date().toISOString(),
+      publishAt: new Date(),
     }
 
     this.store.upsertFile(updatedFile)

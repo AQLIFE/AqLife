@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface UpdatePwdCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdatePwdCommand
      */
     oldPassword?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdatePwdCommand
      */
     newPassword?: string | null;
 }
@@ -50,8 +46,8 @@ export function UpdatePwdCommandFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
-        'oldPassword': json['oldPassword'] == null ? undefined : json['oldPassword'],
-        'newPassword': json['newPassword'] == null ? undefined : json['newPassword'],
+        'oldPassword': json['oldPassword'] === undefined ? undefined : json['oldPassword'] === null ? null : json['oldPassword'],
+        'newPassword': json['newPassword'] === undefined ? undefined : json['newPassword'] === null ? null : json['newPassword'],
     };
 }
 

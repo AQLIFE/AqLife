@@ -29,26 +29,18 @@ import {
 export interface CategoryDtoPageResult {
     /**
      * 
-     * @type {Array<CategoryDto>}
-     * @memberof CategoryDtoPageResult
      */
     items?: Array<CategoryDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof CategoryDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof CategoryDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof CategoryDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function CategoryDtoPageResultFromJSONTyped(json: any, ignoreDiscriminato
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(CategoryDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(CategoryDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

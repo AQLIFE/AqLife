@@ -21,32 +21,22 @@ import { mapValues } from '../runtime';
 export interface UpdateTodoCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdateTodoCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateTodoCommand
      */
     planId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateTodoCommand
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateTodoCommand
      */
     description?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof UpdateTodoCommand
      */
     sortOrder?: number;
 }
@@ -70,8 +60,8 @@ export function UpdateTodoCommandFromJSONTyped(json: any, ignoreDiscriminator: b
         
         'uid': json['uid'] == null ? undefined : json['uid'],
         'planId': json['planId'] == null ? undefined : json['planId'],
-        'title': json['title'] == null ? undefined : json['title'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
     };
 }

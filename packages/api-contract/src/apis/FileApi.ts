@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type BingWallpaperResult,
+    BingWallpaperResultFromJSON,
+    BingWallpaperResultToJSON,
+} from '../models/BingWallpaperResult';
+import {
     type CancelScheduledFileCommand,
     CancelScheduledFileCommandFromJSON,
     CancelScheduledFileCommandToJSON,
@@ -94,774 +99,311 @@ import {
     StartVideoUploadCommandToJSON,
 } from '../models/StartVideoUploadCommand';
 import {
+    type UpdateFileCategoryCommand,
+    UpdateFileCategoryCommandFromJSON,
+    UpdateFileCategoryCommandToJSON,
+} from '../models/UpdateFileCategoryCommand';
+import {
     type UpdateFileTagCommand,
     UpdateFileTagCommandFromJSON,
     UpdateFileTagCommandToJSON,
 } from '../models/UpdateFileTagCommand';
 
 export interface ApiFileAccessGetRequest {
+    /**
+     * 
+     */
     uid?: string;
+    /**
+     * - 0 = Default：默认搜索策略，包含所有公开文件类型
+     * - 1 = Image：Image 搜索策略
+     * - 2 = Blog：Blog 搜索策略
+     * - 3 = Template：模板搜索策略
+     * - 4 = All：全集搜索策略
+     * - 5 = Video：Video 搜索策略
+     */
     scope?: FileScope;
+    /**
+     * 
+     */
     download?: boolean;
 }
 
 export interface ApiFileCancelSchedulePatchRequest {
+    /**
+     * 
+     */
     cancelScheduledFileCommand?: CancelScheduledFileCommand;
 }
 
+export interface ApiFileCategoryPatchRequest {
+    /**
+     * 
+     */
+    updateFileCategoryCommand?: UpdateFileCategoryCommand;
+}
+
 export interface ApiFileDeleteRequest {
+    /**
+     * 
+     */
     deleteFileCommand?: DeleteFileCommand;
 }
 
 export interface ApiFileDirectUploadCompletePostRequest {
+    /**
+     * 
+     */
     completeDirectUploadRequest?: CompleteDirectUploadRequest;
 }
 
 export interface ApiFileDirectUploadPostRequest {
+    /**
+     * 
+     */
     directUploadIntentRequest?: DirectUploadIntentRequest;
 }
 
 export interface ApiFileDownloadGetRequest {
+    /**
+     * 
+     */
     uID?: string;
 }
 
 export interface ApiFileGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     title?: string;
+    /**
+     * 
+     */
     categoryUID?: string;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
+    /**
+     * - 0 = Latest
+     * - 1 = Earliest
+     * - 2 = MostViewed
+     */
     order?: FileOrder;
+    /**
+     * - 0 = Default：默认搜索策略，包含所有公开文件类型
+     * - 1 = Image：Image 搜索策略
+     * - 2 = Blog：Blog 搜索策略
+     * - 3 = Template：模板搜索策略
+     * - 4 = All：全集搜索策略
+     * - 5 = Video：Video 搜索策略
+     */
     scope?: FileScope;
 }
 
 export interface ApiFileHashCheckPostRequest {
+    /**
+     * 
+     */
     checkFileHashQuery?: CheckFileHashQuery;
 }
 
 export interface ApiFileOverviewGetRequest {
+    /**
+     * - 0 = Default
+     * - 1 = Draft
+     * - 2 = Scheduled
+     * - 3 = Published
+     */
     publishStatus?: PublishStatusSearch;
+    /**
+     * 
+     */
     recentCount?: number;
 }
 
 export interface ApiFilePatchRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     file?: Blob;
 }
 
 export interface ApiFilePreviewCompletePatchRequest {
+    /**
+     * 
+     */
     uID?: string;
 }
 
 export interface ApiFilePreviewGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     isTemplate?: boolean;
 }
 
 export interface ApiFileResumableUploadDirectPostRequest {
+    /**
+     * 
+     */
     startVideoUploadCommand?: StartVideoUploadCommand;
 }
 
 export interface ApiFileResumableUploadDirectUploadIdCompletePostRequest {
+    /**
+     * 
+     */
     uploadId: string;
 }
 
 export interface ApiFileResumableUploadDirectUploadIdDeleteRequest {
+    /**
+     * 
+     */
     uploadId: string;
 }
 
 export interface ApiFileResumableUploadDirectUploadIdGetRequest {
+    /**
+     * 
+     */
     uploadId: string;
 }
 
 export interface ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest {
+    /**
+     * 
+     */
     uploadId: string;
+    /**
+     * 
+     */
     index: number;
 }
 
 export interface ApiFileResumableUploadPostRequest {
+    /**
+     * 
+     */
     startVideoUploadCommand?: StartVideoUploadCommand;
 }
 
 export interface ApiFileResumableUploadUploadIdChunksIndexPutRequest {
+    /**
+     * 
+     */
     uploadId: string;
+    /**
+     * 
+     */
     index: number;
+    /**
+     * 
+     */
     chunk?: Blob;
 }
 
 export interface ApiFileResumableUploadUploadIdCompletePostRequest {
+    /**
+     * 
+     */
     uploadId: string;
 }
 
 export interface ApiFileResumableUploadUploadIdGetRequest {
+    /**
+     * 
+     */
     uploadId: string;
 }
 
 export interface ApiFileSchedulePatchRequest {
+    /**
+     * 
+     */
     scheduledFileCommand?: ScheduledFileCommand;
 }
 
-export interface ApiFileCategoryPatchRequest {
-    updateFileCategoryCommand?: { uid?: string; categoryId?: string | null };
-}
-
 export interface ApiFileTagPatchRequest {
-    updateFileTagCommand?: UpdateFileTagCommand;
+    /**
+     * 
+     */
+    updateFileTagCommand?: Omit<UpdateFileTagCommand, 'entityUIDs'>;
 }
 
 export interface ApiFileUploadMultiplePostRequest {
+    /**
+     * 
+     */
     categoryId?: string;
+    /**
+     * 
+     */
     files?: Array<Blob>;
 }
 
 export interface ApiFileUploadPostRequest {
+    /**
+     * 
+     */
     file?: Blob;
+    /**
+     * 
+     */
     categoryId?: string;
+    /**
+     * 
+     */
     tags?: Array<string>;
-    scheduledTime?: string;
+    /**
+     * 
+     */
+    scheduledTime?: Date;
+    /**
+     * 
+     */
     isTemplate?: boolean;
 }
 
 export interface ApiFileVideoPreviewTicketPostRequest {
+    /**
+     * 
+     */
     uid?: string;
 }
 
 export interface ApiFileVideoStreamGetRequest {
+    /**
+     * 
+     */
     uid?: string;
+    /**
+     * 
+     */
     ticket?: string;
 }
 
 /**
- * FileApi - interface
- * 
- * @export
- * @interface FileApiInterface
- */
-export interface FileApiInterface {
-    /**
-     * Creates request options for apiFileAccessGet without sending the request
-     * @param {string} [uid] 
-     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
-     * @param {boolean} [download] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileAccessGetRequestOpts(requestParameters: ApiFileAccessGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uid] 
-     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
-     * @param {boolean} [download] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileAccessGetRaw(requestParameters: ApiFileAccessGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileAccessUrlDto>>;
-
-    /**
-     */
-    apiFileAccessGet(requestParameters: ApiFileAccessGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileAccessUrlDto>;
-
-    /**
-     * Creates request options for apiFileCancelSchedulePatch without sending the request
-     * @param {CancelScheduledFileCommand} [cancelScheduledFileCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileCancelSchedulePatchRequestOpts(requestParameters: ApiFileCancelSchedulePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CancelScheduledFileCommand} [cancelScheduledFileCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileCancelSchedulePatchRaw(requestParameters: ApiFileCancelSchedulePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileCancelSchedulePatch(requestParameters: ApiFileCancelSchedulePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileDelete without sending the request
-     * @param {DeleteFileCommand} [deleteFileCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDeleteRequestOpts(requestParameters: ApiFileDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {DeleteFileCommand} [deleteFileCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDeleteRaw(requestParameters: ApiFileDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileDelete(requestParameters: ApiFileDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileDirectUploadCompletePost without sending the request
-     * @param {CompleteDirectUploadRequest} [completeDirectUploadRequest] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDirectUploadCompletePostRequestOpts(requestParameters: ApiFileDirectUploadCompletePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CompleteDirectUploadRequest} [completeDirectUploadRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDirectUploadCompletePostRaw(requestParameters: ApiFileDirectUploadCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileDirectUploadCompletePost(requestParameters: ApiFileDirectUploadCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileDirectUploadPost without sending the request
-     * @param {DirectUploadIntentRequest} [directUploadIntentRequest] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDirectUploadPostRequestOpts(requestParameters: ApiFileDirectUploadPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {DirectUploadIntentRequest} [directUploadIntentRequest] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDirectUploadPostRaw(requestParameters: ApiFileDirectUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileDirectUploadPost(requestParameters: ApiFileDirectUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileDownloadGet without sending the request
-     * @param {string} [uID] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDownloadGetRequestOpts(requestParameters: ApiFileDownloadGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileDownloadGetRaw(requestParameters: ApiFileDownloadGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Blob>>;
-
-    /**
-     */
-    apiFileDownloadGet(requestParameters: ApiFileDownloadGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob>;
-
-    /**
-     * Creates request options for apiFileGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @param {string} [categoryUID] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {FileOrder} [order] - 0 &#x3D; Latest - 1 &#x3D; Earliest - 2 &#x3D; MostViewed
-     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileGetRequestOpts(requestParameters: ApiFileGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [title] 
-     * @param {string} [categoryUID] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {FileOrder} [order] - 0 &#x3D; Latest - 1 &#x3D; Earliest - 2 &#x3D; MostViewed
-     * @param {FileScope} [scope] - 0 &#x3D; Default：默认搜索策略，包含所有公开文件类型 - 1 &#x3D; Image：Image 搜索策略 - 2 &#x3D; Blog：Blog 搜索策略 - 3 &#x3D; Template：模板搜索策略 - 4 &#x3D; All：全集搜索策略 - 5 &#x3D; Video：Video 搜索策略
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileGetRaw(requestParameters: ApiFileGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileDtoPageResult>>;
-
-    /**
-     */
-    apiFileGet(requestParameters: ApiFileGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileDtoPageResult>;
-
-    /**
-     * Creates request options for apiFileHashCheckPost without sending the request
-     * @param {CheckFileHashQuery} [checkFileHashQuery] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileHashCheckPostRequestOpts(requestParameters: ApiFileHashCheckPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CheckFileHashQuery} [checkFileHashQuery] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileHashCheckPostRaw(requestParameters: ApiFileHashCheckPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileHashCheckResult>>;
-
-    /**
-     */
-    apiFileHashCheckPost(requestParameters: ApiFileHashCheckPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileHashCheckResult>;
-
-    /**
-     * Creates request options for apiFileOverviewGet without sending the request
-     * @param {PublishStatusSearch} [publishStatus] - 0 &#x3D; Default - 1 &#x3D; Draft - 2 &#x3D; Scheduled - 3 &#x3D; Published
-     * @param {number} [recentCount] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileOverviewGetRequestOpts(requestParameters: ApiFileOverviewGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {PublishStatusSearch} [publishStatus] - 0 &#x3D; Default - 1 &#x3D; Draft - 2 &#x3D; Scheduled - 3 &#x3D; Published
-     * @param {number} [recentCount] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileOverviewGetRaw(requestParameters: ApiFileOverviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FileOverviewDto>>;
-
-    /**
-     */
-    apiFileOverviewGet(requestParameters: ApiFileOverviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FileOverviewDto>;
-
-    /**
-     * Creates request options for apiFilePatch without sending the request
-     * @param {string} [uID] 
-     * @param {Blob} [file] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePatchRequestOpts(requestParameters: ApiFilePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {Blob} [file] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePatchRaw(requestParameters: ApiFilePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFilePatch(requestParameters: ApiFilePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFilePreviewCompletePatch without sending the request
-     * @param {string} [uID] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePreviewCompletePatchRequestOpts(requestParameters: ApiFilePreviewCompletePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePreviewCompletePatchRaw(requestParameters: ApiFilePreviewCompletePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFilePreviewCompletePatch(requestParameters: ApiFilePreviewCompletePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFilePreviewGet without sending the request
-     * @param {string} [uID] 
-     * @param {boolean} [isTemplate] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePreviewGetRequestOpts(requestParameters: ApiFilePreviewGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {boolean} [isTemplate] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFilePreviewGetRaw(requestParameters: ApiFilePreviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Blob>>;
-
-    /**
-     */
-    apiFilePreviewGet(requestParameters: ApiFilePreviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob>;
-
-    /**
-     * Creates request options for apiFileResumableUploadDirectPost without sending the request
-     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectPostRequestOpts(requestParameters: ApiFileResumableUploadDirectPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectPostRaw(requestParameters: ApiFileResumableUploadDirectPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileResumableUploadDirectPost(requestParameters: ApiFileResumableUploadDirectPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileResumableUploadDirectUploadIdCompletePost without sending the request
-     * @param {string} uploadId 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdCompletePostRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdCompletePostRaw(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileResumableUploadDirectUploadIdCompletePost(requestParameters: ApiFileResumableUploadDirectUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileResumableUploadDirectUploadIdDelete without sending the request
-     * @param {string} uploadId 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdDeleteRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdDeleteRaw(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileResumableUploadDirectUploadIdDelete(requestParameters: ApiFileResumableUploadDirectUploadIdDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileResumableUploadDirectUploadIdGet without sending the request
-     * @param {string} uploadId 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResumableUploadStatus>>;
-
-    /**
-     */
-    apiFileResumableUploadDirectUploadIdGet(requestParameters: ApiFileResumableUploadDirectUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResumableUploadStatus>;
-
-    /**
-     * Creates request options for apiFileResumableUploadDirectUploadIdPartsIndexUrlGet without sending the request
-     * @param {string} uploadId 
-     * @param {number} index 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequestOpts(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {number} index 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadDirectUploadIdPartsIndexUrlGetRaw(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileResumableUploadDirectUploadIdPartsIndexUrlGet(requestParameters: ApiFileResumableUploadDirectUploadIdPartsIndexUrlGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileResumableUploadPost without sending the request
-     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadPostRequestOpts(requestParameters: ApiFileResumableUploadPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {StartVideoUploadCommand} [startVideoUploadCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadPostRaw(requestParameters: ApiFileResumableUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResumableUploadSession>>;
-
-    /**
-     */
-    apiFileResumableUploadPost(requestParameters: ApiFileResumableUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResumableUploadSession>;
-
-    /**
-     * Creates request options for apiFileResumableUploadUploadIdChunksIndexPut without sending the request
-     * @param {string} uploadId 
-     * @param {number} index 
-     * @param {Blob} [chunk] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdChunksIndexPutRequestOpts(requestParameters: ApiFileResumableUploadUploadIdChunksIndexPutRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {number} index 
-     * @param {Blob} [chunk] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdChunksIndexPutRaw(requestParameters: ApiFileResumableUploadUploadIdChunksIndexPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileResumableUploadUploadIdChunksIndexPut(requestParameters: ApiFileResumableUploadUploadIdChunksIndexPutRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileResumableUploadUploadIdCompletePost without sending the request
-     * @param {string} uploadId 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdCompletePostRequestOpts(requestParameters: ApiFileResumableUploadUploadIdCompletePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdCompletePostRaw(requestParameters: ApiFileResumableUploadUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileResumableUploadUploadIdCompletePost(requestParameters: ApiFileResumableUploadUploadIdCompletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileResumableUploadUploadIdGet without sending the request
-     * @param {string} uploadId 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdGetRequestOpts(requestParameters: ApiFileResumableUploadUploadIdGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} uploadId 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileResumableUploadUploadIdGetRaw(requestParameters: ApiFileResumableUploadUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResumableUploadStatus>>;
-
-    /**
-     */
-    apiFileResumableUploadUploadIdGet(requestParameters: ApiFileResumableUploadUploadIdGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResumableUploadStatus>;
-
-    /**
-     * Creates request options for apiFileSchedulePatch without sending the request
-     * @param {ScheduledFileCommand} [scheduledFileCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileSchedulePatchRequestOpts(requestParameters: ApiFileSchedulePatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {ScheduledFileCommand} [scheduledFileCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileSchedulePatchRaw(requestParameters: ApiFileSchedulePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileSchedulePatch(requestParameters: ApiFileSchedulePatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileCategoryPatch without sending the request
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileCategoryPatchRequestOpts(requestParameters: ApiFileCategoryPatchRequest): Promise<runtime.RequestOpts>;
-
-    apiFileCategoryPatchRaw(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    apiFileCategoryPatch(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileTagPatch without sending the request
-     * @param {UpdateFileTagCommand} [updateFileTagCommand] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileTagPatchRequestOpts(requestParameters: ApiFileTagPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateFileTagCommand} [updateFileTagCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileTagPatchRaw(requestParameters: ApiFileTagPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileTagPatch(requestParameters: ApiFileTagPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileUploadMultiplePost without sending the request
-     * @param {string} [categoryId] 
-     * @param {Array<Blob>} [files] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileUploadMultiplePostRequestOpts(requestParameters: ApiFileUploadMultiplePostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [categoryId] 
-     * @param {Array<Blob>} [files] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileUploadMultiplePostRaw(requestParameters: ApiFileUploadMultiplePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>>;
-
-    /**
-     */
-    apiFileUploadMultiplePost(requestParameters: ApiFileUploadMultiplePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<string>>;
-
-    /**
-     * Creates request options for apiFileUploadPost without sending the request
-     * @param {Blob} [file] 
-     * @param {string} [categoryId] 
-     * @param {Array<string>} [tags] 
-     * @param {string} [scheduledTime] 
-     * @param {boolean} [isTemplate] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileUploadPostRequestOpts(requestParameters: ApiFileUploadPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {Blob} [file] 
-     * @param {string} [categoryId] 
-     * @param {Array<string>} [tags] 
-     * @param {string} [scheduledTime] 
-     * @param {boolean} [isTemplate] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileUploadPostRaw(requestParameters: ApiFileUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiFileUploadPost(requestParameters: ApiFileUploadPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiFileVideoPreviewTicketPost without sending the request
-     * @param {string} [uid] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileVideoPreviewTicketPostRequestOpts(requestParameters: ApiFileVideoPreviewTicketPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uid] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileVideoPreviewTicketPostRaw(requestParameters: ApiFileVideoPreviewTicketPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileVideoPreviewTicketPost(requestParameters: ApiFileVideoPreviewTicketPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiFileVideoStreamGet without sending the request
-     * @param {string} [uid] 
-     * @param {string} [ticket] 
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileVideoStreamGetRequestOpts(requestParameters: ApiFileVideoStreamGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uid] 
-     * @param {string} [ticket] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof FileApiInterface
-     */
-    apiFileVideoStreamGetRaw(requestParameters: ApiFileVideoStreamGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiFileVideoStreamGet(requestParameters: ApiFileVideoStreamGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-}
-
-/**
  * 
  */
-export class FileApi extends runtime.BaseAPI implements FileApiInterface {
+export class FileApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiFileAccessGet without sending the request
@@ -949,6 +491,83 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
      */
     async apiFileCancelSchedulePatch(requestParameters: ApiFileCancelSchedulePatchRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
         const response = await this.apiFileCancelSchedulePatchRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileCategoryPatch without sending the request
+     */
+    async apiFileCategoryPatchRequestOpts(requestParameters: ApiFileCategoryPatchRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/File/category`;
+
+        return {
+            path: urlPath,
+            method: 'PATCH',
+            headers: headerParameters,
+            query: queryParameters,
+            body: UpdateFileCategoryCommandToJSON(requestParameters['updateFileCategoryCommand']),
+        };
+    }
+
+    /**
+     */
+    async apiFileCategoryPatchRaw(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.apiFileCategoryPatchRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     */
+    async apiFileCategoryPatch(requestParameters: ApiFileCategoryPatchRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.apiFileCategoryPatchRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiFileDailyPicGet without sending the request
+     */
+    async apiFileDailyPicGetRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/File/DailyPic`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiFileDailyPicGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BingWallpaperResult>> {
+        const requestOptions = await this.apiFileDailyPicGetRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => BingWallpaperResultFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiFileDailyPicGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BingWallpaperResult> {
+        const response = await this.apiFileDailyPicGetRaw(initOverrides);
         return await response.value();
     }
 
@@ -1070,6 +689,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
 
     /**
      * Creates request options for apiFileDownloadGet without sending the request
+     * @deprecated
      */
     async apiFileDownloadGetRequestOpts(requestParameters: ApiFileDownloadGetRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
@@ -1092,8 +712,9 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
-    async apiFileDownloadGetRaw(requestParameters: ApiFileDownloadGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Blob>> {
+    async apiFileDownloadGetRaw(requestParameters: ApiFileDownloadGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<runtime.HttpFile>> {
         const requestOptions = await this.apiFileDownloadGetRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
@@ -1101,8 +722,9 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
-    async apiFileDownloadGet(requestParameters: ApiFileDownloadGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
+    async apiFileDownloadGet(requestParameters: ApiFileDownloadGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.HttpFile> {
         const response = await this.apiFileDownloadGetRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1360,6 +982,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
 
     /**
      * Creates request options for apiFilePreviewGet without sending the request
+     * @deprecated
      */
     async apiFilePreviewGetRequestOpts(requestParameters: ApiFilePreviewGetRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
@@ -1386,8 +1009,9 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
-    async apiFilePreviewGetRaw(requestParameters: ApiFilePreviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Blob>> {
+    async apiFilePreviewGetRaw(requestParameters: ApiFilePreviewGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<runtime.HttpFile>> {
         const requestOptions = await this.apiFilePreviewGetRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
@@ -1395,8 +1019,9 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
-    async apiFilePreviewGet(requestParameters: ApiFilePreviewGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
+    async apiFilePreviewGet(requestParameters: ApiFilePreviewGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.HttpFile> {
         const response = await this.apiFilePreviewGetRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1862,37 +1487,6 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
-     * Creates request options for apiFileCategoryPatch without sending the request
-     */
-    async apiFileCategoryPatchRequestOpts(requestParameters: ApiFileCategoryPatchRequest): Promise<runtime.RequestOpts> {
-        const queryParameters: any = {};
-        const headerParameters: runtime.HTTPHeaders = {};
-        headerParameters['Content-Type'] = 'application/json';
-        return {
-            path: `/api/File/category`,
-            method: 'PATCH',
-            headers: headerParameters,
-            query: queryParameters,
-            body: requestParameters['updateFileCategoryCommand'],
-        };
-    }
-
-    async apiFileCategoryPatchRaw(requestParameters: ApiFileCategoryPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
-        const requestOptions = await this.apiFileCategoryPatchRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-        if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<string>(response);
-        } else {
-            return new runtime.TextApiResponse(response) as any;
-        }
-    }
-
-    async apiFileCategoryPatch(requestParameters: ApiFileCategoryPatchRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
-        const response = await this.apiFileCategoryPatchRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for apiFileTagPatch without sending the request
      */
     async apiFileTagPatchRequestOpts(requestParameters: ApiFileTagPatchRequest): Promise<runtime.RequestOpts> {
@@ -2035,7 +1629,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
         }
 
         if (requestParameters['scheduledTime'] != null) {
-            formParams.append('ScheduledTime', requestParameters['scheduledTime'] as any);
+            formParams.append('ScheduledTime', runtime.serializeDateTime(requestParameters['scheduledTime'] as any));
         }
 
         if (requestParameters['isTemplate'] != null) {
@@ -2076,6 +1670,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
 
     /**
      * Creates request options for apiFileVideoPreviewTicketPost without sending the request
+     * @deprecated
      */
     async apiFileVideoPreviewTicketPostRequestOpts(requestParameters: ApiFileVideoPreviewTicketPostRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
@@ -2098,6 +1693,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
     async apiFileVideoPreviewTicketPostRaw(requestParameters: ApiFileVideoPreviewTicketPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
         const requestOptions = await this.apiFileVideoPreviewTicketPostRequestOpts(requestParameters);
@@ -2107,6 +1703,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
     async apiFileVideoPreviewTicketPost(requestParameters: ApiFileVideoPreviewTicketPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.apiFileVideoPreviewTicketPostRaw(requestParameters, initOverrides);
@@ -2114,6 +1711,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
 
     /**
      * Creates request options for apiFileVideoStreamGet without sending the request
+     * @deprecated
      */
     async apiFileVideoStreamGetRequestOpts(requestParameters: ApiFileVideoStreamGetRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
@@ -2140,6 +1738,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
     async apiFileVideoStreamGetRaw(requestParameters: ApiFileVideoStreamGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
         const requestOptions = await this.apiFileVideoStreamGetRequestOpts(requestParameters);
@@ -2149,6 +1748,7 @@ export class FileApi extends runtime.BaseAPI implements FileApiInterface {
     }
 
     /**
+     * @deprecated
      */
     async apiFileVideoStreamGet(requestParameters: ApiFileVideoStreamGetRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.apiFileVideoStreamGetRaw(requestParameters, initOverrides);

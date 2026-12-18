@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface ArchiveDevelopmentPlanCommand {
     /**
      * 
-     * @type {string}
-     * @memberof ArchiveDevelopmentPlanCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof ArchiveDevelopmentPlanCommand
      */
     planId?: string;
 }

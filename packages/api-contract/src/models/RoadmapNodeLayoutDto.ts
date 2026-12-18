@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * 
  * @export
@@ -21,28 +21,20 @@ import { mapValues } from '../runtime';
 export interface RoadmapNodeLayoutDto {
     /**
      * 
-     * @type {string}
-     * @memberof RoadmapNodeLayoutDto
      */
     todoId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof RoadmapNodeLayoutDto
      */
     x?: number;
     /**
      * 
-     * @type {number}
-     * @memberof RoadmapNodeLayoutDto
      */
     y?: number;
     /**
      * 
-     * @type {string}
-     * @memberof RoadmapNodeLayoutDto
      */
-    updatedAt?: string;
+    updatedAt?: Date;
 }
 
 /**
@@ -65,7 +57,7 @@ export function RoadmapNodeLayoutDtoFromJSONTyped(json: any, ignoreDiscriminator
         'todoId': json['todoId'] == null ? undefined : json['todoId'],
         'x': json['x'] == null ? undefined : json['x'],
         'y': json['y'] == null ? undefined : json['y'],
-        'updatedAt': json['updatedAt'] == null ? undefined : json['updatedAt'],
+        'updatedAt': json['updatedAt'] == null ? undefined : (parseDateTime(json['updatedAt'])),
     };
 }
 
@@ -83,7 +75,7 @@ export function RoadmapNodeLayoutDtoToJSONTyped(value?: RoadmapNodeLayoutDto | n
         'todoId': value['todoId'],
         'x': value['x'],
         'y': value['y'],
-        'updatedAt': value['updatedAt'],
+        'updatedAt': value['updatedAt'] == null ? value['updatedAt'] : serializeDateTime(value['updatedAt']),
     };
 }
 

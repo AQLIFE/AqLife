@@ -29,26 +29,18 @@ import {
 export interface CorpusDtoPageResult {
     /**
      * 
-     * @type {Array<CorpusDto>}
-     * @memberof CorpusDtoPageResult
      */
     items?: Array<CorpusDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof CorpusDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof CorpusDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof CorpusDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function CorpusDtoPageResultFromJSONTyped(json: any, ignoreDiscriminator:
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(CorpusDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(CorpusDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

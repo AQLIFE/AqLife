@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface CheckFileHashQuery {
     /**
      * 
-     * @type {string}
-     * @memberof CheckFileHashQuery
      */
     hash?: string | null;
 }
@@ -44,7 +42,7 @@ export function CheckFileHashQueryFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'hash': json['hash'] == null ? undefined : json['hash'],
+        'hash': json['hash'] === undefined ? undefined : json['hash'] === null ? null : json['hash'],
     };
 }
 

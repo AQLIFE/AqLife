@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { CategoryDto } from './CategoryDto';
 import {
     CategoryDtoFromJSON,
@@ -43,88 +43,60 @@ import {
 export interface FileDto {
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     fileName?: string | null;
     /**
      * 
-     * @type {CategoryDto}
-     * @memberof FileDto
      */
     category?: CategoryDto;
     /**
      * 
-     * @type {Array<TagDto>}
-     * @memberof FileDto
      */
     tags?: Array<TagDto> | null;
     /**
      * - 0 = Draft
      * - 1 = Scheduled
      * - 2 = Published
-     * @type {FileStatus}
-     * @memberof FileDto
      */
     publishStatus?: FileStatus;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
-    publishAt?: string | null;
+    publishAt?: Date | null;
     /**
      * 
-     * @type {number}
-     * @memberof FileDto
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     fileHash?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     uploadTime?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     fileType?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof FileDto
      */
     fileIntroduction?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof FileDto
      */
     viewCount?: number;
     /**
      * 
-     * @type {number}
-     * @memberof FileDto
      */
     version?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof FileDto
      */
     isTemplate?: boolean;
 }
@@ -149,16 +121,16 @@ export function FileDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean): F
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
         'category': json['category'] == null ? undefined : CategoryDtoFromJSON(json['category']),
-        'tags': json['tags'] == null ? undefined : ((json['tags'] as Array<any>).map(TagDtoFromJSON)),
+        'tags': json['tags'] === undefined ? undefined : json['tags'] === null ? null : ((json['tags'] as Array<any>).map(TagDtoFromJSON)),
         'publishStatus': json['publishStatus'] == null ? undefined : FileStatusFromJSON(json['publishStatus']),
-        'publishAt': json['publishAt'] == null ? undefined : json['publishAt'],
+        'publishAt': json['publishAt'] === undefined ? undefined : json['publishAt'] === null ? null : (parseDateTime(json['publishAt'])),
         'fileSize': json['fileSize'] == null ? undefined : json['fileSize'],
-        'fileHash': json['fileHash'] == null ? undefined : json['fileHash'],
-        'uploadTime': json['uploadTime'] == null ? undefined : json['uploadTime'],
-        'fileType': json['fileType'] == null ? undefined : json['fileType'],
-        'fileIntroduction': json['fileIntroduction'] == null ? undefined : json['fileIntroduction'],
+        'fileHash': json['fileHash'] === undefined ? undefined : json['fileHash'] === null ? null : json['fileHash'],
+        'uploadTime': json['uploadTime'] === undefined ? undefined : json['uploadTime'] === null ? null : json['uploadTime'],
+        'fileType': json['fileType'] === undefined ? undefined : json['fileType'] === null ? null : json['fileType'],
+        'fileIntroduction': json['fileIntroduction'] === undefined ? undefined : json['fileIntroduction'] === null ? null : json['fileIntroduction'],
         'viewCount': json['viewCount'] == null ? undefined : json['viewCount'],
         'version': json['version'] == null ? undefined : json['version'],
         'isTemplate': json['isTemplate'] == null ? undefined : json['isTemplate'],
@@ -181,7 +153,7 @@ export function FileDtoToJSONTyped(value?: FileDto | null, ignoreDiscriminator: 
         'category': CategoryDtoToJSON(value['category']),
         'tags': value['tags'] == null ? undefined : ((value['tags'] as Array<any>).map(TagDtoToJSON)),
         'publishStatus': FileStatusToJSON(value['publishStatus']),
-        'publishAt': value['publishAt'],
+        'publishAt': value['publishAt'] == null ? value['publishAt'] : serializeDateTime(value['publishAt']),
         'fileSize': value['fileSize'],
         'fileHash': value['fileHash'],
         'uploadTime': value['uploadTime'],

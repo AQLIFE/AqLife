@@ -485,7 +485,7 @@ async function onImageScheduledAtChanged(value: Date | null) {
   if (!current?.uid || !value) return
 
   const previousPublishAt = current.publishAt
-  current.publishAt = value.toISOString()
+  current.publishAt = value
   imageScheduledAt.value = value
 
   if (current.publishStatus === FileStatus.Draft) {

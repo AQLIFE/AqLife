@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface CancelScheduledFileCommand {
     /**
      * 
-     * @type {string}
-     * @memberof CancelScheduledFileCommand
      */
     uid?: string;
 }

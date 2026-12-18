@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface CreateTodoCommand {
     /**
      * 
-     * @type {string}
-     * @memberof CreateTodoCommand
      */
     planId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof CreateTodoCommand
      */
     title?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof CreateTodoCommand
      */
     description?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof CreateTodoCommand
      */
     sortOrder?: number;
 }
@@ -63,8 +55,8 @@ export function CreateTodoCommandFromJSONTyped(json: any, ignoreDiscriminator: b
     return {
         
         'planId': json['planId'] == null ? undefined : json['planId'],
-        'title': json['title'] == null ? undefined : json['title'],
-        'description': json['description'] == null ? undefined : json['description'],
+        'title': json['title'] === undefined ? undefined : json['title'] === null ? null : json['title'],
+        'description': json['description'] === undefined ? undefined : json['description'] === null ? null : json['description'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
     };
 }

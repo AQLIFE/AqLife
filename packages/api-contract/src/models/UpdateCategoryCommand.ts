@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface UpdateCategoryCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdateCategoryCommand
      */
     uid?: string;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateCategoryCommand
      */
     name?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateCategoryCommand
      */
     desc?: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof UpdateCategoryCommand
      */
     parentId?: string | null;
 }
@@ -63,9 +55,9 @@ export function UpdateCategoryCommandFromJSONTyped(json: any, ignoreDiscriminato
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'name': json['name'] == null ? undefined : json['name'],
-        'desc': json['desc'] == null ? undefined : json['desc'],
-        'parentId': json['parentId'] == null ? undefined : json['parentId'],
+        'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
+        'desc': json['desc'] === undefined ? undefined : json['desc'] === null ? null : json['desc'],
+        'parentId': json['parentId'] === undefined ? undefined : json['parentId'] === null ? null : json['parentId'],
     };
 }
 

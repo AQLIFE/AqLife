@@ -2,7 +2,7 @@
   "name": "aqlife-monorepo",
   "version": "1.0.2",
   "private": true,
-  "description": "AqLife 工业级个人博客 Monorepo 仓储",
+  "description": "AqLife 个人博客 Monorepo 仓储",
   "workspaces": [
     "apps/*",
     "packages/*",

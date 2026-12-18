@@ -139,7 +139,7 @@ onBeforeMount(async () => {
         <div class="card-body">
           <div class="card-meta">
             <span>{{ categories.find(e=>e.uid == item.cid)?.categoryName ?? '未分类' }}</span>
-            <span v-if="item.createdAt">{{ item.createdAt.slice(0, 10) }}</span>
+            <span v-if="item.createdAt">{{ item.createdAt.toString().slice(0, 10) }}</span>
           </div>
           <h2>{{ item.title || '未命名收藏' }}</h2>
           <p v-if="item.description">{{ item.description }}</p>

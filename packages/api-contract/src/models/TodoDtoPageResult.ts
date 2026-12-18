@@ -29,26 +29,18 @@ import {
 export interface TodoDtoPageResult {
     /**
      * 
-     * @type {Array<TodoDto>}
-     * @memberof TodoDtoPageResult
      */
     items?: Array<TodoDto> | null;
     /**
      * 
-     * @type {number}
-     * @memberof TodoDtoPageResult
      */
     page?: number;
     /**
      * 
-     * @type {number}
-     * @memberof TodoDtoPageResult
      */
     pageSize?: number;
     /**
      * 
-     * @type {boolean}
-     * @memberof TodoDtoPageResult
      */
     hasMore?: boolean;
 }
@@ -70,7 +62,7 @@ export function TodoDtoPageResultFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'items': json['items'] == null ? undefined : ((json['items'] as Array<any>).map(TodoDtoFromJSON)),
+        'items': json['items'] === undefined ? undefined : json['items'] === null ? null : ((json['items'] as Array<any>).map(TodoDtoFromJSON)),
         'page': json['page'] == null ? undefined : json['page'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'hasMore': json['hasMore'] == null ? undefined : json['hasMore'],

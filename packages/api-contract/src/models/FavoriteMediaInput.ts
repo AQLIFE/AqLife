@@ -21,20 +21,14 @@ import { mapValues } from '../runtime';
 export interface FavoriteMediaInput {
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteMediaInput
      */
     favoriteId?: string;
     /**
      * 
-     * @type {string}
-     * @memberof FavoriteMediaInput
      */
     fileId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof FavoriteMediaInput
      */
     sortOrder?: number;
 }

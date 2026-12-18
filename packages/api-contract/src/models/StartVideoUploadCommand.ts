@@ -21,26 +21,18 @@ import { mapValues } from '../runtime';
 export interface StartVideoUploadCommand {
     /**
      * 
-     * @type {string}
-     * @memberof StartVideoUploadCommand
      */
     fileName?: string | null;
     /**
      * 
-     * @type {number}
-     * @memberof StartVideoUploadCommand
      */
     fileSize?: number;
     /**
      * 
-     * @type {string}
-     * @memberof StartVideoUploadCommand
      */
     categoryId?: string;
     /**
      * 
-     * @type {number}
-     * @memberof StartVideoUploadCommand
      */
     chunkSize?: number;
 }
@@ -62,7 +54,7 @@ export function StartVideoUploadCommandFromJSONTyped(json: any, ignoreDiscrimina
     }
     return {
         
-        'fileName': json['fileName'] == null ? undefined : json['fileName'],
+        'fileName': json['fileName'] === undefined ? undefined : json['fileName'] === null ? null : json['fileName'],
         'fileSize': json['fileSize'] == null ? undefined : json['fileSize'],
         'categoryId': json['categoryId'] == null ? undefined : json['categoryId'],
         'chunkSize': json['chunkSize'] == null ? undefined : json['chunkSize'],

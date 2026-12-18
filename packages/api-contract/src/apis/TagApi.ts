@@ -35,127 +35,49 @@ import {
 } from '../models/UpdateTagCommand';
 
 export interface ApiTagDeleteRequest {
+    /**
+     * 
+     */
     deleteTagCommand?: DeleteTagCommand;
 }
 
 export interface ApiTagGetRequest {
+    /**
+     * 
+     */
     uID?: string;
+    /**
+     * 
+     */
     tag?: string;
+    /**
+     * 
+     */
     page?: number;
+    /**
+     * 
+     */
     pageSize?: number;
 }
 
 export interface ApiTagPatchRequest {
+    /**
+     * 
+     */
     updateTagCommand?: UpdateTagCommand;
 }
 
 export interface ApiTagPostRequest {
+    /**
+     * 
+     */
     createTagCommand?: CreateTagCommand;
 }
 
 /**
- * TagApi - interface
- * 
- * @export
- * @interface TagApiInterface
- */
-export interface TagApiInterface {
-    /**
-     * Creates request options for apiTagDelete without sending the request
-     * @param {DeleteTagCommand} [deleteTagCommand] 
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagDeleteRequestOpts(requestParameters: ApiTagDeleteRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {DeleteTagCommand} [deleteTagCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagDeleteRaw(requestParameters: ApiTagDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>>;
-
-    /**
-     */
-    apiTagDelete(requestParameters: ApiTagDeleteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
-
-    /**
-     * Creates request options for apiTagGet without sending the request
-     * @param {string} [uID] 
-     * @param {string} [tag] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagGetRequestOpts(requestParameters: ApiTagGetRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {string} [uID] 
-     * @param {string} [tag] 
-     * @param {number} [page] 
-     * @param {number} [pageSize] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagGetRaw(requestParameters: ApiTagGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TagDtoPageResult>>;
-
-    /**
-     */
-    apiTagGet(requestParameters: ApiTagGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TagDtoPageResult>;
-
-    /**
-     * Creates request options for apiTagPatch without sending the request
-     * @param {UpdateTagCommand} [updateTagCommand] 
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagPatchRequestOpts(requestParameters: ApiTagPatchRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {UpdateTagCommand} [updateTagCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagPatchRaw(requestParameters: ApiTagPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTagPatch(requestParameters: ApiTagPatchRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-    /**
-     * Creates request options for apiTagPost without sending the request
-     * @param {CreateTagCommand} [createTagCommand] 
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagPostRequestOpts(requestParameters: ApiTagPostRequest): Promise<runtime.RequestOpts>;
-
-    /**
-     * 
-     * @param {CreateTagCommand} [createTagCommand] 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     * @memberof TagApiInterface
-     */
-    apiTagPostRaw(requestParameters: ApiTagPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>>;
-
-    /**
-     */
-    apiTagPost(requestParameters: ApiTagPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string>;
-
-}
-
-/**
  * 
  */
-export class TagApi extends runtime.BaseAPI implements TagApiInterface {
+export class TagApi extends runtime.BaseAPI {
 
     /**
      * Creates request options for apiTagDelete without sending the request

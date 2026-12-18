@@ -36,7 +36,7 @@ export const TodoStatus = {
     /**
     * 执行完成
     */
-    Completed: 3
+    Completed: 3,
 } as const;
 export type TodoStatus = typeof TodoStatus[keyof typeof TodoStatus];
 

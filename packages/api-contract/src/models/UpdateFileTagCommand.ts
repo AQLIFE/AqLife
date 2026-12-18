@@ -21,16 +21,16 @@ import { mapValues } from '../runtime';
 export interface UpdateFileTagCommand {
     /**
      * 
-     * @type {string}
-     * @memberof UpdateFileTagCommand
      */
     uid?: string;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof UpdateFileTagCommand
      */
     tags?: Array<string> | null;
+    /**
+     * 
+     */
+    readonly entityUIDs?: Array<string> | null;
 }
 
 /**
@@ -51,7 +51,8 @@ export function UpdateFileTagCommandFromJSONTyped(json: any, ignoreDiscriminator
     return {
         
         'uid': json['uid'] == null ? undefined : json['uid'],
-        'tags': json['tags'] == null ? undefined : json['tags'],
+        'tags': json['tags'] === undefined ? undefined : json['tags'] === null ? null : json['tags'],
+        'entityUIDs': json['entityUIDs'] === undefined ? undefined : json['entityUIDs'] === null ? null : json['entityUIDs'],
     };
 }
 
@@ -59,7 +60,7 @@ export function UpdateFileTagCommandToJSON(json: any): UpdateFileTagCommand {
     return UpdateFileTagCommandToJSONTyped(json, false);
 }
 
-export function UpdateFileTagCommandToJSONTyped(value?: UpdateFileTagCommand | null, ignoreDiscriminator: boolean = false): any {
+export function UpdateFileTagCommandToJSONTyped(value?: Omit<UpdateFileTagCommand, 'entityUIDs'> | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
