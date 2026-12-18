@@ -50,7 +50,7 @@ function formatDate(value?: string) {
       <div class="detail-heading-row">
         <div class="detail-eyebrow">
           <span>{{ categoryLabel }}</span>
-          <span v-if="favorite.createdAt">{{ formatDate(favorite.createdAt) }}</span>
+          <span v-if="favorite.createdAt">{{ formatDate(favorite.createdAt.toString()) }}</span>
         </div>
         <ElButton v-if="editable" type="primary" :icon="Edit" @click="$emit('edit')">编辑收藏</ElButton>
       </div>
@@ -89,8 +89,8 @@ function formatDate(value?: string) {
       <div class="section-heading"><h2>收藏信息</h2></div>
       <dl>
         <div><dt>分类</dt><dd>{{ categoryLabel }}</dd></div>
-        <div v-if="favorite.createdAt"><dt>添加时间</dt><dd>{{ formatDate(favorite.createdAt) }}</dd></div>
-        <div v-if="favorite.updatedAt"><dt>更新时间</dt><dd>{{ formatDate(favorite.updatedAt) }}</dd></div>
+        <div v-if="favorite.createdAt"><dt>添加时间</dt><dd>{{ formatDate(favorite.createdAt.toString()) }}</dd></div>
+        <div v-if="favorite.updatedAt"><dt>更新时间</dt><dd>{{ formatDate(favorite.updatedAt.toString()) }}</dd></div>
         <div v-if="favorite.sourceUrl">
           <dt>来源地址</dt>
           <dd><a :href="favorite.sourceUrl" target="_blank" rel="noopener noreferrer">{{ favorite.sourceUrl }}</a></dd>

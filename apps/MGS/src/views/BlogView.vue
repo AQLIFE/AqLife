@@ -362,7 +362,7 @@ async function onScheduledAtChanged(value: Date | null) {
 
   const current = file.value
   const previousPublishAt = current.publishAt
-  const nextPublishAt = value.toISOString()
+  const nextPublishAt = value
 
   // 草稿阶段只记录预约时间，切换到“预约”时再提交。
   current.publishAt = nextPublishAt
