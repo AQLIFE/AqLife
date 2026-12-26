@@ -9,6 +9,7 @@ import { SidebarType } from '@/types/sidebarType'
 import FavoriteView from '@/views/FavoriteView.vue'
 import FavoriteDetailView from '@/views/FavoriteDetailView.vue'
 import DevelopmentPlan from '@/views/DevelopmentPlan.vue'
+import TimelineView from '@/views/TimelineView.vue'
 
 export const routes = [
   {
@@ -51,6 +52,17 @@ export const routes = [
     },
   },
   {
+    path: '/timeline',
+    component: TimelineView,
+    meta: {
+      navTitle: '时间线',
+      navIcon: WebIconName.Archive,
+      showInNav: true,
+      order: 4,
+      sidebarType: SidebarType.None,
+    },
+  },
+  {
     path: '/preview/:id',
     component: BlogPreview,
     meta: {
@@ -69,7 +81,7 @@ export const routes = [
       navTitle: '心愿单',
       navIcon: WebIconName.Wish,
       showInNav: false,
-      order: 4,
+      order: 5,
       sidebarType: SidebarType.None,
     },
   },
@@ -80,7 +92,7 @@ export const routes = [
       navTitle: '收藏',
       navIcon: WebIconName.Wish,
       showInNav: true,
-      order: 5,
+      order: 6,
       sidebarType: SidebarType.None,
     },
   },
@@ -91,7 +103,7 @@ export const routes = [
       navTitle: '收藏详情',
       navIcon: WebIconName.Wish,
       showInNav: false,
-      order: 5,
+      order: 6,
       sidebarType: SidebarType.None,
       hideNavigation: true,
     },
@@ -103,7 +115,7 @@ export const routes = [
       navTitle: '计划',
       navIcon: WebIconName.Plan,
       showInNav: true,
-      order: 6,
+      order: 7,
       sidebarType: SidebarType.None,
     },
   }
