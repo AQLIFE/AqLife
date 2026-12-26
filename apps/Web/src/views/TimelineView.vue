@@ -36,11 +36,10 @@
             <div v-for="event in day.upperEvents" :key="event.key" class="event-slot">
               <BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
               <article v-else-if="event.kind === 'blog'" class="type-placeholder blog-empty"><span>▣</span><strong>当天暂无博文</strong><p>新的记录会出现在这里。</p></article>
-              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card">
-                <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite?.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">COLLECTED NOTE</span></div>
-                <div class="favorite-copy"><span class="event-kind">✦ 收藏</span><strong>{{ event.favorite?.title || '未命名收藏' }}</strong><p>{{ event.favorite?.description || '值得留存的一件小事。' }}</p><button class="event-link" @click="openFavorite(event.favorite?.uid)">查看收藏 <span>↗</span></button></div>
+              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
+                <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
+                <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-              <article v-else-if="event.kind === 'favorite'" class="type-placeholder favorite-empty"><span>✦</span><strong>当天暂无收藏</strong><p>值得留存的内容会出现在这里。</p></article>
               <article v-else-if="event.kind === 'favorite'" class="type-placeholder favorite-empty"><span>✦</span><strong>当天暂无收藏</strong><p>值得留存的内容会出现在这里。</p></article>
               <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
             </div>
@@ -53,9 +52,9 @@
             <div v-for="event in day.lowerEvents" :key="event.key" class="event-slot">
               <BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
               <article v-else-if="event.kind === 'blog'" class="type-placeholder blog-empty"><span>▣</span><strong>当天暂无博文</strong><p>新的记录会出现在这里。</p></article>
-              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card">
-                <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite?.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">COLLECTED NOTE</span></div>
-                <div class="favorite-copy"><span class="event-kind">✦ 收藏</span><strong>{{ event.favorite?.title || '未命名收藏' }}</strong><p>{{ event.favorite?.description || '值得留存的一件小事。' }}</p><button class="event-link" @click="openFavorite(event.favorite?.uid)">查看收藏 <span>↗</span></button></div>
+              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
+                <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
+                <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
               <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
             </div>
@@ -244,25 +243,28 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .timeline-track{position:relative;display:flex;align-items:stretch;gap:38px;width:max-content;min-width:100%;min-height:760px;padding:0 38px 18px}
 .timeline-axis{position:absolute;top:50%;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--app-border),var(--app-accent-soft),var(--app-border));transform:translateY(-50%)}
 .timeline-day{position:relative;flex:0 0 900px;width:900px;min-height:760px}
-.day-pin{position:absolute;z-index:3;top:calc(50% - 12px);left:50%;width:24px;height:24px;border:2px solid var(--app-accent);border-radius:50%;background:var(--app-surface);box-shadow:0 0 0 6px var(--app-surface);transform:translateX(-50%)}
+.day-pin{position:absolute;z-index:3;top:calc(50% - 12px);left:70px;width:24px;height:24px;border:2px solid var(--app-accent);border-radius:50%;background:var(--app-surface);box-shadow:0 0 0 6px var(--app-surface);transform:translateX(-50%)}
 .day-pin:after{position:absolute;inset:6px;border-radius:50%;background:var(--app-accent);content:""}
 .day-pin.is-today{background:var(--app-accent)}.day-pin.is-today:after{background:white}
-.day-connector{position:absolute;top:14px;left:50%;width:2px;height:calc(100% - 28px);background:linear-gradient(var(--app-border),var(--app-accent-soft));transform:translateX(-50%)}
-.day-label{position:absolute;z-index:4;left:50%;width:120px;text-align:center;background:var(--app-canvas);transform:translateX(-50%)}
+.day-connector{position:absolute;top:14px;left:70px;width:2px;height:calc(100% - 28px);background:linear-gradient(var(--app-border),var(--app-accent-soft));transform:translateX(-50%)}
+.day-label{position:absolute;z-index:4;left:70px;width:120px;text-align:center;background:var(--app-canvas);transform:translateX(-50%)}
 .is-above .day-label{top:calc(50% - 47px)}.is-below .day-label{top:calc(50% + 23px)}
 .day-label strong{display:block;font-size:13px}.day-label small{color:var(--app-text-subtle);font-size:10px}
 .today-pill{display:inline-block;margin-bottom:3px;padding:2px 7px;border-radius:5px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;font-weight:800}
-.day-cards{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:9px;align-items:stretch}
+.day-cards{position:absolute;left:150px;right:8px;display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
 .day-cards.upper{top:14px}.day-cards.lower{bottom:14px}
 .event-slot{min-width:0;flex:0 1 calc((100% - 18px)/3)}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:12px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:8px 0 5px;font-size:12px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:10px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
 .favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:155px;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
+.favorite-card{display:flex;flex-direction:column;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.favorite-card:hover{transform:translateY(-2px);border-color:var(--app-accent)}
+.favorite-card:focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
 .type-placeholder{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:13px;border-style:dashed;background:var(--app-surface-muted);color:var(--app-text-muted)}
 .type-placeholder>span{font-size:17px;color:var(--app-accent)}
 .type-placeholder strong{font-size:11px}.type-placeholder p{margin:0;font-size:9px;line-height:1.5}
-.favorite-cover{height:78px;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:8px;font-weight:750;letter-spacing:.12em}
-.favorite-copy{display:flex;flex-direction:column;gap:5px;padding:9px 10px}.event-kind{color:#b17b31;font-size:9px;font-weight:800}.favorite-copy strong,.share-placeholder strong{font-size:11px;line-height:1.4}.favorite-copy p,.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}.event-link{display:flex;justify-content:space-between;margin-top:2px;padding:0;border:0;background:none;color:var(--app-accent);font-size:9px;text-align:left;cursor:pointer}
+.favorite-cover{height:112px;flex:1 1 auto;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:20px}
+.favorite-title{display:-webkit-box;overflow:hidden;padding:8px 10px;color:var(--app-text);font-size:11px;line-height:1.4;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}.share-placeholder strong{font-size:11px;line-height:1.4}.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .share-placeholder{display:flex;flex-direction:column;justify-content:center;padding:12px;border-style:dashed;background:var(--app-surface-muted)}.share-symbol{display:grid;width:24px;height:24px;place-items:center;margin-bottom:8px;border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent)}
-.day-overflow{position:absolute;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.day-overflow{position:absolute;left:150px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
 .overflow-up{top:calc(50% - 82px)}
 .day-overflow button{padding:5px 8px;border:1px dashed color-mix(in srgb,var(--app-accent) 45%,var(--app-border));border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;cursor:pointer}
 .day-overflow button span{margin-left:4px;font-weight:750}
