@@ -35,13 +35,11 @@
           <div class="day-cards upper">
             <div v-for="event in day.upperEvents" :key="event.key" class="event-slot">
               <BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
-              <article v-else-if="event.kind === 'blog'" class="type-placeholder blog-empty"><span>▣</span><strong>当天暂无博文</strong><p>新的记录会出现在这里。</p></article>
-              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
+                            <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-              <article v-else-if="event.kind === 'favorite'" class="type-placeholder favorite-empty"><span>✦</span><strong>当天暂无收藏</strong><p>值得留存的内容会出现在这里。</p></article>
-              <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
+                            <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
             </div>
           </div>
           <div v-if="day.overflow.blog || day.overflow.favorite" class="day-overflow overflow-up">
@@ -51,8 +49,7 @@
           <div class="day-cards lower">
             <div v-for="event in day.lowerEvents" :key="event.key" class="event-slot">
               <BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
-              <article v-else-if="event.kind === 'blog'" class="type-placeholder blog-empty"><span>▣</span><strong>当天暂无博文</strong><p>新的记录会出现在这里。</p></article>
-              <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
+                            <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
@@ -120,8 +117,8 @@ const days = computed<TimelineDay[]>(() => {
       const favorites = items.filter(item => item.kind === 'favorite')
       const shares = items.filter(item => item.kind === 'share')
       const selected: TimelineEvent[] = []
-      selected.push(blogs[0] ?? { key: date + '-blog-placeholder', kind: 'blog', date })
-      selected.push(favorites[0] ?? { key: date + '-favorite-placeholder', kind: 'favorite', date })
+      if (blogs.length) selected.push(blogs[0]!)
+      if (favorites.length) selected.push(favorites[0]!)
       selected.push(shares[0] ?? { key: date + '-share-placeholder', kind: 'share', date })
 
       const candidates = [...blogs.slice(1), ...favorites.slice(1)]
@@ -240,9 +237,9 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .subtitle{margin:7px 0 0;color:var(--app-text-muted);font-size:12px}
 .heading-actions{display:flex;align-items:center;gap:12px}.range-note{color:var(--app-text-subtle);font-size:11px}
 .timeline-viewport{width:100%;flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-color:var(--app-border) transparent;scrollbar-width:thin}
-.timeline-track{position:relative;display:flex;align-items:stretch;gap:38px;width:max-content;min-width:100%;min-height:760px;padding:0 38px 18px}
+.timeline-track{position:relative;display:flex;align-items:stretch;gap:46px;width:max-content;min-width:100%;min-height:820px;padding:0 38px 18px}
 .timeline-axis{position:absolute;top:50%;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--app-border),var(--app-accent-soft),var(--app-border));transform:translateY(-50%)}
-.timeline-day{position:relative;flex:0 0 900px;width:900px;min-height:760px}
+.timeline-day{position:relative;flex:0 0 1020px;width:1020px;min-height:820px}
 .day-pin{position:absolute;z-index:3;top:calc(50% - 12px);left:70px;width:24px;height:24px;border:2px solid var(--app-accent);border-radius:50%;background:var(--app-surface);box-shadow:0 0 0 6px var(--app-surface);transform:translateX(-50%)}
 .day-pin:after{position:absolute;inset:6px;border-radius:50%;background:var(--app-accent);content:""}
 .day-pin.is-today{background:var(--app-accent)}.day-pin.is-today:after{background:white}
@@ -253,23 +250,23 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .today-pill{display:inline-block;margin-bottom:3px;padding:2px 7px;border-radius:5px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;font-weight:800}
 .day-cards{position:absolute;left:150px;right:8px;display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
 .day-cards.upper{top:14px}.day-cards.lower{bottom:14px}
-.event-slot{min-width:0;flex:0 1 calc((100% - 18px)/3)}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:12px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:8px 0 5px;font-size:12px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:10px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
-.favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:155px;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
+.event-slot{min-width:0;flex:0 1 calc((100% - 18px)/3)}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:15px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:9px 0 6px;font-size:14px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:11px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
+.favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:190px;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
 .favorite-card{display:flex;flex-direction:column;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .favorite-card:hover{transform:translateY(-2px);border-color:var(--app-accent)}
 .favorite-card:focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
 .type-placeholder{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:13px;border-style:dashed;background:var(--app-surface-muted);color:var(--app-text-muted)}
 .type-placeholder>span{font-size:17px;color:var(--app-accent)}
 .type-placeholder strong{font-size:11px}.type-placeholder p{margin:0;font-size:9px;line-height:1.5}
-.favorite-cover{height:112px;flex:1 1 auto;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:20px}
-.favorite-title{display:-webkit-box;overflow:hidden;padding:8px 10px;color:var(--app-text);font-size:11px;line-height:1.4;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}.share-placeholder strong{font-size:11px;line-height:1.4}.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.share-placeholder{display:flex;flex-direction:column;justify-content:center;padding:12px;border-style:dashed;background:var(--app-surface-muted)}.share-symbol{display:grid;width:24px;height:24px;place-items:center;margin-bottom:8px;border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent)}
+.favorite-cover{height:142px;flex:1 1 auto;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:20px}
+.favorite-title{display:-webkit-box;overflow:hidden;padding:10px 12px;color:var(--app-text);font-size:12px;line-height:1.4;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}.share-placeholder strong{font-size:12px;line-height:1.4}.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.share-placeholder{display:flex;flex-direction:column;justify-content:center;padding:15px;border-style:dashed;background:var(--app-surface-muted)}.share-symbol{display:grid;width:24px;height:24px;place-items:center;margin-bottom:8px;border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent)}
 .day-overflow{position:absolute;left:150px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
 .overflow-up{top:calc(50% - 82px)}
 .day-overflow button{padding:5px 8px;border:1px dashed color-mix(in srgb,var(--app-accent) 45%,var(--app-border));border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;cursor:pointer}
 .day-overflow button span{margin-left:4px;font-weight:750}
 .timeline-footer{display:flex;justify-content:space-between;width:min(100%,1200px);margin:10px auto 0;color:var(--app-text-subtle);font-size:10px}
 .timeline-state{display:grid;flex:1;place-content:center;gap:12px;color:var(--app-text-muted);text-align:center}
-@media(max-width:760px){.timeline-page{padding:22px 14px 14px}.timeline-heading{align-items:flex-start}.timeline-heading h1{font-size:25px}.range-note{display:none}.timeline-track{min-height:720px;padding-right:24px;padding-left:24px}.timeline-day{flex-basis:760px;width:760px;min-height:720px}.event-slot{flex-basis:calc((100% - 18px)/3)}.timeline-footer{font-size:9px}}
+@media(max-width:760px){.timeline-page{padding:22px 14px 14px}.timeline-heading{align-items:flex-start}.timeline-heading h1{font-size:25px}.range-note{display:none}.timeline-track{min-height:760px;padding-right:24px;padding-left:24px}.timeline-day{flex-basis:850px;width:850px;min-height:760px}.event-slot{flex-basis:calc((100% - 18px)/3)}.timeline-footer{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.timeline-viewport{scroll-behavior:auto}}
 </style>
