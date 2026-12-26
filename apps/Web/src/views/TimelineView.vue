@@ -237,7 +237,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .subtitle{margin:7px 0 0;color:var(--app-text-muted);font-size:12px}
 .heading-actions{display:flex;align-items:center;gap:12px}.range-note{color:var(--app-text-subtle);font-size:11px}
 .timeline-viewport{width:100%;flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-color:var(--app-border) transparent;scrollbar-width:thin}
-.timeline-track{position:relative;display:flex;align-items:stretch;gap:46px;width:max-content;min-width:100%;min-height:820px;padding:0 38px 18px}
+.timeline-track{position:relative;display:flex;align-items:stretch;gap:28px;width:max-content;min-width:100%;min-height:820px;padding:0 38px 18px}
 .timeline-axis{position:absolute;top:50%;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--app-border),var(--app-accent-soft),var(--app-border));transform:translateY(-50%)}
 .timeline-day{position:relative;flex:0 0 1020px;width:1020px;min-height:820px}
 .day-pin{position:absolute;z-index:3;top:calc(50% - 12px);left:70px;width:24px;height:24px;border:2px solid var(--app-accent);border-radius:50%;background:var(--app-surface);box-shadow:0 0 0 6px var(--app-surface);transform:translateX(-50%)}
@@ -248,7 +248,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .is-above .day-label{top:calc(50% - 47px)}.is-below .day-label{top:calc(50% + 23px)}
 .day-label strong{display:block;font-size:13px}.day-label small{color:var(--app-text-subtle);font-size:10px}
 .today-pill{display:inline-block;margin-bottom:3px;padding:2px 7px;border-radius:5px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;font-weight:800}
-.day-cards{position:absolute;left:150px;right:8px;display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
+.day-cards{position:absolute;left:120px;right:8px;display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
 .day-cards.upper{top:14px}.day-cards.lower{bottom:14px}
 .event-slot{min-width:0;flex:0 1 calc((100% - 18px)/3)}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:15px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:9px 0 6px;font-size:14px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:11px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
 .favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:190px;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
@@ -261,7 +261,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .favorite-cover{height:142px;flex:1 1 auto;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:20px}
 .favorite-title{display:-webkit-box;overflow:hidden;padding:10px 12px;color:var(--app-text);font-size:12px;line-height:1.4;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}.share-placeholder strong{font-size:12px;line-height:1.4}.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .share-placeholder{display:flex;flex-direction:column;justify-content:center;padding:15px;border-style:dashed;background:var(--app-surface-muted)}.share-symbol{display:grid;width:24px;height:24px;place-items:center;margin-bottom:8px;border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent)}
-.day-overflow{position:absolute;left:150px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
+.day-overflow{position:absolute;left:120px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
 .overflow-up{top:calc(50% - 82px)}
 .day-overflow button{padding:5px 8px;border:1px dashed color-mix(in srgb,var(--app-accent) 45%,var(--app-border));border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;cursor:pointer}
 .day-overflow button span{margin-left:4px;font-weight:750}
