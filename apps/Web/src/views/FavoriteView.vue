@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useFavoriteStore } from '@/stores/favoriteStore'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage, ElOption, ElSelect, ElTag, ElScrollbar } from 'element-plus'
 import { ArrowRight, Refresh } from '@element-plus/icons-vue'
 import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type FavoriteDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 
 const router = useRouter()
+const route = useRoute()
+const dateFilter = computed(() => typeof route.query.date === 'string' ? route.query.date : '')
 const favoriteApi = new FavoriteApi(apiConfiguration)
 const fileApi = new FileApi(apiConfiguration)
 const tagApi = new TagApi(apiConfiguration)
@@ -18,6 +20,48 @@ const favoriteStore = useFavoriteStore()
 const { items, tags, categories, loading, loadError, hasMore, page, selectedCategory, selectedTag, imageUrls, loaded, filtersLoaded } = storeToRefs(favoriteStore)
 let requestVersion = 0
 
+
+function getDateKey(value?: Date | string) {
+  if (!value) return ''
+  if (typeof value === 'string' && value.length >= 10 && value[4] === '-') return value.slice(0, 10)
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('sv-SE')
+}
+
+async function loadDateFilteredItems() {
+  const currentVersion = ++requestVersion
+  loading.value = true
+  loadError.value = false
+  try {
+    const all: FavoriteDto[] = []
+    let currentPage = 1
+    let more = true
+    while (more && currentPage <= 50) {
+      const result = await favoriteApi.apiFavoriteGet({ page: currentPage, pageSize: 100, categoryId: selectedCategory.value || undefined, tagId: selectedTag.value || undefined })
+      all.push(...(result.items ?? []))
+      more = result.hasMore ?? false
+      currentPage++
+    }
+    if (currentVersion !== requestVersion) return
+    items.value = all.filter(item => getDateKey(item.createdAt) === dateFilter.value)
+    hasMore.value = false
+    page.value = currentPage
+    loaded.value = true
+    await loadImages(items.value, currentVersion)
+  } catch (error) {
+    if (currentVersion === requestVersion) {
+      loadError.value = true
+      ElMessage.warning(error instanceof Error ? error.message : '当天收藏加载失败')
+    }
+  } finally {
+    if (currentVersion === requestVersion) loading.value = false
+  }
+}
+
+async function refreshItems() {
+  if (dateFilter.value) await loadDateFilteredItems()
+  else await loadItems(true)
+}
 
 const tagName = (id: string) => tags.value.find(tag => tag.uid === id)?.name ?? '标签'
 
@@ -80,11 +124,11 @@ function openDetail(uid?: string) {
 
 function changeCategory(value: string) {
   selectedCategory.value = value
-  void loadItems(true)
+  void refreshItems()
 }
 function changeTag(value: string) {
   selectedTag.value = value
-  void loadItems(true)
+  void refreshItems()
 }
 
 onBeforeMount(async () => {
@@ -101,6 +145,10 @@ onBeforeMount(async () => {
       // 标签筛选不可用时仍可浏览全部收藏。
     }
   }
+  if (dateFilter.value) {
+    await loadDateFilteredItems()
+    return
+  }
   if (loaded.value) return
   await loadItems(true)
 })
@@ -114,7 +162,7 @@ onBeforeMount(async () => {
         <h1>一些留存</h1>
         <p class="intro">食物、书、游戏、工具，以及那些值得留下来的小东西。</p>
       </div>
-      <span class="item-count">{{ items.length }} 件</span>
+      <span class="item-count">{{ items.length }} 件{{ dateFilter ? ' · 当天' : '' }}</span>
     </header>
 
     <div class="archive-toolbar">
@@ -124,7 +172,7 @@ onBeforeMount(async () => {
       <ElSelect :model-value="selectedTag" clearable filterable placeholder="所有标签" @change="changeTag">
         <ElOption v-for="tag in tags" :key="tag.uid ?? tag.name ?? 'tag'" :label="tag.name ?? '未命名标签'" :value="tag.uid ?? ''" />
       </ElSelect>
-      <ElButton text :icon="Refresh" :loading="loading" @click="loadItems(true)">刷新</ElButton>
+      <ElButton text :icon="Refresh" :loading="loading" @click="refreshItems">刷新</ElButton>
     </div>
 
     <div v-if="items.length" class="archive-grid">
