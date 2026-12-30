@@ -86,10 +86,12 @@ async function openDetail(item: FavoriteDto) {
   await Promise.all((item.media ?? []).map(async entry => {
     const fileId = entry.fileId
     if (!fileId || detailImageUrls.value[fileId]) return
-    try {
-      const video = await fileApi.apiFileAccessGet({ uid: fileId, scope: FileScope.Video })
-      if (video.url) { detailImageUrls.value[fileId] = video.url; return }
-    } catch { /* The resource may be an image. */ }
+    if (entry.role === 'VideoCover' || entry.role === 'Video' || isVideoFile(fileId)) {
+      try {
+        const video = await fileApi.apiFileAccessGet({ uid: fileId, scope: FileScope.Video })
+        if (video.url) { detailImageUrls.value[fileId] = video.url; return }
+      } catch { /* Keep the detail view available if video access fails. */ }
+    }
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: fileId })
       detailImageUrls.value[fileId] = URL.createObjectURL(blob)
