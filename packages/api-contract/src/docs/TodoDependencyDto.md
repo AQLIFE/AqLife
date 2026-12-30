@@ -9,6 +9,7 @@ Name | Type
 `uid` | string
 `predecessorId` | string
 `successorId` | string
+`type` | [DependencyType](DependencyType.md)
 `createdAt` | Date
 
 ## Example
@@ -21,6 +22,7 @@ const example = {
   "uid": null,
   "predecessorId": null,
   "successorId": null,
+  "type": null,
   "createdAt": null,
 } satisfies TodoDependencyDto
 

@@ -26,6 +26,7 @@ export * from './DeleteCorepusCommand';
 export * from './DeleteFileCommand';
 export * from './DeleteTagCommand';
 export * from './DeleteTodoCommand';
+export * from './DependencyType';
 export * from './DevelopmentPlanDto';
 export * from './DirectUploadIntentRequest';
 export * from './FavoriteDto';

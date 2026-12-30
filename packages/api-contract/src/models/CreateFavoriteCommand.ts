@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { FavoriteMediaInput } from './FavoriteMediaInput';
+import {
+    FavoriteMediaInputFromJSON,
+    FavoriteMediaInputFromJSONTyped,
+    FavoriteMediaInputToJSON,
+    FavoriteMediaInputToJSONTyped,
+} from './FavoriteMediaInput';
+
 /**
  * 
  * @export
@@ -42,7 +50,7 @@ export interface CreateFavoriteCommand {
     /**
      * 
      */
-    media?: Array<string> | null;
+    media?: Array<FavoriteMediaInput> | null;
     /**
      * 
      */
@@ -71,7 +79,7 @@ export function CreateFavoriteCommandFromJSONTyped(json: any, ignoreDiscriminato
         'cid': json['cid'] == null ? undefined : json['cid'],
         'sourceUrl': json['sourceUrl'] === undefined ? undefined : json['sourceUrl'] === null ? null : json['sourceUrl'],
         'sortOrder': json['sortOrder'] == null ? undefined : json['sortOrder'],
-        'media': json['media'] === undefined ? undefined : json['media'] === null ? null : json['media'],
+        'media': json['media'] === undefined ? undefined : json['media'] === null ? null : ((json['media'] as Array<any>).map(FavoriteMediaInputFromJSON)),
         'tagIds': json['tagIds'] === undefined ? undefined : json['tagIds'] === null ? null : json['tagIds'],
     };
 }
@@ -92,7 +100,7 @@ export function CreateFavoriteCommandToJSONTyped(value?: CreateFavoriteCommand |
         'cid': value['cid'],
         'sourceUrl': value['sourceUrl'],
         'sortOrder': value['sortOrder'],
-        'media': value['media'],
+        'media': value['media'] == null ? undefined : ((value['media'] as Array<any>).map(FavoriteMediaInputToJSON)),
         'tagIds': value['tagIds'],
     };
 }
