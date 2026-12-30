@@ -28,8 +28,7 @@ namespace AqLife.Application.Favorite.Handler
                 .GroupBy(x => x.FileId)
                 .Select(group => group.First()))
             {
-                //var role = item.Role is "Cover" or "Image" or "Attachment" ? item.Role : "Image";
-                entity.Media.Add(new FavoriteMediaEntity(item.FileId, entity.UID, sortOrder: item.SortOrder));
+                entity.Media.Add(new FavoriteMediaEntity(item.FileId, entity.UID, item.Role, item.SortOrder));
             }
 
             MetadataRelationshipUpdater.ReplaceTags(

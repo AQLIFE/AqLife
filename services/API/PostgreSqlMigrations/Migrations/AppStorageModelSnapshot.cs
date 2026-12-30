@@ -279,6 +279,9 @@ namespace PostgreSqlMigrations.Migrations
                     b.Property<Guid>("SuccessorId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
                     b.HasKey("UID");
 
                     b.HasIndex("SuccessorId");
@@ -287,7 +290,7 @@ namespace PostgreSqlMigrations.Migrations
 
                     b.HasIndex("PlanId", "SuccessorId");
 
-                    b.HasIndex("PredecessorId", "SuccessorId")
+                    b.HasIndex("PredecessorId", "SuccessorId", "Type")
                         .IsUnique();
 
                     b.ToTable("TodoDependencies");
