@@ -11,7 +11,7 @@ import SubscriptionsView from '@/views/SubscriptionsView.vue'
 import TagView from '@/views/TagView.vue'
 import CategoryView from '@/views/CategoryView.vue'
 import CorpusView from '@/views/CorpusView.vue'
-import DevelopmentWorkspaceView from '@/views/DevelopmentWorkspaceView.vue'
+import DevelopmentPlanView from '@/views/DevelopmentPlanView.vue'
 import { SidebarType } from '@/types/sidebarType'
 import RegisterView from '@/views/RegisterView.vue'
 
@@ -99,8 +99,8 @@ export const routes = [
   },
   {
     path: '/development-plan',
-    component: DevelopmentWorkspaceView,
-    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Architecture], showInNav: true, order: 6, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    component: DevelopmentPlanView,
+    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 6, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/corpus',
