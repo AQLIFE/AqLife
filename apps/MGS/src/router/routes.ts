@@ -10,9 +10,8 @@ import ProfileView from '@/views/ProfileView.vue'
 import SubscriptionsView from '@/views/SubscriptionsView.vue'
 import TagView from '@/views/TagView.vue'
 import CategoryView from '@/views/CategoryView.vue'
-import TodoView from '@/views/TodoView.vue'
 import CorpusView from '@/views/CorpusView.vue'
-import DevelopmentPlanView from '@/views/DevelopmentPlanView.vue'
+import DevelopmentWorkspaceView from '@/views/DevelopmentWorkspaceView.vue'
 import { SidebarType } from '@/types/sidebarType'
 import RegisterView from '@/views/RegisterView.vue'
 
@@ -95,13 +94,13 @@ export const routes = [
   },
   {
     path: '/todo',
-    component: TodoView,
-    meta: { navTitle: 'Todo', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 5, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    redirect: '/development-plan',
+    meta: { navTitle: 'Todo', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: false, order: 5, sidebarType: SidebarType.None },
   },
   {
     path: '/development-plan',
-    component: DevelopmentPlanView,
-    meta: { navTitle: 'Plan', navIcon: mgsIconRegistry[MgsIconName.Architecture], showInNav: true, order: 6, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    component: DevelopmentWorkspaceView,
+    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Architecture], showInNav: true, order: 6, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/corpus',
