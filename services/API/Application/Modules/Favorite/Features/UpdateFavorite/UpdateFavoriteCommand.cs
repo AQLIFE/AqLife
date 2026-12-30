@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AqLife.Application.Favorite;
 
-public record FavoriteMediaInput(Guid FileId, [StringLength(24)] string Role = "Image", int SortOrder = 0);
+public record FavoriteMediaInput(Guid FileId, [property: StringLength(24)] string Role = "Image", int SortOrder = 0);
 
 public record UpdateFavoriteCommand(
     Guid UID,

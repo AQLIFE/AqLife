@@ -64,7 +64,7 @@ public sealed class AddTodoDependencyRepetitivenessValidator(AqLife.Application.
 {
     protected override string ErrorMessage { init; get; } = "该依赖关系已存在";
     protected override async Task<bool> IsValidAsync(AddTodoDependencyCommand command, CancellationToken ct)
-    => !await persistence.TodoDependencies.AnyAsync(e => e.PredecessorId == command.PredecessorId && e.SuccessorId == command.SuccessorId, ct);
+    => !await persistence.TodoDependencies.AnyAsync(e => e.PredecessorId == command.PredecessorId && e.SuccessorId == command.SuccessorId && e.Type == command.Type, ct);
     protected override Exception CreateException(string message) => new DomainLegalityException(message);
 }
 /// <summary>
