@@ -94,7 +94,7 @@ public sealed class AddTodoDependencyGraphValidator(AqLife.Application.Abstracti
     {
         //IIncludableQueryable<DevelopmentPlanEntity, IEnumerable<TodoEntity>> todos = persistence.DevelopmentPlans.Include(e => e.Todos.Where(todo => !todo.IsArchived));//已存在的计划内todo
 
-        IDictionary<Guid, Guid[]> Adjacency = await persistence.TodoDependencies.Where(e => e.PlanId == command.PlanId)
+        IDictionary<Guid, Guid[]> Adjacency = await persistence.TodoDependencies.Where(e => e.PlanId == command.PlanId && e.Type == command.Type)
                 .GroupBy(x => x.PredecessorId)
                 .ToDictionaryAsync(g => g.Key, g => g.Select(x => x.SuccessorId).ToArray(), ct);
         Stack<Guid> Pending = new();    // 存储所有发现的前继任者ID
@@ -124,4 +124,24 @@ public sealed class AddTodoDependencyGraphValidator(AqLife.Application.Abstracti
         }
         return true;
     }
+}
+
+/// <summary>一个子任务只能属于一个父任务。</summary>
+public sealed class AddTodoDependencySingleParentValidator(AqLife.Application.Abstractions.Persistence.Modules.IPlanPersistence persistence) : AbstractValidator<AddTodoDependencyCommand>
+{
+    protected override string ErrorMessage { init; get; } = "一个子任务只能有一个父任务";
+    protected override async Task<bool> IsValidAsync(AddTodoDependencyCommand command, CancellationToken ct)
+        => command.Type != AqLife.Shared.Options.DependencyType.ParentChild
+            || !await persistence.TodoDependencies.AnyAsync(e => e.Type == AqLife.Shared.Options.DependencyType.ParentChild && e.SuccessorId == command.SuccessorId, ct);
+    protected override Exception CreateException(string message) => new DomainLegalityException(message);
+}
+
+/// <summary>已完成的任务不能再增加子任务。</summary>
+public sealed class AddTodoDependencyParentNotCompletedValidator(AqLife.Application.Abstractions.Persistence.Modules.IPlanPersistence persistence) : AbstractValidator<AddTodoDependencyCommand>
+{
+    protected override string ErrorMessage { init; get; } = "已完成的父任务不能再添加子任务";
+    protected override async Task<bool> IsValidAsync(AddTodoDependencyCommand command, CancellationToken ct)
+        => command.Type != AqLife.Shared.Options.DependencyType.ParentChild
+            || await persistence.Todos.AnyAsync(e => e.UID == command.PredecessorId && e.Status != AqLife.Shared.Options.TodoStatus.Completed, ct);
+    protected override Exception CreateException(string message) => new DomainLegalityException(message);
 }
