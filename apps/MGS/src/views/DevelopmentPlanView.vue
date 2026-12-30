@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
-  ElButton, ElDialog, ElMessage, ElOption, ElSelect,
+  ElButton, ElDialog, ElMessage, ElOption, ElSelect, ElRadioGroup, ElRadioButton,
 } from 'element-plus'
 import { Plus, Refresh, Close } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
@@ -9,7 +9,7 @@ import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import MgsPageState from '@/components/ui/MgsPageState.vue'
 
-import { TodoApi, TodoStatus, type TodoDependencyDto, type TodoDto, type TodoRoadmapDto } from '@/api'
+import { DependencyType, TodoApi, TodoStatus, type TodoDependencyDto, type TodoDto, type TodoRoadmapDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useTodoStorage } from '@/stores/useTodoStore'
 
@@ -30,7 +30,7 @@ const canvasFullscreen = ref(false)
 const drag = ref<{ id: string; offsetX: number; offsetY: number; moved: boolean } | null>(null)
 const pan = ref<{ pointerX: number; pointerY: number; scrollLeft: number; scrollTop: number } | null>(null)
 const localPositions = ref<Record<string, { x: number; y: number }>>({})
-const dependencyForm = reactive({ predecessorId: '' })
+const dependencyForm = reactive({ predecessorId: '', type: DependencyType.Prerequisite })
 
 const nodes = computed(() => roadmap.value?.nodes ?? [])
 const dependencies = computed(() => roadmap.value?.dependencies ?? [])
@@ -59,16 +59,26 @@ const edges = computed(() => dependencies.value.flatMap(edge => {
   const from = positions.value[edge.predecessorId ?? '']
   const to = positions.value[edge.successorId ?? '']
   if (!from || !to) return []
-  const blocked = nodeById.value.get(edge.successorId ?? '')?.isBlocked
+  const isParentChild = edge.type === DependencyType.ParentChild
+  const blocked = !isParentChild && nodeById.value.get(edge.successorId ?? '')?.isBlocked
   const x1 = from.x + 230, y1 = from.y + 58, x2 = to.x, y2 = to.y + 58
-  return [{ id: edge.predecessorId + ':' + edge.successorId, d: `M ${x1} ${y1} C ${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`, blocked }]
+  return [{ id: edge.uid ?? edge.predecessorId + ':' + edge.successorId, d: `M ${x1} ${y1} C ${x1 + 70} ${y1}, ${x2 - 70} ${y2}, ${x2} ${y2}`, blocked, isParentChild }]
 }))
-const incoming = computed(() => dependencies.value.filter(x => x.successorId === selectedId.value))
+const incoming = computed(() => dependencies.value.filter(x => x.successorId === selectedId.value && x.type !== DependencyType.ParentChild))
+const parentEdge = computed(() => dependencies.value.find(x => x.successorId === selectedId.value && x.type === DependencyType.ParentChild) ?? null)
+const childEdges = computed(() => dependencies.value.filter(x => x.predecessorId === selectedId.value && x.type === DependencyType.ParentChild))
 const dependencyTargetIds = computed(() => selectedNodeIds.value.length ? selectedNodeIds.value : selectedId.value ? [selectedId.value] : [])
-const availablePredecessors = computed(() => nodes.value.filter(node => {
-  if (!node.uid || node.isArchived || dependencyTargetIds.value.includes(node.uid)) return false
-  return dependencyTargetIds.value.some(targetId => !dependencies.value.some(edge => edge.predecessorId === node.uid && edge.successorId === targetId))
-}))
+const availablePredecessors = computed(() => {
+  if (dependencyForm.type === DependencyType.ParentChild && dependencyTargetIds.value.length !== 1) return []
+  return nodes.value.filter(node => {
+    if (!node.uid || node.isArchived || dependencyTargetIds.value.includes(node.uid)) return false
+    return dependencyTargetIds.value.some(targetId => !dependencies.value.some(edge =>
+      edge.predecessorId === node.uid && edge.successorId === targetId &&
+      (dependencyForm.type === DependencyType.ParentChild
+        ? edge.type === DependencyType.ParentChild
+        : edge.type !== DependencyType.ParentChild)))
+  })
+})
 
 function handleNodeClick(event: MouseEvent, todo: TodoDto) {
   if (!todo.uid) return
@@ -107,13 +117,15 @@ function toggleCanvasFullscreen() { canvasFullscreen.value = !canvasFullscreen.v
 function titleOf(todo: Partial<TodoDto>) { return todo.title || '未命名任务' }
 function statusValue(todo: TodoDto) {
   const value = todo.status
+  if (value === 'Abandoned' || Number(value) === 4) return 4
   if (value === 'Completed' || Number(value) === 3) return 3
   if (value === 'Execute' || Number(value) === 2) return 2
   if (value === 'Wait' || Number(value) === 1) return 1
   return 0
 }
-function statusLabel(todo: TodoDto) { return ['初始', '等待分配', '进行中', '已完成'][statusValue(todo)] }
+function statusLabel(todo: TodoDto) { return ['初始', '等待分配', '进行中', '已完成', '已废弃'][statusValue(todo)] }
 function statusClass(todo: TodoDto) {
+  if (statusValue(todo) === 4) return 'abandoned'
   if (statusValue(todo) === 3) return 'done'
   if (todo.isBlocked) return 'blocked'
   if (statusValue(todo) === 2) return 'active'
@@ -156,7 +168,7 @@ async function addDependency() {
   saving.value = true
   try {
     await todoApi.apiTodoDependenciesPost({ addTodoDependencyCommand: {
-      planId: selectedPlanId.value, predecessorId: dependencyForm.predecessorId, successorId: selectedId.value,
+      planId: selectedPlanId.value, predecessorId: dependencyForm.predecessorId, successorId: selectedId.value, type: dependencyForm.type,
     } })
     dependencyDialog.value = false
     dependencyForm.predecessorId = ''
@@ -177,7 +189,7 @@ async function addDependencyToSelectedNodes() {
       const exists = dependencies.value.some(edge => edge.predecessorId === predecessorId && edge.successorId === successorId)
       if (exists) continue
       await todoApi.apiTodoDependenciesPost({ addTodoDependencyCommand: {
-        planId: selectedPlanId.value, predecessorId, successorId,
+        planId: selectedPlanId.value, predecessorId, successorId, type: DependencyType.Prerequisite,
       } })
       added++
     }
@@ -291,7 +303,7 @@ onBeforeUnmount(() => {
     >
       <template #actions>
         <!-- <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton> -->
-        <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
+        <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.type = DependencyType.Prerequisite; dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>
       </template>
     </MgsPageHeader>
@@ -323,7 +335,7 @@ onBeforeUnmount(() => {
         <div class="roadmap-canvas" :style="{ width: canvasWidth + 'px', height: canvasHeight + 'px', transform: `scale(${canvasZoom})`, transformOrigin: 'top left' }">
         <svg class="edge-layer" :width="canvasWidth" :height="canvasHeight">
           <defs><marker id="roadmap-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 Z" fill="#80949a" /></marker></defs>
-          <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked }]" marker-end="url(#roadmap-arrow)" />
+          <path v-for="edge in edges" :key="edge.id" :d="edge.d" :class="['dependency-edge', { blocked: edge.blocked, 'parent-child-edge': edge.isParentChild }]" marker-end="url(#roadmap-arrow)" />
         </svg>
         <article v-for="node in nodes" :key="node.uid" class="roadmap-node"
           :class="[statusClass(node), { selected: selectedId === node.uid, 'multi-selected': selectedNodeIds.includes(node.uid ?? '') }]"
@@ -332,7 +344,7 @@ onBeforeUnmount(() => {
           <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
           <h3>{{ titleOf(node) }}</h3>
           <p>{{ node.description || '暂无任务说明' }}</p>
-          <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid).length }} 项前置</span><span v-if="node.uncompletedDependencyCount">{{ node.uncompletedDependencyCount }} 项未完成</span></div>
+          <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid && edge.type !== DependencyType.ParentChild).length }} 项前置</span><span>{{ dependencies.filter(edge => edge.predecessorId === node.uid && edge.type === DependencyType.ParentChild).length }} 个子任务</span></div>
         </article>
         <div v-if="!nodes.length" class="empty-canvas"><MgsPageState state="empty" description="当前计划还没有任务节点，请先在 Todo 管理页创建任务。" compact /></div>
         </div>
@@ -346,7 +358,14 @@ onBeforeUnmount(() => {
         <div class="detail-meta"><span>排序</span><strong>{{ selected.sortOrder ?? 0 }}</strong></div>
         <div class="detail-meta"><span>前置依赖数量</span><strong>{{ selected.incompleteDependencyCount ?? 0 }}</strong></div>
         <div class="dependency-section">
-          <div class="section-heading"><strong>前置依赖（{{ incoming.length }}）</strong><ElButton link type="primary" :icon="Plus" @click="dependencyDialog = true" :disabled="!!selectedPlan?.isArchived || !!selected.isArchived">添加前置任务</ElButton></div>
+          <div class="section-heading"><strong>任务关系</strong><div class="relation-actions"><ElButton link type="primary" :icon="Plus" @click="dependencyForm.type = DependencyType.Prerequisite; dependencyForm.predecessorId = ''; dependencyDialog = true" :disabled="!!selectedPlan?.isArchived || !!selected.isArchived">添加前置依赖</ElButton><ElButton link type="primary" @click="dependencyForm.type = DependencyType.ParentChild; dependencyForm.predecessorId = ''; dependencyDialog = true" :disabled="!!selectedPlan?.isArchived || !!selected.isArchived || !!parentEdge">设置父任务</ElButton></div></div>
+          <div class="relation-label">父任务</div>
+          <div v-if="!parentEdge" class="muted">当前任务没有父任务</div>
+          <div v-else class="dependency-item"><span>{{ titleOf(nodeById.get(parentEdge.predecessorId ?? '') ?? {}) }}</span><ElButton link type="danger" :disabled="saving || !!selectedPlan?.isArchived || !!selected.isArchived" @click="removeDependency(parentEdge)">移除</ElButton></div>
+          <div class="relation-label">子任务（{{ childEdges.length }}）</div>
+          <div v-if="!childEdges.length" class="muted">当前任务没有子任务</div>
+          <div v-for="edge in childEdges" :key="edge.uid" class="dependency-item"><span>{{ titleOf(nodeById.get(edge.successorId ?? '') ?? {}) }}</span><ElButton link type="danger" :disabled="saving || !!selectedPlan?.isArchived || !!selected.isArchived" @click="removeDependency(edge)">移除</ElButton></div>
+          <div class="relation-label">前置依赖（{{ incoming.length }}）</div>
           <div v-if="incoming.length === 0" class="muted">没有前置依赖</div>
           <div v-for="edge in incoming" :key="edge.uid" class="dependency-item">
             <span>{{ titleOf(nodeById.get(edge.predecessorId ?? '') ?? {}) }}</span>
@@ -365,11 +384,16 @@ onBeforeUnmount(() => {
     </MgsPageContainer>
     <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : '添加前置依赖'" width="min(500px, 94vw)">
       <p v-if="selectedNodeIds.length >= 2">已选择 {{ selectedNodeIds.length }} 个 Todo。所选任务将共同等待同一个前置任务完成；候选列表不会包含任何已选 Todo。</p>
-      <p v-else>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。父子层级不会自动产生依赖。</p>
-      <ElSelect v-model="dependencyForm.predecessorId" filterable class="full-width" placeholder="选择必须先完成的任务">
+      <p v-else-if="dependencyForm.type === DependencyType.ParentChild">为当前任务选择父任务；同一任务只能有一个父任务，父子层级不会自动转化为前置依赖。</p>
+      <p v-else>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。</p>
+      <ElRadioGroup v-if="selectedNodeIds.length < 2" v-model="dependencyForm.type" class="dependency-type-options">
+        <ElRadioButton :value="DependencyType.Prerequisite">前置依赖</ElRadioButton>
+        <ElRadioButton :value="DependencyType.ParentChild" :disabled="!!parentEdge">父子任务（设为父任务）</ElRadioButton>
+      </ElRadioGroup>
+      <ElSelect v-model="dependencyForm.predecessorId" filterable class="full-width" :placeholder="dependencyForm.type === DependencyType.ParentChild ? '选择父任务' : '选择必须先完成的任务'">
         <ElOption v-for="node in availablePredecessors" :key="node.uid" :label="titleOf(node)" :value="node.uid!" />
       </ElSelect>
-      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId || (selectedNodeIds.length >= 2 && !canBatchAddDependency)" @click="selectedNodeIds.length >= 2 ? addDependencyToSelectedNodes() : addDependency()">{{ selectedNodeIds.length >= 2 ? '批量设置前置任务' : '确认添加前置依赖' }}</ElButton></template>
+      <template #footer><ElButton @click="dependencyDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!dependencyForm.predecessorId || (selectedNodeIds.length >= 2 && !canBatchAddDependency)" @click="selectedNodeIds.length >= 2 ? addDependencyToSelectedNodes() : addDependency()">{{ selectedNodeIds.length >= 2 ? '批量设置前置任务' : dependencyForm.type === DependencyType.ParentChild ? '确认设置父任务' : '确认添加前置依赖' }}</ElButton></template>
     </ElDialog>
   </div>
 </template>
@@ -399,11 +423,13 @@ onBeforeUnmount(() => {
 .edge-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .dependency-edge { fill: none; stroke: var(--el-color-primary); stroke-width: 2.2; opacity: .8; }
 .dependency-edge.blocked { stroke: var(--el-color-warning); stroke-dasharray: 6 5; }
+.dependency-edge.parent-child-edge { stroke: var(--el-color-success); stroke-width: 2.8; }
 .roadmap-node { position: absolute; width: 230px; min-height: 116px; padding: 12px; border: 1px solid var(--el-border-color); border-left: 4px solid var(--el-color-info); border-radius: 8px; background: var(--el-bg-color); box-shadow: 0 3px 12px #00000012; cursor: grab; user-select: none; z-index: 1; }
 .roadmap-node:active { cursor: grabbing; }
 .roadmap-node.selected,.roadmap-node.multi-selected { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
 .roadmap-node.multi-selected { border-color: var(--el-color-success); }
 .roadmap-node.done { border-left-color: var(--el-color-success); }
+.roadmap-node.abandoned { border-left-color: var(--el-color-danger); opacity: .68; }
 .roadmap-node.active { border-left-color: var(--el-color-warning); }
 .roadmap-node.blocked { border-left-color: var(--el-color-danger); }
 .node-top,.node-bottom { display: flex; justify-content: space-between; gap: 8px; color: var(--el-text-color-secondary); font-size: 10px; }
@@ -419,6 +445,9 @@ onBeforeUnmount(() => {
 .detail-meta { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--el-border-color-lighter); font-size: 12px; }
 .detail-meta span { color: var(--el-text-color-secondary); }
 .dependency-section { border-top: 1px solid var(--el-border-color); padding-top: 12px; }
+.relation-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; }
+.relation-label { margin-top:12px; color:var(--el-text-color-secondary); font-size:11px; font-weight:650; }
+.dependency-type-options { width:100%; margin:8px 0 14px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; }
 .dependency-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 12px; }
 .muted,.hint { color: var(--el-text-color-secondary); font-size: 12px; }
