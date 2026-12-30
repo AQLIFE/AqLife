@@ -208,6 +208,7 @@ function statusValue(todo: TodoDto) {
 }
 function statusLabel(todo: TodoDto) { return ['初始', '等待分配', '进行中', '已完成', '已废弃'][statusValue(todo)] }
 function statusClass(todo: TodoDto) {
+  if (todo.isArchived) return 'archived'
   if (statusValue(todo) === 4) return 'abandoned'
   if (statusValue(todo) === 3) return 'done'
   if (todo.isBlocked) return 'blocked'
@@ -297,7 +298,7 @@ async function removeDependency(edge: TodoDependencyDto) {
       planId: selectedPlanId.value,
     } })
     await refreshViews()
-    ElMessage.success('前置依赖已移除')
+    ElMessage.success(edge.type === DependencyType.ParentChild ? '父子任务关系已移除' : '前置依赖已移除')
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '移除依赖失败') }
   finally { saving.value = false }
 }
@@ -429,7 +430,7 @@ onBeforeUnmount(() => {
           :class="[statusClass(node), { selected: selectedId === node.uid, 'multi-selected': selectedNodeIds.includes(node.uid ?? '') }]"
           :style="{ left: (positions[node.uid!]?.x ?? 0) + 'px', top: (positions[node.uid!]?.y ?? 0) + 'px' }"
           @pointerdown="beginDrag($event, node)" @click="handleNodeClick($event, node)">
-          <div class="node-top"><span>{{ node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
+          <div class="node-top"><span>{{ node.isArchived ? '已归档' : node.isBlocked ? '等待前置' : statusLabel(node) }}</span><span>排序 {{ node.sortOrder ?? 0 }}</span></div>
           <h3>{{ titleOf(node) }}</h3>
           <p>{{ node.description || '暂无任务说明' }}</p>
           <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid && edge.type !== DependencyType.ParentChild).length }} 项前置</span><span>{{ dependencies.filter(edge => edge.predecessorId === node.uid && edge.type === DependencyType.ParentChild).length }} 个子任务</span></div>
@@ -543,6 +544,7 @@ onBeforeUnmount(() => {
 .roadmap-node.multi-selected { border-color: var(--el-color-success); }
 .roadmap-node.done { border-left-color: var(--el-color-success); }
 .roadmap-node.abandoned { border-left-color: var(--el-color-danger); opacity: .68; }
+.roadmap-node.archived { border-left-color: var(--el-text-color-placeholder); opacity: .48; }
 .roadmap-node.active { border-left-color: var(--el-color-warning); }
 .roadmap-node.blocked { border-left-color: var(--el-color-danger); }
 .node-top,.node-bottom { display: flex; justify-content: space-between; gap: 8px; color: var(--el-text-color-secondary); font-size: 10px; }
