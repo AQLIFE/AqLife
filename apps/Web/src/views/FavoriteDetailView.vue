@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
+import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { FavoriteDetailContent } from '@aqlife/ui-shared'
 import { useArticleStore } from '@/stores/articleStore'
@@ -35,10 +35,17 @@ function releaseImageUrls() {
 async function loadImages() {
   const media = [...(favorite.value?.media ?? [])]
     .filter(item => !!item.fileId)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .sort((a, b) => (a.role === 'VideoCover' ? -1 : 0) - (b.role === 'VideoCover' ? -1 : 0) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
   await Promise.all(media.map(async item => {
     const fileId = item.fileId
     if (!fileId || imageUrls.value[fileId]) return
+    if (item.role === 'Video' || item.role === 'VideoCover') {
+      try {
+        const access = await fileApi.apiFileAccessGet({ uid: fileId, scope: FileScope.Video })
+        if (access.url) { imageUrls.value[fileId] = access.url; return }
+      } catch { /* Continue with an image preview fallback. */ }
+      return
+    }
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: fileId })
       const url = URL.createObjectURL(blob)
