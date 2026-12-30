@@ -2877,6 +2877,9 @@
           "successorId": {
             "type": "string",
             "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DependencyType"
           }
         },
         "additionalProperties": false
@@ -3188,8 +3191,7 @@
               "array"
             ],
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/FavoriteMediaInput"
             }
           },
           "tagIds": {
@@ -3451,13 +3453,14 @@
       "FavoriteMediaInput": {
         "type": "object",
         "properties": {
-          "favoriteId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "fileId": {
             "type": "string",
             "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "default": "Image",
+            "maxLength": 24
           },
           "sortOrder": {
             "type": "integer",
@@ -4066,6 +4069,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DependencyType"
           }
         },
         "additionalProperties": false
@@ -4217,22 +4223,25 @@
           0,
           1,
           2,
-          3
+          3,
+          4
         ],
         "type": "integer",
-        "description": "- 0 = Initial：初始状态\n- 1 = Wait：等待分配\n- 2 = Execute：正在执行\n- 3 = Completed：执行完成",
+        "description": "- 0 = Initial：初始状态\n- 1 = Wait：等待分配\n- 2 = Execute：正在执行\n- 3 = Completed：执行完成\n- 4 = Abandoned：已废弃",
         "format": "int32",
         "x-enum-varnames": [
           "Initial",
           "Wait",
           "Execute",
-          "Completed"
+          "Completed",
+          "Abandoned"
         ],
         "x-enum-descriptions": [
           "初始状态",
           "等待分配",
           "正在执行",
-          "执行完成"
+          "执行完成",
+          "已废弃"
         ]
       },
       "UpdateCategoryCommand": {
@@ -4461,6 +4470,23 @@
           }
         },
         "additionalProperties": false
+      },
+      "DependencyType": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "description": "- 0 = Prerequisite：普通前置依赖\n- 1 = ParentChild：父子任务关系，前置端为父任务，后置端为子任务",
+        "format": "int32",
+        "x-enum-varnames": [
+          "Prerequisite",
+          "ParentChild"
+        ],
+        "x-enum-descriptions": [
+          "普通前置依赖",
+          "父子任务关系，前置端为父任务，后置端为子任务"
+        ]
       }
     }
   },
