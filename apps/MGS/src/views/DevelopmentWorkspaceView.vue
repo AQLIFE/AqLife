@@ -13,7 +13,7 @@ const activeTab = ref('tasks')
       <ElTabPane label="任务管理" name="tasks">
         <TodoView />
       </ElTabPane>
-      <ElTabPane label="路线图与依赖" name="roadmap">
+      <ElTabPane label="路线图与依赖" name="roadmap" lazy>
         <DevelopmentPlanView />
       </ElTabPane>
     </ElTabs>
