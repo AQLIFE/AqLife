@@ -284,7 +284,9 @@ namespace PostgreSqlMigrations.Migrations
 
                     b.HasKey("UID");
 
-                    b.HasIndex("SuccessorId");
+                    b.HasIndex("SuccessorId")
+                        .IsUnique()
+                        .HasFilter("\"Type\" = 1");
 
                     b.HasIndex("PlanId", "PredecessorId");
 
