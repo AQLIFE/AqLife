@@ -16,7 +16,9 @@ public sealed class UpdateTodoDependencyCompletionValidator(IPlanPersistence per
 {
     protected override string ErrorMessage { init; get; } = "仍有未完成的前置任务，当前任务不能完成";
     protected override async Task<bool> IsValidAsync(UpdateTodoStatusCommand command, CancellationToken ct)
-        => await persistence.Todos.AnyAsync(e => e.UID == command.UID && (!e.IncomingDependencies.Any() || e.IncomingDependencies.All(de => de.PredecessorTodo.Status == TodoStatus.Completed)), ct);
+        => await persistence.Todos.AnyAsync(e => e.UID == command.UID
+            && e.IncomingDependencies.Where(de => de.Type == DependencyType.Prerequisite).All(de => de.PredecessorTodo.Status == TodoStatus.Completed)
+            && e.OutgoingDependencies.Where(de => de.Type == DependencyType.ParentChild).All(de => de.SuccessorTodo.Status == TodoStatus.Completed), ct);
     protected override Exception CreateException(string message) => new DomainLegalityException(message);
 }
 
