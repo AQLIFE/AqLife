@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
-  ElButton, ElDialog, ElMessage, ElOption, ElSelect, ElRadioGroup, ElRadioButton,
+  ElButton, ElDialog, ElMessage, ElMessageBox, ElOption, ElSelect, ElRadioGroup, ElRadioButton, ElForm, ElFormItem, ElInput,
 } from 'element-plus'
-import { Plus, Refresh, Close } from '@element-plus/icons-vue'
+import { Plus, Refresh, Close, Edit, Delete, FolderAdd } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -24,6 +24,12 @@ const saving = ref(false)
 const selectedId = ref('')
 const selectedNodeIds = ref<string[]>([])
 const dependencyDialog = ref(false)
+const taskDialog = ref(false)
+const planDialog = ref(false)
+const editingTask = ref<TodoDto | null>(null)
+const editingPlan = ref(false)
+const taskForm = reactive({ title: '', description: '', sortOrder: 0, status: TodoStatus.Initial as TodoStatus })
+const planForm = reactive({ name: '', description: '' })
 const canvas = ref<HTMLElement | null>(null)
 const canvasZoom = ref(1)
 const canvasFullscreen = ref(false)
@@ -39,6 +45,7 @@ const selectedPlan = computed(() => store.selectedPlan)
 const selectedNodes = computed(() => nodes.value.filter(x => x.uid && selectedNodeIds.value.includes(x.uid)))
 const canBatchAddDependency = computed(() => selectedNodes.value.length >= 2 && !selectedPlan.value?.isArchived && selectedNodes.value.every(x => !x.isArchived))
 const completedCount = computed(() => nodes.value.filter(x => Number(x.status) === TodoStatus.Completed || x.status === 'Completed').length)
+const activeCount = computed(() => nodes.value.filter(x => !x.isArchived && Number(x.status) !== TodoStatus.Abandoned).length)
 const progress = computed(() => nodes.value.length ? Math.round(completedCount.value / nodes.value.length * 100) : 0)
 const nodeById = computed(() => new Map(nodes.value.filter(x => x.uid).map(x => [x.uid!, x])))
 const positions = computed(() => {
@@ -97,6 +104,82 @@ function handleNodeClick(event: MouseEvent, todo: TodoDto) {
   selectedId.value = todo.uid
 }
 function closeDetail() { selectedId.value = ''; selectedNodeIds.value = [] }
+function openCreateTask() {
+  if (!selectedPlan.value || selectedPlan.value.isArchived) return
+  editingTask.value = null
+  Object.assign(taskForm, { title: '', description: '', sortOrder: nodes.value.length, status: TodoStatus.Initial })
+  taskDialog.value = true
+}
+function openEditTask(todo: TodoDto) {
+  editingTask.value = todo
+  Object.assign(taskForm, { title: todo.title ?? '', description: todo.description ?? '', sortOrder: todo.sortOrder ?? 0, status: statusValue(todo) as TodoStatus })
+  taskDialog.value = true
+}
+async function saveTask() {
+  if (!taskForm.title.trim() || !selectedPlanId.value) return
+  saving.value = true
+  try {
+    const current = editingTask.value
+    if (current?.uid) {
+      await todoApi.apiTodoDetailsPatch({ updateTodoCommand: { uid: current.uid, planId: selectedPlanId.value, title: taskForm.title.trim(), description: taskForm.description, sortOrder: taskForm.sortOrder } })
+      if (statusValue(current) !== taskForm.status) await todoApi.apiTodoStatusPatch({ updateTodoStatusCommand: { uid: current.uid, planId: selectedPlanId.value, status: taskForm.status } })
+    } else {
+      await todoApi.apiTodoPost({ createTodoCommand: { planId: selectedPlanId.value, title: taskForm.title.trim(), description: taskForm.description, sortOrder: taskForm.sortOrder } })
+    }
+    taskDialog.value = false
+    await loadRoadmap(false)
+    ElMessage.success(current ? '任务已更新' : '任务已创建')
+  } catch (error) { ElMessage.error(error instanceof Error ? error.message : '保存任务失败') }
+  finally { saving.value = false }
+}
+async function changeTaskStatus(todo: TodoDto, status: TodoStatus) {
+  if (!todo.uid || !selectedPlanId.value || selectedPlan.value?.isArchived || todo.isArchived) return
+  saving.value = true
+  try {
+    await todoApi.apiTodoStatusPatch({ updateTodoStatusCommand: { uid: todo.uid, planId: selectedPlanId.value, status } })
+    await loadRoadmap(false)
+    ElMessage.success('任务状态已更新')
+  } catch (error) { ElMessage.error(error instanceof Error ? error.message : '状态更新失败') }
+  finally { saving.value = false }
+}
+async function archiveTask(todo: TodoDto) {
+  if (!todo.uid || !selectedPlanId.value) return
+  try {
+    await ElMessageBox.confirm('归档后任务仍保留历史记录，确定继续？', '归档任务', { type: 'warning' })
+    await todoApi.apiTodoArchivePatch({ archiveTodoCommand: { uid: todo.uid, planId: selectedPlanId.value } })
+    closeDetail(); await loadRoadmap(false); ElMessage.success('任务已归档')
+  } catch (error) { if (error !== 'cancel' && error !== 'close') ElMessage.error(error instanceof Error ? error.message : '归档失败') }
+}
+async function restoreTask(todo: TodoDto) {
+  if (!todo.uid || !selectedPlanId.value) return
+  try { await todoApi.apiTodoRestorePatch({ restoreTodoCommand: { uid: todo.uid, planId: selectedPlanId.value } }); await loadRoadmap(false); ElMessage.success('任务已恢复') }
+  catch (error) { ElMessage.error(error instanceof Error ? error.message : '恢复失败') }
+}
+async function deleteTask(todo: TodoDto) {
+  if (!todo.uid || !selectedPlanId.value) return
+  try {
+    await ElMessageBox.confirm(`确定永久删除「${titleOf(todo)}」吗？此操作无法撤销。`, '删除任务', { type: 'error', confirmButtonText: '永久删除', cancelButtonText: '取消' })
+    await todoApi.apiTodoDelete({ deleteTodoCommand: { uid: todo.uid, planId: selectedPlanId.value } })
+    closeDetail(); await loadRoadmap(false); ElMessage.success('任务已删除')
+  } catch (error) { if (error !== 'cancel' && error !== 'close') ElMessage.error(error instanceof Error ? error.message : '删除任务失败') }
+}
+function openCreatePlan() { editingPlan.value = false; Object.assign(planForm, { name: '', description: '' }); planDialog.value = true }
+function openEditPlan() { if (!selectedPlan.value) return; editingPlan.value = true; Object.assign(planForm, { name: selectedPlan.value.name ?? '', description: selectedPlan.value.description ?? '' }); planDialog.value = true }
+async function savePlan() {
+  if (!planForm.name.trim()) return
+  saving.value = true
+  try {
+    if (editingPlan.value && selectedPlan.value?.uid) await store.updatePlan({ ...selectedPlan.value, name: planForm.name.trim(), description: planForm.description })
+    else await store.createPlan(planForm.name.trim(), planForm.description)
+    planDialog.value = false; await loadPlans(); ElMessage.success('开发计划已保存')
+  } catch (error) { ElMessage.error(error instanceof Error ? error.message : '保存开发计划失败') }
+  finally { saving.value = false }
+}
+async function archivePlan() {
+  if (!selectedPlan.value?.uid) return
+  try { await ElMessageBox.confirm('请先归档计划中的所有任务，再归档计划。确定继续？', '归档开发计划', { type: 'warning' }); await store.archivePlan(selectedPlan.value.uid); await loadPlans(); ElMessage.success('计划已归档') }
+  catch (error) { if (error !== 'cancel' && error !== 'close') ElMessage.error(error instanceof Error ? error.message : '归档计划失败') }
+}
 function zoomCanvas(event: WheelEvent) {
   const viewport = event.currentTarget as HTMLElement
   const previous = canvasZoom.value
@@ -298,19 +381,24 @@ onBeforeUnmount(() => {
 <template>
   <div class="roadmap-page">
     <MgsPageHeader
-      title="路线图"
-      description="选中节点后可设置前置依赖；按住 Ctrl 点击可多选 Todo 并批量设置共同前置任务；拖动节点可调整布局，拖动画布空白处可平移视野。"
+      title="开发计划"
+      description="以路线图统览开发任务、状态与依赖关系；选中节点可编辑任务、管理父子关系和前置依赖，拖动节点可调整布局。"
     >
       <template #actions>
-        <!-- <ElButton type="primary" :icon="Plus" :disabled="!selected || !!selectedPlan?.isArchived || !!selected.isArchived" @click="dependencyDialog = true">为选中节点添加前置依赖</ElButton> -->
+        <ElButton type="primary" :icon="Plus" :disabled="!selectedPlan || !!selectedPlan.isArchived" @click="openCreateTask">添加任务</ElButton>
+        <ElButton :icon="FolderAdd" @click="openCreatePlan">新建计划</ElButton>
         <ElButton v-if="selectedNodeIds.length >= 2" type="success" :disabled="!canBatchAddDependency || saving" @click="dependencyForm.type = DependencyType.Prerequisite; dependencyForm.predecessorId = ''; dependencyDialog = true">为 {{ selectedNodeIds.length }} 个 Todo 批量设置前置任务</ElButton>
         <ElButton :icon="Refresh" @click="refresh">刷新</ElButton>
       </template>
     </MgsPageHeader>
     <MgsToolbar>
-      <ElSelect :model-value="selectedPlanId" placeholder="选择开发计划" class="plan-select" @change="changePlan">
-        <ElOption v-for="plan in plans" :key="plan.uid" :label="plan.name ?? '未命名计划'" :value="plan.uid!" />
-      </ElSelect>
+      <div class="plan-toolbar">
+        <ElSelect :model-value="selectedPlanId" placeholder="选择开发计划" class="plan-select" @change="changePlan">
+          <ElOption v-for="plan in plans" :key="plan.uid" :label="plan.name ?? '未命名计划'" :value="plan.uid!" />
+        </ElSelect>
+        <ElButton :icon="Edit" :disabled="!selectedPlan || selectedPlan.isArchived" @click="openEditPlan">编辑计划</ElButton>
+        <ElButton type="danger" plain :disabled="!selectedPlan || selectedPlan.isArchived || selectedPlan.uid === '00000000-0000-0000-0000-000000000001'" @click="archivePlan">归档计划</ElButton>
+      </div>
     </MgsToolbar>
     <MgsPageContainer>
     <MgsPageState v-if="loading && !roadmap" state="loading" description="正在加载路线图..." />
@@ -318,7 +406,7 @@ onBeforeUnmount(() => {
     <template v-else>
     <section class="stats-row">
       <div><span>当前计划</span><strong>{{ selectedPlan?.name ?? '未选择' }}</strong></div>
-      <div><span>任务节点</span><strong>{{ nodes.length }}</strong></div>
+      <div><span>任务节点</span><strong>{{ activeCount }}</strong></div>
       <div><span>已完成</span><strong>{{ completedCount }} / {{ nodes.length }}</strong></div>
       <div class="progress-stat"><span>完成进度</span><strong>{{ progress }}%</strong><div class="progress-track"><i :style="{ width: progress + '%' }" /></div></div>
     </section>
@@ -346,15 +434,24 @@ onBeforeUnmount(() => {
           <p>{{ node.description || '暂无任务说明' }}</p>
           <div class="node-bottom"><span>{{ dependencies.filter(edge => edge.successorId === node.uid && edge.type !== DependencyType.ParentChild).length }} 项前置</span><span>{{ dependencies.filter(edge => edge.predecessorId === node.uid && edge.type === DependencyType.ParentChild).length }} 个子任务</span></div>
         </article>
-        <div v-if="!nodes.length" class="empty-canvas"><MgsPageState state="empty" description="当前计划还没有任务节点，请先在 Todo 管理页创建任务。" compact /></div>
+        <div v-if="!nodes.length" class="empty-canvas"><MgsPageState state="empty" description="当前计划还没有任务节点，点击上方「添加任务」直接创建路线图节点。" compact /></div>
         </div>
         </div>
       </section>
       <aside class="detail-panel" v-if="selected">
         <div class="detail-header"><div class="detail-kicker">SELECTED TASK</div><ElButton text circle :icon="Close" aria-label="关闭任务详情" @click="closeDetail" /></div>
         <h2>{{ titleOf(selected) }}</h2>
+        <div class="task-actions">
+          <ElButton size="small" :icon="Edit" :disabled="!!selectedPlan?.isArchived || !!selected.isArchived" @click="openEditTask(selected)">编辑</ElButton>
+          <ElButton v-if="!selected.isArchived" size="small" type="warning" :disabled="!!selectedPlan?.isArchived" @click="archiveTask(selected)">归档</ElButton>
+          <ElButton v-else size="small" type="success" @click="restoreTask(selected)">恢复</ElButton>
+          <ElButton size="small" type="danger" :icon="Delete" :disabled="saving || !!selectedPlan?.isArchived" @click="deleteTask(selected)">删除</ElButton>
+        </div>
         <p class="detail-description">{{ selected.description || '暂无任务说明' }}</p>
         <div class="detail-state" :class="statusClass(selected)">{{ selected.isBlocked ? '被前置任务阻塞' : statusLabel(selected) }}</div>
+        <ElSelect v-if="!selected.isArchived" :model-value="statusValue(selected)" class="status-select" :disabled="!!selectedPlan?.isArchived || saving" @change="changeTaskStatus(selected, $event)">
+          <ElOption label="初始" :value="TodoStatus.Initial" /><ElOption label="等待分配" :value="TodoStatus.Wait" /><ElOption label="进行中" :value="TodoStatus.Execute" /><ElOption label="已完成" :value="TodoStatus.Completed" /><ElOption label="已废弃" :value="TodoStatus.Abandoned" />
+        </ElSelect>
         <div class="detail-meta"><span>排序</span><strong>{{ selected.sortOrder ?? 0 }}</strong></div>
         <div class="detail-meta"><span>前置依赖数量</span><strong>{{ selected.incompleteDependencyCount ?? 0 }}</strong></div>
         <div class="dependency-section">
@@ -382,6 +479,19 @@ onBeforeUnmount(() => {
     </main>
     </template>
     </MgsPageContainer>
+    <ElDialog v-model="taskDialog" :title="editingTask ? '编辑任务' : '创建任务'" width="min(620px, 94vw)" destroy-on-close>
+      <ElForm label-position="top">
+        <ElFormItem label="任务标题" required><ElInput v-model="taskForm.title" maxlength="500" show-word-limit /></ElFormItem>
+        <ElFormItem label="任务说明"><ElInput v-model="taskForm.description" type="textarea" :rows="4" maxlength="10000" show-word-limit /></ElFormItem>
+        <ElFormItem label="排序值"><ElInput v-model.number="taskForm.sortOrder" /></ElFormItem>
+        <ElFormItem v-if="editingTask" label="状态"><ElSelect v-model="taskForm.status" class="full-width"><ElOption label="初始" :value="TodoStatus.Initial" /><ElOption label="等待分配" :value="TodoStatus.Wait" /><ElOption label="进行中" :value="TodoStatus.Execute" /><ElOption label="已完成" :value="TodoStatus.Completed" /><ElOption label="已废弃" :value="TodoStatus.Abandoned" /></ElSelect></ElFormItem>
+      </ElForm>
+      <template #footer><ElButton @click="taskDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!taskForm.title.trim()" @click="saveTask">保存</ElButton></template>
+    </ElDialog>
+    <ElDialog v-model="planDialog" :title="editingPlan ? '编辑开发计划' : '新建开发计划'" width="min(560px, 94vw)">
+      <ElForm label-position="top"><ElFormItem label="计划名称" required><ElInput v-model="planForm.name" maxlength="120" /></ElFormItem><ElFormItem label="计划说明"><ElInput v-model="planForm.description" type="textarea" :rows="3" maxlength="2000" /></ElFormItem></ElForm>
+      <template #footer><ElButton @click="planDialog = false">取消</ElButton><ElButton type="primary" :loading="saving" :disabled="!planForm.name.trim()" @click="savePlan">保存</ElButton></template>
+    </ElDialog>
     <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : dependencyForm.type === DependencyType.ParentChild ? '设置父任务' : '添加前置依赖'" width="min(500px, 94vw)">
       <p v-if="selectedNodeIds.length >= 2">已选择 {{ selectedNodeIds.length }} 个 Todo。所选任务将共同等待同一个前置任务完成；候选列表不会包含任何已选 Todo。</p>
       <p v-else-if="dependencyForm.type === DependencyType.ParentChild">为当前任务选择父任务；同一任务只能有一个父任务，父子层级不会自动转化为前置依赖。</p>
@@ -402,6 +512,9 @@ onBeforeUnmount(() => {
 .roadmap-page { min-height: 100%; color: var(--el-text-color-primary); }
 .detail-kicker { color: var(--el-text-color-secondary); font-size: 10px; letter-spacing: 2px; }
 .plan-select { width: 220px; }
+.plan-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.task-actions { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0 12px; }
+.status-select { width:100%; margin-bottom:12px; }
 .stats-row { display: grid; grid-template-columns: repeat(4,minmax(120px,1fr)); gap: 10px; margin-bottom: 14px; }
 .stats-row > div { padding: 12px 15px; background: var(--el-bg-color); border: 1px solid var(--el-border-color-light); border-radius: 8px; display: flex; flex-direction: column; gap: 5px; }
 .stats-row span { color: var(--el-text-color-secondary); font-size: 12px; }
