@@ -173,7 +173,7 @@ async function addDependency() {
     dependencyDialog.value = false
     dependencyForm.predecessorId = ''
     await refreshViews()
-    ElMessage.success('前置依赖已添加')
+    ElMessage.success(dependencyForm.type === DependencyType.ParentChild ? '父子任务关系已添加' : '前置依赖已添加')
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '添加依赖失败') }
   finally { saving.value = false }
 }
@@ -186,7 +186,7 @@ async function addDependencyToSelectedNodes() {
   let added = 0
   try {
     for (const successorId of targetIds) {
-      const exists = dependencies.value.some(edge => edge.predecessorId === predecessorId && edge.successorId === successorId)
+      const exists = dependencies.value.some(edge => edge.predecessorId === predecessorId && edge.successorId === successorId && edge.type !== DependencyType.ParentChild)
       if (exists) continue
       await todoApi.apiTodoDependenciesPost({ addTodoDependencyCommand: {
         planId: selectedPlanId.value, predecessorId, successorId, type: DependencyType.Prerequisite,
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
     </main>
     </template>
     </MgsPageContainer>
-    <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : '添加前置依赖'" width="min(500px, 94vw)">
+    <ElDialog v-model="dependencyDialog" :title="selectedNodeIds.length >= 2 ? '批量设置前置任务' : dependencyForm.type === DependencyType.ParentChild ? '设置父任务' : '添加前置依赖'" width="min(500px, 94vw)">
       <p v-if="selectedNodeIds.length >= 2">已选择 {{ selectedNodeIds.length }} 个 Todo。所选任务将共同等待同一个前置任务完成；候选列表不会包含任何已选 Todo。</p>
       <p v-else-if="dependencyForm.type === DependencyType.ParentChild">为当前任务选择父任务；同一任务只能有一个父任务，父子层级不会自动转化为前置依赖。</p>
       <p v-else>当前选中节点「{{ titleOf(selected ?? {}) }}」将等待所选前置任务完成后才解除阻塞。</p>
