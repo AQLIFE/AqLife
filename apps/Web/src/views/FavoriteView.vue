@@ -110,8 +110,10 @@ async function loadImages(favorites: FavoriteDto[], version: number) {
     if (video?.fileId && !videoUrls.value[uid]) {
       try {
         const access = await fileApi.apiFileAccessGet({ uid: video.fileId, scope: FileScope.Video })
-        if (access.url && version === requestVersion) videoUrls.value[uid] = access.url
-        return
+        if (access.url) {
+          if (version === requestVersion) videoUrls.value[uid] = access.url
+          return
+        }
       } catch { /* If video access is unavailable, fall back to an image cover. */ }
     }
     const media = mediaItems.find(value => value.fileId && (value.role === 'Cover' || value.role === 'Image'))
