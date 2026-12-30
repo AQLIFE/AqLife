@@ -24,6 +24,7 @@ const categoryApi = new CategoryApi(apiConfiguration)
 const items = ref<FavoriteDto[]>([])
 const files = ref<FileDto[]>([])
 const videoFiles = ref<FileDto[]>([])
+const knownVideoIds = ref<string[]>([])
 const resourceScope = ref<'image' | 'video'>('image')
 const tags = ref<TagDto[]>([])
 const categories = ref<CategoryDto[]>([])
@@ -108,6 +109,7 @@ function openCreate() {
   form.value = { title: '', description: '', cid: '', sourceUrl: '', sortOrder: 0 }
   selectedFileIds.value = []
   selectedTagIds.value = []
+  knownVideoIds.value = []
   resourceScope.value = 'image'
   dialogVisible.value = true
 }
@@ -148,6 +150,7 @@ async function openEdit(item: FavoriteDto) {
     sortOrder: item.sortOrder ?? 0,
   }
   selectedFileIds.value = (item.media ?? []).map(media => media.fileId ?? '').filter(Boolean)
+  knownVideoIds.value = (item.media ?? []).filter(media => media.role === 'VideoCover' || media.role === 'Video').map(media => media.fileId ?? '').filter(Boolean)
   selectedTagIds.value = [...(item.tagIds ?? [])]
   dialogVisible.value = true
   await loadFilePreviews(selectedFileIds.value)
@@ -233,7 +236,7 @@ async function openFilePicker() {
 }
 
 function isVideoFile(fileId?: string) {
-  return !!fileId && videoFiles.value.some(file => file.uid === fileId)
+  return !!fileId && (knownVideoIds.value.includes(fileId) || videoFiles.value.some(file => file.uid === fileId))
 }
 function fileName(fileId?: string) {
   return [...files.value, ...videoFiles.value].find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
