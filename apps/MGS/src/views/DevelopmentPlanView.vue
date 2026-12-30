@@ -45,7 +45,7 @@ const selectedPlan = computed(() => store.selectedPlan)
 const selectedNodes = computed(() => nodes.value.filter(x => x.uid && selectedNodeIds.value.includes(x.uid)))
 const canBatchAddDependency = computed(() => selectedNodes.value.length >= 2 && !selectedPlan.value?.isArchived && selectedNodes.value.every(x => !x.isArchived))
 const completedCount = computed(() => nodes.value.filter(x => Number(x.status) === TodoStatus.Completed || x.status === 'Completed').length)
-const activeCount = computed(() => nodes.value.filter(x => !x.isArchived && Number(x.status) !== TodoStatus.Abandoned).length)
+const activeCount = computed(() => nodes.value.filter(x => !x.isArchived && statusValue(x) !== TodoStatus.Abandoned).length)
 const progress = computed(() => nodes.value.length ? Math.round(completedCount.value / nodes.value.length * 100) : 0)
 const nodeById = computed(() => new Map(nodes.value.filter(x => x.uid).map(x => [x.uid!, x])))
 const positions = computed(() => {
