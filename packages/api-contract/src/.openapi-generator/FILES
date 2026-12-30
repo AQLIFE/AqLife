@@ -1,4 +1,3 @@
-.openapi-generator-ignore
 apis/AccountApi.ts
 apis/AuthApi.ts
 apis/CategoryApi.ts
@@ -39,6 +38,7 @@ docs/DeleteCorepusCommand.md
 docs/DeleteFileCommand.md
 docs/DeleteTagCommand.md
 docs/DeleteTodoCommand.md
+docs/DependencyType.md
 docs/DevelopmentPlanApi.md
 docs/DevelopmentPlanDto.md
 docs/DirectUploadIntentRequest.md
@@ -119,6 +119,7 @@ models/DeleteCorepusCommand.ts
 models/DeleteFileCommand.ts
 models/DeleteTagCommand.ts
 models/DeleteTodoCommand.ts
+models/DependencyType.ts
 models/DevelopmentPlanDto.ts
 models/DirectUploadIntentRequest.ts
 models/FavoriteDto.ts

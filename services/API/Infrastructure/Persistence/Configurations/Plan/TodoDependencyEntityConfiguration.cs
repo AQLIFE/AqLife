@@ -8,6 +8,12 @@ public sealed class TodoDependencyEntityConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<TodoDependencyEntity> builder)
     {
+        // A child task may have at most one ParentChild edge. The partial unique index
+        // leaves ordinary prerequisite edges unaffected.
+        builder.HasIndex(dependency => dependency.SuccessorId)
+            .IsUnique()
+            .HasFilter("\"Type\" = 1");
+
         builder.HasOne<DevelopmentPlanEntity>()
             .WithMany()
             .HasForeignKey(dependency => dependency.PlanId)

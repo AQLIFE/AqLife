@@ -27,7 +27,7 @@ namespace Plan.Todo
         [MapProperty(nameof(TodoEntity.Status), nameof(TodoDto.Status))]
         [MapProperty(nameof(TodoEntity.IncomingDependencies), nameof(TodoDto.PredecessorIds), Use = nameof(MapToPredecessorIds))]
         [MapProperty(nameof(TodoEntity.IncomingDependencies), nameof(TodoDto.IsBlocked))]
-        [MapProperty(nameof(TodoEntity.IncomingDependencies.Count), nameof(TodoDto.IncompleteDependencyCount))]
+        [MapProperty(nameof(TodoEntity.IncomingDependencies), nameof(TodoDto.IncompleteDependencyCount), Use = nameof(ConvertToDependencyCount))]
         [MapProperty(nameof(TodoEntity.IncomingDependencies), nameof(TodoDto.uncompletedDependencyCount),Use = nameof(ConvertToUncompletedDependencyCount))]
         [MapperIgnoreSource(nameof(TodoEntity.LayoutEntity))]
         [MapperIgnoreSource(nameof(TodoEntity.Plan))]
@@ -36,17 +36,17 @@ namespace Plan.Todo
 
         public static string Convert(TodoStatus status) => status.ToString();
 
-        private static bool IsBlocked(TodoDependencyEntity? todoDependencies)
-            => todoDependencies is TodoDependencyEntity parentTodo && parentTodo.PredecessorTodo.Status != TodoStatus.Completed;
+        private static bool IsBlocked(TodoDependencyEntity? todoDependency)
+            => todoDependency is { Type: DependencyType.Prerequisite } && todoDependency.PredecessorTodo.Status != TodoStatus.Completed;
 
         public static bool Convert(ICollection<TodoDependencyEntity> todoDependencies)
-            => todoDependencies.Any(IsBlocked); // 未完成即视为阻塞
+            => todoDependencies.Any(IsBlocked); // 仅普通前置依赖未完成时视为阻塞
 
-        //public static int ConvertToCount(ICollection<TodoDependencyEntity> todoDependencies)
-        //   => todoDependencies.Count(e=>e.p);
+        public static int ConvertToDependencyCount(ICollection<TodoDependencyEntity> todoDependencies)
+            => todoDependencies.Count(e => e.Type == DependencyType.Prerequisite);
 
         public static int ConvertToUncompletedDependencyCount(ICollection<TodoDependencyEntity> todoDependencies)
-           => todoDependencies.Count(IsBlocked);
+            => todoDependencies.Count(IsBlocked);
 
         /// <summary>
         /// 主用于 返回 incomingDependencies 的 PredecessorId
@@ -54,7 +54,7 @@ namespace Plan.Todo
         /// <param name="incomingDependencies"></param>
         /// <returns></returns>
         public static IReadOnlyCollection<Guid> MapToPredecessorIds(ICollection<TodoDependencyEntity> incomingDependencies)
-            => [.. incomingDependencies.Select(x => x.PredecessorId)];
+            => [.. incomingDependencies.Where(x => x.Type == DependencyType.Prerequisite).Select(x => x.PredecessorId)];
 
         public static IReadOnlyCollection<Guid> MapToSuccessorIds(ICollection<TodoDependencyEntity> outgoingDependencies)
             => [.. outgoingDependencies.Select(x => x.SuccessorId)];
@@ -75,7 +75,7 @@ namespace Plan.Todo
         // 依赖实体的端点 ID 由领域构造函数写入私有 setter；
         // 不能依赖 Mapperly 对私有 setter 的映射，否则可能落成 Guid.Empty 并触发外键异常。
         public TodoDependencyEntity ToEntity(AddTodoDependencyCommand command)
-            => new(command.PlanId, command.PredecessorId, command.SuccessorId);
+            => new(command.PlanId, command.PredecessorId, command.SuccessorId, command.Type);
 
         [MapperIgnoreSource(nameof(TodoDependencyEntity.PlanId))]
         [MapperIgnoreSource(nameof(TodoDependencyEntity.PredecessorTodo))]

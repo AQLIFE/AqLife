@@ -11,7 +11,7 @@ Name | Type
 `cid` | string
 `sourceUrl` | string
 `sortOrder` | number
-`media` | Array&lt;string&gt;
+`media` | [Array&lt;FavoriteMediaInput&gt;](FavoriteMediaInput.md)
 `tagIds` | Array&lt;string&gt;
 
 ## Example

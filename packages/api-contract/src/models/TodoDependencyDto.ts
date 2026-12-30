@@ -13,6 +13,14 @@
  */
 
 import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
+import type { DependencyType } from './DependencyType';
+import {
+    DependencyTypeFromJSON,
+    DependencyTypeFromJSONTyped,
+    DependencyTypeToJSON,
+    DependencyTypeToJSONTyped,
+} from './DependencyType';
+
 /**
  * 
  * @export
@@ -34,8 +42,14 @@ export interface TodoDependencyDto {
     /**
      * 
      */
+    type?: DependencyType;
+    /**
+     * 
+     */
     createdAt?: Date;
 }
+
+
 
 /**
  * Check if a given object implements the TodoDependencyDto interface.
@@ -57,6 +71,7 @@ export function TodoDependencyDtoFromJSONTyped(json: any, ignoreDiscriminator: b
         'uid': json['uid'] == null ? undefined : json['uid'],
         'predecessorId': json['predecessorId'] == null ? undefined : json['predecessorId'],
         'successorId': json['successorId'] == null ? undefined : json['successorId'],
+        'type': json['type'] == null ? undefined : DependencyTypeFromJSON(json['type']),
         'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt'])),
     };
 }
@@ -75,6 +90,7 @@ export function TodoDependencyDtoToJSONTyped(value?: TodoDependencyDto | null, i
         'uid': value['uid'],
         'predecessorId': value['predecessorId'],
         'successorId': value['successorId'],
+        'type': DependencyTypeToJSON(value['type']),
         'createdAt': value['createdAt'] == null ? value['createdAt'] : serializeDateTime(value['createdAt']),
     };
 }

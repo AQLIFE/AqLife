@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { DependencyType } from './DependencyType';
+import {
+    DependencyTypeFromJSON,
+    DependencyTypeFromJSONTyped,
+    DependencyTypeToJSON,
+    DependencyTypeToJSONTyped,
+} from './DependencyType';
+
 /**
  * 
  * @export
@@ -31,7 +39,14 @@ export interface AddTodoDependencyCommand {
      * 
      */
     successorId?: string;
+    /**
+     * - 0 = Prerequisite：普通前置依赖
+     * - 1 = ParentChild：父子任务关系，前置端为父任务，后置端为子任务
+     */
+    type?: DependencyType;
 }
+
+
 
 /**
  * Check if a given object implements the AddTodoDependencyCommand interface.
@@ -53,6 +68,7 @@ export function AddTodoDependencyCommandFromJSONTyped(json: any, ignoreDiscrimin
         'planId': json['planId'] == null ? undefined : json['planId'],
         'predecessorId': json['predecessorId'] == null ? undefined : json['predecessorId'],
         'successorId': json['successorId'] == null ? undefined : json['successorId'],
+        'type': json['type'] == null ? undefined : DependencyTypeFromJSON(json['type']),
     };
 }
 
@@ -70,6 +86,7 @@ export function AddTodoDependencyCommandToJSONTyped(value?: AddTodoDependencyCom
         'planId': value['planId'],
         'predecessorId': value['predecessorId'],
         'successorId': value['successorId'],
+        'type': DependencyTypeToJSON(value['type']),
     };
 }
 
