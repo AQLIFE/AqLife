@@ -30,7 +30,7 @@ const canvasFullscreen = ref(false)
 const drag = ref<{ id: string; offsetX: number; offsetY: number; moved: boolean } | null>(null)
 const pan = ref<{ pointerX: number; pointerY: number; scrollLeft: number; scrollTop: number } | null>(null)
 const localPositions = ref<Record<string, { x: number; y: number }>>({})
-const dependencyForm = reactive({ predecessorId: '', type: DependencyType.Prerequisite })
+const dependencyForm = reactive<{ predecessorId: string; type: DependencyType }>({ predecessorId: '', type: DependencyType.Prerequisite })
 
 const nodes = computed(() => roadmap.value?.nodes ?? [])
 const dependencies = computed(() => roadmap.value?.dependencies ?? [])
