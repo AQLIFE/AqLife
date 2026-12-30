@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
 .progress-track i { display: block; height: 100%; background: var(--el-color-success); }
 .roadmap-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); height: calc(100vh - 320px); min-height: 0; border: 1px solid var(--el-border-color); border-radius: 10px; overflow: hidden; background: var(--el-bg-color-page); }
 .roadmap-workspace.has-detail { grid-template-columns: minmax(0,1fr) 300px; }
-.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:3000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
+.roadmap-workspace.is-fullscreen { position:fixed; inset:0; z-index:1000; width:100vw; height:100dvh; min-height:0; border:0; border-radius:0; grid-template-columns:minmax(0,1fr); background:var(--el-bg-color-page); }
 .roadmap-workspace.is-fullscreen.has-detail { grid-template-columns:minmax(0,1fr) 340px; }
 .canvas-viewport { position:relative; min-width:0; height:100%; min-height:0; overflow:auto; cursor:grab; }
 .canvas-viewport.panning { cursor:grabbing; user-select:none; }
