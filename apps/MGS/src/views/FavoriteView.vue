@@ -23,6 +23,8 @@ const categoryApi = new CategoryApi(apiConfiguration)
 
 const items = ref<FavoriteDto[]>([])
 const files = ref<FileDto[]>([])
+const videoFiles = ref<FileDto[]>([])
+const resourceScope = ref<'image' | 'video'>('image')
 const tags = ref<TagDto[]>([])
 const categories = ref<CategoryDto[]>([])
 const loading = ref(false)
@@ -58,15 +60,17 @@ const filteredItems = computed(() => {
 async function loadData() {
   loading.value = true
   try {
-    const [favoriteResult, tagResult, fileResult, categoryResult] = await Promise.all([
+    const [favoriteResult, tagResult, fileResult, videoResult, categoryResult] = await Promise.all([
       favoriteApi.apiFavoriteGet({ page: 1, pageSize: 100 }),
       tagApi.apiTagGet({ page: 1, pageSize: 100 }),
       fileApi.apiFileGet({ page: 1, pageSize: 100, scope: FileScope.Image }),
+      fileApi.apiFileGet({ page: 1, pageSize: 100, scope: FileScope.Video }),
       categoryApi.apiCategoryGet({ searchType: CategoryQueryType.Favorite }),
     ])
     items.value = favoriteResult.items ?? []
     tags.value = tagResult.items ?? []
     files.value = fileResult.items ?? []
+    videoFiles.value = videoResult.items ?? []
     categories.value = categoryResult.items ?? []
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : 'Favorite 数据加载失败')
@@ -81,6 +85,10 @@ async function openDetail(item: FavoriteDto) {
   await Promise.all((item.media ?? []).map(async entry => {
     const fileId = entry.fileId
     if (!fileId || detailImageUrls.value[fileId]) return
+    try {
+      const video = await fileApi.apiFileAccessGet({ uid: fileId, scope: FileScope.Video })
+      if (video.url) { detailImageUrls.value[fileId] = video.url; return }
+    } catch { /* The resource may be an image. */ }
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: fileId })
       detailImageUrls.value[fileId] = URL.createObjectURL(blob)
@@ -100,6 +108,7 @@ function openCreate() {
   form.value = { title: '', description: '', cid: '', sourceUrl: '', sortOrder: 0 }
   selectedFileIds.value = []
   selectedTagIds.value = []
+  resourceScope.value = 'image'
   dialogVisible.value = true
 }
 
@@ -113,6 +122,13 @@ function handleCreateShortcut(event: KeyboardEvent) {
 async function loadFilePreviews(fileIds: string[]) {
   await Promise.all(fileIds.map(async fileId => {
     if (!fileId || previewUrls.value[fileId]) return
+    if (isVideoFile(fileId)) {
+      try {
+        const access = await fileApi.apiFileAccessGet({ uid: fileId, scope: FileScope.Video })
+        if (access.url) { previewUrls.value[fileId] = access.url; return }
+      } catch { /* Keep selection usable if video access cannot be resolved. */ }
+      return
+    }
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: fileId })
       previewUrls.value[fileId] = URL.createObjectURL(blob)
@@ -148,8 +164,14 @@ async function save() {
   }
   saving.value = true
   try {
+    const firstVideo = selectedFileIds.value.find(isVideoFile)
+    const firstImage = selectedFileIds.value.find(id => !isVideoFile(id))
     const media: FavoriteMediaInput[] = selectedFileIds.value.map((fileId, index) => ({
-      fileId, sortOrder: index,
+      fileId,
+      role: isVideoFile(fileId)
+        ? fileId === firstVideo ? 'VideoCover' : 'Video'
+        : !firstVideo && fileId === firstImage ? 'Cover' : 'Image',
+      sortOrder: index,
     }))
     const payload = {
       title: form.value.title.trim(),
@@ -164,7 +186,7 @@ async function save() {
       await favoriteApi.apiFavoritePut({ updateFavoriteCommand: { uid: editing.value.uid, ...payload } })
       ElMessage.success('Favorite 已更新')
     } else {
-      await favoriteApi.apiFavoritePost({ createFavoriteCommand: { ...payload, media: selectedFileIds.value } })
+      await favoriteApi.apiFavoritePost({ createFavoriteCommand: { ...payload, media } })
       ElMessage.success('Favorite 已创建')
     }
     dialogVisible.value = false
@@ -210,8 +232,17 @@ async function openFilePicker() {
   await loadFilePreviews(files.value.map(file => file.uid ?? '').filter(Boolean))
 }
 
+function isVideoFile(fileId?: string) {
+  return !!fileId && videoFiles.value.some(file => file.uid === fileId)
+}
 function fileName(fileId?: string) {
-  return files.value.find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
+  return [...files.value, ...videoFiles.value].find(file => file.uid === fileId)?.fileName ?? fileId ?? '未知文件'
+}
+function mediaLabel(fileId: string) {
+  const firstVideo = selectedFileIds.value.find(isVideoFile)
+  const firstImage = selectedFileIds.value.find(id => !isVideoFile(id))
+  if (isVideoFile(fileId)) return fileId === firstVideo ? '视频封面' : '视频'
+  return !firstVideo && fileId === firstImage ? '图片封面' : '图片'
 }
 
 onMounted(() => {
@@ -255,7 +286,7 @@ onBeforeMount(loadData)
         </template>
       </ElTableColumn>
       <ElTableColumn label="媒体" min-width="180">
-        <template #default="{ row }">{{ (row.media ?? []).map((media: NonNullable<FavoriteDto['media']>[number]) => fileName(media.fileId)).join('、') || '无媒体' }}</template>
+        <template #default="{ row }">{{ (row.media ?? []).map((media: NonNullable<FavoriteDto['media']>[number]) => `${media.role?.startsWith('Video') ? '视频' : '图片'}：${fileName(media.fileId)}`).join('、') || '无媒体' }}</template>
       </ElTableColumn>
       <ElTableColumn label="标签" min-width="140">
         <template #default="{ row }">
@@ -303,17 +334,18 @@ onBeforeMount(loadData)
         <ElFormItem label="排序值">
           <ElInput v-model.number="form.sortOrder" type="number" />
         </ElFormItem>
-        <ElFormItem label="关联图片">
+        <ElFormItem label="关联图片与视频">
           <div class="media-picker">
             <div v-if="selectedFileIds.length" class="selected-media-grid">
               <div v-for="(fileId, index) in selectedFileIds" :key="fileId" class="selected-media-item">
-                <img v-if="previewUrls[fileId]" :src="previewUrls[fileId]" :alt="fileName(fileId)">
+                <video v-if="isVideoFile(fileId) && previewUrls[fileId]" :src="previewUrls[fileId]" muted controls playsinline preload="metadata" />
+                <img v-else-if="!isVideoFile(fileId) && previewUrls[fileId]" :src="previewUrls[fileId]" :alt="fileName(fileId)">
                 <div v-else class="media-placeholder">无预览</div>
-                <span>{{ index === 0 ? '封面' : '图片 ' + (index + 1) }}</span>
+                <span>{{ mediaLabel(fileId) }}</span>
                 <ElButton circle text type="danger" :icon="Delete" @click="selectedFileIds = selectedFileIds.filter(id => id !== fileId)" />
               </div>
             </div>
-            <div v-else class="media-summary">尚未选择图片</div>
+            <div v-else class="media-summary">尚未选择图片或视频</div>
             <div class="media-actions">
               <ElButton @click="openFilePicker">选择素材</ElButton>
               <ElButton v-if="selectedFileIds.length" text type="danger" @click="selectedFileIds = []">清空</ElButton>
@@ -332,7 +364,7 @@ onBeforeMount(loadData)
       </template>
     </ElDialog>
 
-    <MediaResourcePicker v-model="selectedFileIds" v-model:visible="fileDialogVisible" :allow-video="false" :allow-upload="true" title="选择图片素材" />
+    <MediaResourcePicker v-model="selectedFileIds" v-model:visible="fileDialogVisible" v-model:scope="resourceScope" :allow-video="true" :allow-upload="true" title="选择图片与视频素材" />
   </div>
 </template>
 
@@ -349,7 +381,7 @@ onBeforeMount(loadData)
 .media-actions { display: flex; gap: 8px; }
 .selected-media-grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .selected-media-item { position: relative; width: 112px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--el-text-color-secondary); }
-.selected-media-item img, .media-placeholder { width: 112px; height: 82px; object-fit: cover; border-radius: 6px; background: var(--el-fill-color-light); }
+.selected-media-item img, .selected-media-item video, .media-placeholder { width: 112px; height: 82px; object-fit: cover; border-radius: 6px; background: var(--el-fill-color-light); }
 .selected-media-item :deep(.el-button) { position: absolute; top: 3px; right: 3px; background: var(--el-bg-color); }
 .media-placeholder { display: grid; place-items: center; }
 .picker-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
