@@ -46,6 +46,7 @@ public sealed class FileMaintenanceService(
     private static readonly Regex HtmlVideo = new(@"<(?:video|source)\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlVideoPoster = new(@"<video\b[^>]*?\bposter\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlFrame = new(@"<iframe\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlLink = new(@"<a\b[^>]*?\bhref\s*=\s*[""'](?<url>[^""']+)[""']"", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".bmp", ".ico", ".tif", ".tiff" };
@@ -185,11 +186,15 @@ public sealed class FileMaintenanceService(
                 AddMatches(extracted, HtmlVideoPoster, markdown, "Image");
                 AddMatches(extracted, HtmlFrame, markdown, "Video");
 
-                foreach (Match match in MarkdownLink.Matches(markdown))
+                foreach (var linkRegex in new[] { MarkdownLink, HtmlLink })
                 {
-                    var sourceUrl = NormalizeSource(match.Groups["url"].Value);
-                    if (GetMediaTypeFromSource(sourceUrl, registeredFiles) == "Video")
-                        extracted.Add(("Video", sourceUrl));
+                    foreach (Match match in linkRegex.Matches(markdown))
+                    {
+                        var sourceUrl = NormalizeSource(match.Groups["url"].Value);
+                        var mediaType = GetMediaTypeFromSource(sourceUrl, registeredFiles);
+                        if (mediaType is not null)
+                            extracted.Add((mediaType, sourceUrl));
+                    }
                 }
 
                 foreach (var (mediaType, sourceUrl) in extracted)
@@ -299,8 +304,7 @@ public sealed class FileMaintenanceService(
         var fileUid = TryGetFileUid(source);
         if (fileUid is Guid id && registeredFiles.TryGetValue(id, out var registeredExtension))
         {
-            var registeredType = GetMediaTypeFromExtension(registeredExtension);
-            if (registeredType is not null) return registeredType;
+            return GetMediaTypeFromExtension(registeredExtension) ?? "File";
         }
 
         return GetMediaTypeFromExtension(source);
