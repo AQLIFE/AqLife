@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AqLife.Application.Share;
 
-public sealed record ResolveShareUrlRequest([Required, StringLength(2048)] string Url);
+public sealed record ResolveShareUrlRequest([property: Required, StringLength(2048)] string Url);
 
 public sealed record ShareMetadataPreview(
     string OriginalUrl,
