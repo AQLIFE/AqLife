@@ -1,4 +1,5 @@
 using AqLife.Application.Share;
+using AqLife.Application.Abstractions.Contracts.Share;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

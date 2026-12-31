@@ -17,6 +17,7 @@ public sealed class ModuleBoundaryTests
         "Favorite",
         "File",
         "Plan",
+        "Share",
         "Tag"
     ];
 

@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
-using AqLife.Application.Share;
+using AqLife.Application.Abstractions.Contracts.Share;
 using AqLife.Domain.Entities.Share;
 
 namespace AqLife.Infrastructure.Share;
