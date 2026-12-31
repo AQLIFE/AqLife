@@ -64,7 +64,9 @@ public sealed class FileMaintenanceService(
             .Where(file => !file.IsTemplate && filePolicy.Value.AllowedBlogExtensions.Contains(file.Extension))
             .Select(file => new BlogScanSource(file.UID, file.FileName, file.Extension))
             .ToListAsync(cancellationToken);
-        var registeredFileIds = (await persistence.Files.Select(file => file.UID).ToListAsync(cancellationToken)).ToHashSet();
+        var registeredFiles = await persistence.Files
+            .Select(file => new { file.UID, file.Extension })
+            .ToDictionaryAsync(file => file.UID, file => file.Extension, cancellationToken);
 
         var references = new List<BlogMediaReferenceDto>();
         var errors = new List<BlogMediaScanErrorDto>();
@@ -81,7 +83,13 @@ public sealed class FileMaintenanceService(
                 var markdown = await reader.ReadToEndAsync(cancellationToken);
 
                 var extracted = new List<(string MediaType, string Url)>();
-                AddMatches(extracted, MarkdownImage, markdown, "Image");
+                foreach (Match match in MarkdownImage.Matches(markdown))
+                {
+                    var sourceUrl = NormalizeSource(match.Groups["url"].Value);
+                    if (!string.IsNullOrWhiteSpace(sourceUrl))
+                        extracted.Add((GetMediaTypeFromSource(sourceUrl, registeredFiles) ?? "Image", sourceUrl));
+                }
+
                 AddMatches(extracted, HtmlImage, markdown, "Image");
                 AddMatches(extracted, HtmlVideo, markdown, "Video");
                 AddMatches(extracted, HtmlVideoPoster, markdown, "Image");
@@ -90,7 +98,7 @@ public sealed class FileMaintenanceService(
                 foreach (Match match in MarkdownLink.Matches(markdown))
                 {
                     var sourceUrl = NormalizeSource(match.Groups["url"].Value);
-                    if (GetMediaTypeFromExtension(sourceUrl) == "Video")
+                    if (GetMediaTypeFromSource(sourceUrl, registeredFiles) == "Video")
                         extracted.Add(("Video", sourceUrl));
                 }
 
@@ -107,7 +115,7 @@ public sealed class FileMaintenanceService(
                     var fileUid = TryGetFileUid(sourceUrl);
                     references.Add(new BlogMediaReferenceDto(
                         blog.Uid, blog.FileName + blog.Extension, mediaType, sourceUrl, fileUid,
-                        fileUid is Guid id && registeredFileIds.Contains(id)));
+                        fileUid is Guid id && registeredFiles.ContainsKey(id)));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -136,6 +144,18 @@ public sealed class FileMaintenanceService(
 
     private static string NormalizeSource(string source)
         => source.Trim().Trim('<', '>').Replace("&amp;", "&", StringComparison.OrdinalIgnoreCase);
+
+    private static string? GetMediaTypeFromSource(string source, IReadOnlyDictionary<Guid, string> registeredFiles)
+    {
+        var fileUid = TryGetFileUid(source);
+        if (fileUid is Guid id && registeredFiles.TryGetValue(id, out var registeredExtension))
+        {
+            var registeredType = GetMediaTypeFromExtension(registeredExtension);
+            if (registeredType is not null) return registeredType;
+        }
+
+        return GetMediaTypeFromExtension(source);
+    }
 
     private static string? GetMediaTypeFromExtension(string source)
     {
