@@ -38,7 +38,8 @@ public sealed class SearchSharesHandler(ISharePersistence persistence)
             var term = query.Keyword.Trim();
             source = source.Where(x => x.Title.Contains(term)
                 || (x.Creator != null && x.Creator.Contains(term))
-                || (x.Description != null && x.Description.Contains(term)));
+                || (x.Description != null && x.Description.Contains(term))
+                || x.OriginalUrl.Contains(term));
         }
 
         var entities = await source.OrderByDescending(x => x.SharedAt)
