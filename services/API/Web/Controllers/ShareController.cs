@@ -2,7 +2,7 @@ using AqLife.Application.Share;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
+using AqLife.Domain.Entities.Share;
 
 namespace AqLife.Web.Controllers;
 
@@ -11,8 +11,8 @@ public sealed class ShareController(IMediator mediator) : ControllerBase
 {
     [HttpGet, AllowAnonymous]
     public async Task<IReadOnlyList<ShareDto>> Search(
-        [FromQuery] AqLife.Domain.Entities.Share.ShareContentType? contentType,
-        [FromQuery] AqLife.Domain.Entities.Share.SharePlatform? platform,
+        [FromQuery] ShareContentType? contentType,
+        [FromQuery] SharePlatform? platform,
         [FromQuery] string? keyword,
         [FromQuery] int skip = 0,
         [FromQuery] int take = 30,
