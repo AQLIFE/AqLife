@@ -9,16 +9,16 @@ import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import {
-  ShareApi,
+  shareApi,
   type ShareBackupAccessMethod,
-  type ShareDto,
+  type ShareBackupInput,
+  type ShareBackupSource,
   type ShareContentType,
-  type ShareBackupSourceInput,
-  type ShareBackupSourceDto,
+  type ShareInput,
+  type ShareItem,
   type ShareMetadataPreview,
-  type SharePlatform
-} from '@aqlife/api-contract'
-import { apiConfiguration } from '@/services/api'
+  type SharePlatform,
+} from '@/services/shareApi'
 
 const contentTypes: Array<{ label: string; value: ShareContentType }> = [
   { label: '音乐', value: 0 },
@@ -39,22 +39,20 @@ const backupMethods: Array<{ label: string; value: ShareBackupAccessMethod }> = 
   { label: '备用发布地址', value: 2 },
 ] 
 
-const shareApi = new ShareApi(apiConfiguration)
-
-const items = ref<ShareDto[]>([])
+const items = ref<ShareItem[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const resolving = ref(false)
 const dialogVisible = ref(false)
 const backupDialogVisible = ref(false)
-const editing = ref<ShareDto | null>(null)
-const backupTarget = ref<ShareDto | null>(null)
+const editing = ref<ShareItem | null>(null)
+const backupTarget = ref<ShareItem | null>(null)
 const keyword = ref('')
 const contentFilter = ref<ShareContentType | ''>('')
 const platformFilter = ref<SharePlatform | ''>('')
 const preview = ref<ShareMetadataPreview | null>(null)
-const backupDrafts = ref<ShareBackupSourceDto[]>([])
-const backupForm = reactive<ShareBackupSourceInput>({ accessMethod: 2, backupUrl: '', priority: 0 })
+const backupDrafts = ref<ShareBackupInput[]>([])
+const backupForm = reactive<ShareBackupInput>({ accessMethod: 2, backupUrl: '', priority: 0 })
 
 const form = reactive({
   title: '',
@@ -172,16 +170,24 @@ async function resolveUrl() {
   }
   resolving.value = true
   try {
-    const result = await shareApi.apiShareResolveUrlPost({resolveShareUrlRequest:{url}})
+    const result = await shareApi.resolveUrl(url)
     preview.value = result
-    form.contentType = result.contentType!
-    form.platform = result.platform!
+    if (result.isSupportedPlatform) {
+      if (result.contentType != null) form.contentType = result.contentType
+      if (result.platform != null) form.platform = result.platform
+    }
     if (result.title) form.title = result.title
     if (result.creator) form.creator = result.creator
     if (result.description) form.description = result.description
-    if (result.publishedAt) form.publishedAt = toLocalDateTime(result.publishedAt.toString())
+    if (result.publishedAt) form.publishedAt = toLocalDateTime(result.publishedAt)
     if (result.coverUrl) form.coverUrl = result.coverUrl
-    ElMessage.success(result.metadataResolved ? '已获取公开元数据，可继续检查并修改' : '已识别来源，部分字段需要手动补充')
+    if (!result.isSupportedPlatform) {
+      ElMessage.warning('暂不支持自动识别该平台，请手动选择内容类型和来源平台')
+    } else if (result.metadataResolved) {
+      ElMessage.success('已获取公开元数据，可继续检查并修改')
+    } else {
+      ElMessage.info('已识别来源，部分字段需要手动补充')
+    }
   } catch (error) {
     preview.value = null
     ElMessage.error(error instanceof Error ? error.message : '链接解析失败')
@@ -208,7 +214,7 @@ function removeBackupDraft(index: number) {
   backupDrafts.value.splice(index, 1)
 }
 
-function buildPayload(): ShareDto {
+function buildPayload(): ShareInput {
   return {
     title: form.title.trim(),
     originalUrl: form.originalUrl.trim(),
@@ -217,7 +223,7 @@ function buildPayload(): ShareDto {
     creator: form.creator.trim() || null,
     description: form.description.trim() || null,
     publishedAt: toIso(form.publishedAt),
-    sharedAt: toIso(form.sharedAt),
+    sharedAt: toIso(form.sharedAt) ?? '',
     coverUrl: form.coverUrl.trim() || null,
     coverSourceUrl: form.coverSourceUrl.trim() || null,
   }
@@ -305,7 +311,7 @@ async function addBackupSource() {
   }
 }
 
-async function editBackupSource(source: { uid: string; accessMethod: ShareBackupAccessMethod; backupUrl: string; priority: number }) {
+async function editBackupSource(source: ShareBackupSource) {
   const target = backupTarget.value
   if (!target?.uid) return
   try {
