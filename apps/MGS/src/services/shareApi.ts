@@ -74,7 +74,7 @@ function mapShare(item: ShareDto): ShareItem {
   }
 }
 
-function mapMetadata(preview: ShareMetadataPreviewContract): ShareMetadataPreview {
+function mapInput(payload: ShareInput): CreateShareRequest & UpdateShareRequest {\n  return {\n    ...payload,\n    publishedAt: payload.publishedAt ? new Date(payload.publishedAt) : null,\n    sharedAt: payload.sharedAt ? new Date(payload.sharedAt) : null,\n  }\n}\n\nfunction mapMetadata(preview: ShareMetadataPreviewContract): ShareMetadataPreview {
   return { ...preview, publishedAt: dateToString(preview.publishedAt) }
 }
 
@@ -90,10 +90,10 @@ export const shareApi = {
     return mapShare(await api.apiShareGetById({ uid }))
   },
   create(payload: ShareInput & { backupSources?: ShareBackupInput[] }) {
-    return api.apiSharePost({ createShareRequest: payload })
+    return api.apiSharePost({ createShareRequest: { ...mapInput(payload), backupSources: payload.backupSources } })
   },
   update(uid: string, payload: ShareInput) {
-    return api.apiSharePut({ uid, updateShareRequest: payload })
+    return api.apiSharePut({ uid, updateShareRequest: mapInput(payload) })
   },
   async remove(uid: string) {
     await api.apiShareDelete({ uid })
