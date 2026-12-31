@@ -46,7 +46,7 @@ public sealed class FileMaintenanceService(
     private static readonly Regex HtmlVideo = new(@"<(?:video|source)\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlVideoPoster = new(@"<video\b[^>]*?\bposter\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlFrame = new(@"<iframe\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex HtmlLink = new(@"<a\b[^>]*?\bhref\s*=\s*[""'](?<url>[^""']+)[""']"", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlLink = new(@"<a\b[^>]*?\bhref\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".bmp", ".ico", ".tif", ".tiff" };
