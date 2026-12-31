@@ -4,7 +4,7 @@ import {
   ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
   ElMessageBox, ElOption, ElSelect, ElTag,
 } from 'element-plus'
-import { Delete, Edit, Link, Plus, Refresh, Search, WandSparkles } from '@element-plus/icons-vue'
+import { Delete, Edit, Link, Plus, Refresh, Search, MagicStick } from '@element-plus/icons-vue'
 import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
@@ -417,7 +417,7 @@ onBeforeMount(loadData)
         <ElFormItem label="原内容链接" required>
           <div class="resolve-row">
             <ElInput v-model="form.originalUrl" placeholder="粘贴 QQ 音乐、网易云、博客、Bilibili 或 X 链接" clearable />
-            <ElButton type="primary" :icon="WandSparkles" :loading="resolving" @click="resolveUrl">识别链接</ElButton>
+            <ElButton type="primary" :icon="MagicStick" :loading="resolving" @click="resolveUrl">识别链接</ElButton>
           </div>
           <div v-if="preview" class="resolve-result" :class="{ 'is-success': preview.metadataResolved }">
             <strong>{{ preview.metadataResolved ? '已获取公开元数据' : '已完成链接识别' }}</strong>
