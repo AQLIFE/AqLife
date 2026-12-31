@@ -39,7 +39,7 @@
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-                            <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" />
+                            <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" /></template>
             </div>
           </div>
           <div v-if="day.overflow.blog || day.overflow.favorite || day.overflow.share" class="day-overflow overflow-up">
