@@ -1,28 +1,10 @@
-using AqLife.Domain.Entities.Share;
+using AqLife.Application.Abstractions.Contracts.Share;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
 namespace AqLife.Application.Share;
 
 public sealed record ResolveShareUrlRequest([param: Required, StringLength(2048)] string Url);
-
-public sealed record ShareMetadataPreview(
-    string OriginalUrl,
-    ShareContentType ContentType,
-    SharePlatform Platform,
-    string? Title,
-    string? Creator,
-    string? Description,
-    DateTimeOffset? PublishedAt,
-    string? CoverUrl,
-    bool IsSupportedPlatform,
-    bool MetadataResolved,
-    string? Message);
-
-public interface IShareMetadataResolver
-{
-    Task<ShareMetadataPreview> ResolveAsync(string url, CancellationToken cancellationToken);
-}
 
 public sealed record ResolveShareUrlQuery(string Url) : IRequest<ShareMetadataPreview>;
 
