@@ -18,7 +18,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
     public async Task<ShareMetadataPreview> ResolveAsync(string url, CancellationToken cancellationToken)
     {
-        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
+        if (string.IsNullOrWhiteSpace(url) || url.Length > 2048
+            || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps
             || !uri.IsDefaultPort
             || string.IsNullOrWhiteSpace(uri.Host)
@@ -294,7 +295,15 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             }
 
             return new ParsedMetadata(
-                NullIfEmpty(title), NullIfEmpty(creator), NullIfEmpty(description), publishedAt, cover);
+                Limit(title, 300), Limit(creator, 160), Limit(description, 4000), publishedAt,
+                cover is { Length: <= 2048 } ? cover : null);
+        }
+
+        private static string? Limit(string? value, int maxLength)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            var normalized = value.Trim();
+            return normalized.Length <= maxLength ? normalized : normalized[..maxLength];
         }
 
         private static void ReadJsonLd(
