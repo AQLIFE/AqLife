@@ -29,7 +29,7 @@ export interface ApiShareDeleteBackupSourceRequest { uid: string; sourceId: stri
 
 export class ShareApi extends runtime.BaseAPI {
   async apiShareGetRequestOpts(p: ApiShareGetRequest = {}): Promise<runtime.RequestOpts> {
-    const query: Record<string, unknown> = {}
+    const query: any = {}
     if (p.contentType != null) query.contentType = p.contentType
     if (p.platform != null) query.platform = p.platform
     if (p.keyword != null) query.keyword = p.keyword
@@ -52,7 +52,7 @@ export class ShareApi extends runtime.BaseAPI {
   }
 
   async apiShareGetByIdRaw(p: ApiShareGetByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShareDto>> {
-    return new runtime.JSONApiResponse(await this.request(await this.apiShareGetByIdRequestOpts(p), initOverrides))
+    return new runtime.JSONApiResponse(await this.request(await this.apiShareGetByIdRequestOpts(p), initOverrides), ShareDtoFromJSON)
   }
 
   async apiShareGetById(p: ApiShareGetByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShareDto> {
@@ -64,7 +64,7 @@ export class ShareApi extends runtime.BaseAPI {
   }
 
   async apiShareResolveUrlRaw(p: ApiShareResolveUrlRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShareMetadataPreview>> {
-    return new runtime.JSONApiResponse(await this.request(await this.apiShareResolveUrlRequestOpts(p), initOverrides))
+    return new runtime.JSONApiResponse(await this.request(await this.apiShareResolveUrlRequestOpts(p), initOverrides), ShareMetadataPreviewFromJSON)
   }
 
   async apiShareResolveUrl(p: ApiShareResolveUrlRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShareMetadataPreview> {
@@ -112,7 +112,7 @@ export class ShareApi extends runtime.BaseAPI {
   }
 
   async apiShareAddBackupSourceRaw(p: ApiShareAddBackupSourceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShareBackupSourceDto>> {
-    return new runtime.JSONApiResponse(await this.request(await this.apiShareAddBackupSourceRequestOpts(p), initOverrides))
+    return new runtime.JSONApiResponse(await this.request(await this.apiShareAddBackupSourceRequestOpts(p), initOverrides), ShareBackupSourceDtoFromJSON)
   }
 
   async apiShareAddBackupSource(p: ApiShareAddBackupSourceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShareBackupSourceDto> {
@@ -124,7 +124,7 @@ export class ShareApi extends runtime.BaseAPI {
   }
 
   async apiShareUpdateBackupSourceRaw(p: ApiShareUpdateBackupSourceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShareBackupSourceDto>> {
-    return new runtime.JSONApiResponse(await this.request(await this.apiShareUpdateBackupSourceRequestOpts(p), initOverrides))
+    return new runtime.JSONApiResponse(await this.request(await this.apiShareUpdateBackupSourceRequestOpts(p), initOverrides), ShareBackupSourceDtoFromJSON)
   }
 
   async apiShareUpdateBackupSource(p: ApiShareUpdateBackupSourceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShareBackupSourceDto> {
