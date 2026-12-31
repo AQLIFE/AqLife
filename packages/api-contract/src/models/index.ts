@@ -57,6 +57,7 @@ export * from './RoadmapNodeLayoutDto';
 export * from './SaveRoadmapNodeLayoutCommand';
 export * from './ScheduledFileCommand';
 export * from './SetFavoritePublishedCommand';
+export * from './ShareModels';
 export * from './StartVideoUploadCommand';
 export * from './SubscriptionDto';
 export * from './TagDto';
