@@ -8,12 +8,12 @@ using System.Text.RegularExpressions;
 
 namespace AqLife.Application.File.Service;
 
-public sealed record StorageOrphanObjectDto(string Key, long Size, DateTimeOffset? LastModified, bool IsRecentUpload);
+public sealed record StorageOrphanObjectDto(string Key, long Size, DateTimeOffset? LastModified, bool IsRecentUpload, string? PreviewUrl = null);
 public sealed record StorageOrphanReportDto(
     DateTimeOffset ScannedAt, int StorageObjectCount, int DatabaseFileCount, int OrphanCount,
     IReadOnlyCollection<StorageOrphanObjectDto> Orphans);
 public sealed record BlogMediaReferenceDto(
-    Guid BlogUid, string BlogTitle, string MediaType, string SourceUrl, Guid? FileUid, bool IsRegisteredFile);
+    Guid BlogUid, string BlogTitle, string MediaType, string SourceUrl, Guid? FileUid, bool IsRegisteredFile, string? PreviewUrl = null);
 public sealed record BlogMediaScanErrorDto(Guid BlogUid, string BlogTitle, string Message);
 public sealed record BlogMediaScanReportDto(
     DateTimeOffset ScannedAt, int BlogCount, int ReferenceCount,
@@ -24,6 +24,7 @@ public sealed record BlogMediaScanReportDto(
 public sealed class FileMaintenanceService(
     IFilePersistence persistence,
     IFileStorage fileStorage,
+    IDirectFileStorage directFileStorage,
     IOptions<FilePolicyOption> filePolicy)
 {
     private static readonly TimeSpan RecentUploadWindow = TimeSpan.FromMinutes(30);
@@ -47,15 +48,27 @@ public sealed class FileMaintenanceService(
         var registeredKeys = databaseKeys.Select(file => file.UID + file.Extension).ToHashSet(StringComparer.Ordinal);
         var objects = await fileStorage.ListObjectsAsync(cancellationToken);
         var scannedAt = DateTimeOffset.UtcNow;
-        var orphans = objects
+        var orphanObjects = objects
             .Where(item => !registeredKeys.Contains(item.Key))
             .OrderBy(item => item.Key, StringComparer.Ordinal)
-            .Select(item => new StorageOrphanObjectDto(
-                item.Key, item.Size, item.LastModified,
-                item.LastModified is DateTimeOffset modifiedAt && scannedAt - modifiedAt < RecentUploadWindow))
             .ToArray();
+        var orphans = new List<StorageOrphanObjectDto>(orphanObjects.Length);
 
-        return new StorageOrphanReportDto(scannedAt, objects.Count, databaseKeys.Count, orphans.Length, orphans);
+        foreach (var item in orphanObjects)
+        {
+            var extension = Path.GetExtension(item.Key);
+            var previewUrl = ImageExtensions.Contains(extension)
+                ? await directFileStorage.CreateReadUrlAsync(
+                    item.Key, scannedAt.AddMinutes(30), GetImageContentType(extension),
+                    Path.GetFileName(item.Key), download: false, cancellationToken)
+                : null;
+            orphans.Add(new StorageOrphanObjectDto(
+                item.Key, item.Size, item.LastModified,
+                item.LastModified is DateTimeOffset modifiedAt && scannedAt - modifiedAt < RecentUploadWindow,
+                previewUrl));
+        }
+
+        return new StorageOrphanReportDto(scannedAt, objects.Count, databaseKeys.Count, orphans.Count, orphans);
     }
 
     /// <summary>Manually scans every non-template blog and extracts image/video references from Markdown and HTML.</summary>
@@ -114,9 +127,22 @@ public sealed class FileMaintenanceService(
                         continue;
 
                     var fileUid = TryGetFileUid(sourceUrl);
+                    var isRegisteredFile = fileUid is Guid id && registeredFiles.TryGetValue(id, out _);
+                    string? previewUrl = null;
+                    if (mediaType.Equals("Image", StringComparison.OrdinalIgnoreCase)
+                        && fileUid is Guid imageUid
+                        && registeredFiles.TryGetValue(imageUid, out var imageExtension)
+                        && ImageExtensions.Contains(imageExtension))
+                    {
+                        previewUrl = await directFileStorage.CreateReadUrlAsync(
+                            imageUid + imageExtension, DateTimeOffset.UtcNow.AddMinutes(30),
+                            GetImageContentType(imageExtension), imageUid + imageExtension,
+                            download: false, cancellationToken);
+                    }
+
                     references.Add(new BlogMediaReferenceDto(
                         blog.Uid, blog.FileName + blog.Extension, mediaType, sourceUrl, fileUid,
-                        fileUid is Guid id && registeredFiles.ContainsKey(id)));
+                        isRegisteredFile, previewUrl));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -154,6 +180,21 @@ public sealed class FileMaintenanceService(
         return report.References.Any(reference =>
             reference.FileUid == fileUid && reference.IsRegisteredFile);
     }
+
+    private static string GetImageContentType(string extension)
+        => extension.ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
+            ".avif" => "image/avif",
+            ".svg" => "image/svg+xml",
+            ".bmp" => "image/bmp",
+            ".ico" => "image/x-icon",
+            ".tif" or ".tiff" => "image/tiff",
+            _ => "application/octet-stream"
+        };
 
     private static void AddMatches(ICollection<(string MediaType, string Url)> output, Regex regex, string content, string mediaType)
     {
