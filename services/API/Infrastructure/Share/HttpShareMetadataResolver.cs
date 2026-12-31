@@ -168,7 +168,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
     private static class HtmlMetadata
     {
-        private static readonly Regex MetaTag = new("<meta\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex MetaTag = new("<meta\\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex Attribute = new(
             """(?<name>[\w:-]+)\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>]+))""",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
