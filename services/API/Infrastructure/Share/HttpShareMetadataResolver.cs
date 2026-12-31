@@ -66,6 +66,35 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                 }
             }
 
+            if (platform == SharePlatform.Bilibili)
+            {
+                // Direct BV/av links can be resolved without requesting the HTML page,
+                // which may contain a login interstitial. Only b23.tv short links need
+                // one safe redirect-resolution request first.
+                var videoMetadata = await TryResolveBilibiliVideoAsync(client, uri, uri, cancellationToken);
+                if (videoMetadata is not null)
+                    return videoMetadata;
+
+                if (uri.Host.Equals("b23.tv", StringComparison.OrdinalIgnoreCase))
+                {
+                    var (shortResponse, shortFinalUri) = await SendWithSafeRedirectsAsync(
+                        client, uri, cancellationToken);
+                    using (shortResponse)
+                    {
+                        if (!IsRedirect(shortResponse.StatusCode))
+                        {
+                            videoMetadata = await TryResolveBilibiliVideoAsync(
+                                client, uri, shortFinalUri, cancellationToken);
+                            if (videoMetadata is not null)
+                                return videoMetadata;
+                        }
+                    }
+                }
+
+                return EmptyPreview(uri, contentType, platform,
+                    "已识别 Bilibili 视频，但公开视频信息接口暂时未返回数据，请稍后重试或手动补充。");
+            }
+
             var (response, finalUri) = await SendWithSafeRedirectsAsync(client, uri, cancellationToken);
             using (response)
             {
@@ -76,16 +105,6 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                 {
                     return EmptyPreview(uri, contentType, platform,
                         "来源平台返回了无法安全跟随的跳转，已停止解析。");
-                }
-
-                // Bilibili's public HTML page may return a login interstitial instead of
-                // video metadata. Prefer the public view API and never treat that interstitial
-                // as the video's title or description.
-                if (platform == SharePlatform.Bilibili)
-                {
-                    var videoMetadata = await TryResolveBilibiliVideoAsync(client, uri, pageUri, cancellationToken);
-                    return videoMetadata ?? EmptyPreview(uri, contentType, platform,
-                        "已识别 Bilibili 视频，但公开视频信息接口暂时未返回数据，请稍后重试或手动补充。");
                 }
 
                 if (!response.IsSuccessStatusCode)
