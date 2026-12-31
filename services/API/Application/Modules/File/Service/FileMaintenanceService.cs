@@ -164,6 +164,9 @@ public sealed class FileMaintenanceService(
         var registeredKeys = databaseKeys
             .Select(file => file.UID + file.Extension)
             .ToHashSet(StringComparer.Ordinal);
+        var existingStorageKeys = (await fileStorage.ListObjectsAsync(cancellationToken))
+            .Select(item => item.Key)
+            .ToHashSet(StringComparer.Ordinal);
         var results = new List<DeleteOrphanObjectItemResult>(requestedKeys.Count);
 
         foreach (var key in requestedKeys.Distinct(StringComparer.Ordinal))
@@ -178,6 +181,12 @@ public sealed class FileMaintenanceService(
             if (registeredKeys.Contains(key))
             {
                 results.Add(new DeleteOrphanObjectItemResult(key, false, "该对象已存在数据库文件记录，拒绝删除。"));
+                continue;
+            }
+
+            if (!existingStorageKeys.Contains(key))
+            {
+                results.Add(new DeleteOrphanObjectItemResult(key, false, "对象不在当前存储扫描结果中，拒绝删除。"));
                 continue;
             }
 
