@@ -19,6 +19,16 @@ import {
     BlogMediaScanReportDtoToJSON,
 } from '../models/BlogMediaScanReportDto';
 import {
+    type DeleteOrphanObjectsRequest,
+    DeleteOrphanObjectsRequestFromJSON,
+    DeleteOrphanObjectsRequestToJSON,
+} from '../models/DeleteOrphanObjectsRequest';
+import {
+    type DeleteOrphanObjectsResult,
+    DeleteOrphanObjectsResultFromJSON,
+    DeleteOrphanObjectsResultToJSON,
+} from '../models/DeleteOrphanObjectsResult';
+import {
     type DeleteUnreferencedFilesRequest,
     DeleteUnreferencedFilesRequestFromJSON,
     DeleteUnreferencedFilesRequestToJSON,
@@ -38,6 +48,13 @@ import {
     UnreferencedFileReportDtoFromJSON,
     UnreferencedFileReportDtoToJSON,
 } from '../models/UnreferencedFileReportDto';
+
+export interface ApiMaintenanceStorageOrphansDeletePostRequest {
+    /**
+     * 
+     */
+    deleteOrphanObjectsRequest?: DeleteOrphanObjectsRequest;
+}
 
 export interface ApiMaintenanceStorageUnreferencedFilesDeletePostRequest {
     /**
@@ -83,6 +100,44 @@ export class MaintenanceApi extends runtime.BaseAPI {
      */
     async apiMaintenanceBlogsMediaScanPost(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BlogMediaScanReportDto> {
         const response = await this.apiMaintenanceBlogsMediaScanPostRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiMaintenanceStorageOrphansDeletePost without sending the request
+     */
+    async apiMaintenanceStorageOrphansDeletePostRequestOpts(requestParameters: ApiMaintenanceStorageOrphansDeletePostRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/Maintenance/storage/orphans/delete`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: DeleteOrphanObjectsRequestToJSON(requestParameters['deleteOrphanObjectsRequest']),
+        };
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageOrphansDeletePostRaw(requestParameters: ApiMaintenanceStorageOrphansDeletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteOrphanObjectsResult>> {
+        const requestOptions = await this.apiMaintenanceStorageOrphansDeletePostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => DeleteOrphanObjectsResultFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageOrphansDeletePost(requestParameters: ApiMaintenanceStorageOrphansDeletePostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeleteOrphanObjectsResult> {
+        const response = await this.apiMaintenanceStorageOrphansDeletePostRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
