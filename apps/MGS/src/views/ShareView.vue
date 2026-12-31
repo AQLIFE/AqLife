@@ -101,6 +101,15 @@ function backupMethodLabel(method: ShareBackupAccessMethod) {
   return backupMethods.find(item => item.value === method)?.label ?? '备用来源'
 }
 
+function onCoverError(event: Event, item: ShareItem) {
+  const image = event.target as HTMLImageElement
+  if (item.coverSourceUrl && image.src !== item.coverSourceUrl) {
+    image.src = item.coverSourceUrl
+    return
+  }
+  image.style.display = 'none'
+}
+
 function formatDate(value?: string | null) {
   if (!value) return '—'
   const date = new Date(value)
@@ -293,6 +302,31 @@ async function addBackupSource() {
   }
 }
 
+async function editBackupSource(source: { uid: string; accessMethod: ShareBackupAccessMethod; backupUrl: string; priority: number }) {
+  const target = backupTarget.value
+  if (!target?.uid) return
+  try {
+    const result = await ElMessageBox.prompt('修改备用来源地址', '编辑备用来源', {
+      inputValue: source.backupUrl,
+      inputPattern: /^https?:\/\//i,
+      inputErrorMessage: '请输入有效的 HTTP / HTTPS URL',
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+    })
+    await shareApi.updateBackup(target.uid, source.uid, {
+      accessMethod: source.accessMethod,
+      backupUrl: result.value.trim(),
+      priority: source.priority,
+    })
+    ElMessage.success('备用来源已更新')
+    await loadData()
+    backupTarget.value = items.value.find(item => item.uid === target.uid) ?? null
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    ElMessage.error(error instanceof Error ? error.message : '更新备用来源失败')
+  }
+}
+
 async function removeBackupSource(sourceId: string) {
   const target = backupTarget.value
   if (!target?.uid) return
@@ -347,7 +381,7 @@ onBeforeMount(loadData)
       <div v-loading="loading" class="share-grid">
         <article v-for="item in filteredItems" :key="item.uid" class="share-card">
           <div class="cover-wrap" :class="`type-${item.contentType}`">
-            <img v-if="item.coverUrl || item.coverSourceUrl" :src="item.coverUrl || item.coverSourceUrl || undefined" :alt="item.title" loading="lazy" @error="($event.target as HTMLImageElement).style.display = 'none'">
+            <img v-if="item.coverUrl || item.coverSourceUrl" :src="item.coverUrl || item.coverSourceUrl || undefined" :alt="item.title" loading="lazy" @error="onCoverError($event, item)">
             <div v-else class="cover-placeholder">
               <span>{{ contentLabel(item.contentType) }}</span>
               <strong>{{ platformLabel(item.platform) }}</strong>
@@ -469,7 +503,10 @@ onBeforeMount(loadData)
               <span>优先级 {{ source.priority }}</span>
               <a :href="source.backupUrl" target="_blank" rel="noopener noreferrer">{{ source.backupUrl }}</a>
             </div>
-            <ElButton link type="danger" :icon="Delete" @click="removeBackupSource(source.uid)">删除</ElButton>
+            <div class="backup-row-actions">
+              <ElButton link type="primary" :icon="Edit" @click="editBackupSource(source)">编辑</ElButton>
+              <ElButton link type="danger" :icon="Delete" @click="removeBackupSource(source.uid)">删除</ElButton>
+            </div>
           </div>
         </div>
         <ElEmpty v-else description="尚未配置备用来源" />
@@ -532,6 +569,7 @@ onBeforeMount(loadData)
 .backup-list { display:flex;flex-direction:column;gap:8px; }
 .backup-row { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--mgs-border);border-radius:8px; }
 .backup-row > div { min-width:0;display:flex;flex-direction:column;gap:4px; }
+.backup-row-actions { display:flex;align-items:center;gap:6px;flex-shrink:0; }
 .backup-row strong { color:var(--mgs-text);font-size:13px; }
 .backup-row span { color:var(--mgs-muted);font-size:11px; }
 .backup-row a { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--el-color-primary);font-size:12px; }
