@@ -19,10 +19,21 @@ public sealed record BlogMediaScanReportDto(
     DateTimeOffset ScannedAt, int BlogCount, int ReferenceCount,
     IReadOnlyCollection<BlogMediaReferenceDto> References,
     IReadOnlyCollection<BlogMediaScanErrorDto> Errors);
+public sealed record UnreferencedFileDto(
+    Guid Uid, string FileName, string Extension, long Size, DateTimeOffset UploadTime, string? PreviewUrl = null);
+public sealed record UnreferencedFileReportDto(
+    DateTimeOffset ScannedAt, int FileCount, int BlogCount,
+    int ExcludedByBlogReferenceCount, int ExcludedByFavoriteReferenceCount,
+    IReadOnlyCollection<UnreferencedFileDto> Files, IReadOnlyCollection<BlogMediaScanErrorDto> Errors);
+public sealed record DeleteUnreferencedFilesRequest(IReadOnlyCollection<Guid> FileUids);
+public sealed record DeleteUnreferencedFileItemResult(Guid FileUid, bool Deleted, string? Error);
+public sealed record DeleteUnreferencedFilesResult(
+    int RequestedCount, int DeletedCount, IReadOnlyCollection<DeleteUnreferencedFileItemResult> Results);
 
 /// <summary>Read-only maintenance scans. These operations never delete or modify storage objects.</summary>
 public sealed class FileMaintenanceService(
     IFilePersistence persistence,
+    IFavoritePersistence favoritePersistence,
     IFileStorage fileStorage,
     IDirectFileStorage directFileStorage,
     IOptions<FilePolicyOption> filePolicy)
@@ -69,6 +80,70 @@ public sealed class FileMaintenanceService(
         }
 
         return new StorageOrphanReportDto(scannedAt, objects.Count, databaseKeys.Count, orphans.Count, orphans);
+    }
+
+    /// <summary>
+    /// Lists registered files that are not referenced by any blog or favorite media item.
+    /// If any blog cannot be scanned, returns no candidates so an incomplete scan cannot authorize cleanup.
+    /// </summary>
+    public async Task<UnreferencedFileReportDto> FindUnreferencedFilesAsync(CancellationToken cancellationToken = default)
+    {
+        var blogReport = await ScanBlogMediaAsync(cancellationToken);
+        var allFiles = await persistence.Files
+            .Select(file => new
+            {
+                file.UID,
+                file.FileName,
+                file.Extension,
+                file.FileSize,
+                file.UploadTime
+            })
+            .ToListAsync(cancellationToken);
+
+        var blogReferencedIds = blogReport.References
+            .Where(reference => reference.IsRegisteredFile && reference.FileUid.HasValue)
+            .Select(reference => reference.FileUid!.Value)
+            .ToHashSet();
+        var favoriteReferencedIds = await favoritePersistence.FavoriteItems
+            .SelectMany(item => item.Media)
+            .Select(media => media.FileId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
+        var candidates = allFiles
+            .Where(file => !blogReferencedIds.Contains(file.UID) && !favoriteReferencedIds.Contains(file.UID))
+            .OrderByDescending(file => file.UploadTime)
+            .ToArray();
+
+        var files = new List<UnreferencedFileDto>(blogReport.Errors.Count == 0 ? candidates.Length : 0);
+        if (blogReport.Errors.Count == 0)
+        {
+            foreach (var file in candidates)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string? previewUrl = null;
+                if (ImageExtensions.Contains(file.Extension))
+                {
+                    previewUrl = await directFileStorage.CreateReadUrlAsync(
+                        file.UID + file.Extension, DateTimeOffset.UtcNow.AddMinutes(30),
+                        GetImageContentType(file.Extension), file.FileName + file.Extension,
+                        download: false, cancellationToken);
+                }
+
+                files.Add(new UnreferencedFileDto(
+                    file.UID, file.FileName, file.Extension, checked((long)file.FileSize),
+                    file.UploadTime, previewUrl));
+            }
+        }
+
+        return new UnreferencedFileReportDto(
+            DateTimeOffset.UtcNow,
+            blogReport.Errors.Count == 0 ? files.Count : 0,
+            blogReport.BlogCount,
+            blogReferencedIds.Count,
+            favoriteReferencedIds.Count,
+            files,
+            blogReport.Errors);
     }
 
     /// <summary>Manually scans every non-template blog and extracts image/video references from Markdown and HTML.</summary>
