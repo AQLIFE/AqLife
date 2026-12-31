@@ -19,13 +19,14 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps
+            || !uri.IsDefaultPort
             || string.IsNullOrWhiteSpace(uri.Host)
             || !string.IsNullOrEmpty(uri.UserInfo))
         {
-            throw new ArgumentException("请输入有效的 HTTP 或 HTTPS 分享链接。", nameof(url));
+            throw new ArgumentException("请输入有效的 HTTPS 分享链接（仅支持标准 443 端口）。", nameof(url));
         }
 
-        uri = new UriBuilder(uri) { Fragment = string.Empty }.Uri;
+        // Keep fragments in the saved source URL (for example, Netease Music hash routes).\n        // HttpClient does not send URI fragments in the HTTP request.
         var (contentType, platform, supported) = IdentifyPlatform(uri.Host);
 
         if (!supported)
