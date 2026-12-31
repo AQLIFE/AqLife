@@ -15,6 +15,7 @@ namespace AqLife.Infrastructure.Persistence
         public DbSet<FileMetaEntity> File { get; set; }
         public DbSet<BlogAccessRecordEntity> BlogAccessRecords { get; set; }
         public DbSet<ShareEntity> Shares { get; set; }
+        public DbSet<ShareBackupSourceEntity> ShareBackupSources { get; set; }
         public DbSet<CorpusEntity> Corpus { get; set; }
         public DbSet<AccountEntity> Accounts { get; set; }
         public DbSet<ExternalLoginEntity> ExternalLogins { get; set; }
