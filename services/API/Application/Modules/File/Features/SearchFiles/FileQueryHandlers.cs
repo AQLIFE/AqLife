@@ -20,16 +20,13 @@ namespace AqLife.Application.File.Handler
         public async Task<PageResult<FileDto>> Handle(FileQuery query, CancellationToken ct)
         {
             var result = await search.SearchPageAsync(query, ct);
-            if (query.Order == FileOrder.Latest)
+            // 简介属于博文元数据展示，不应只在 Latest 排序下填充；时间线等其他排序同样需要。
+            foreach (var item in result.Items)
             {
-                var items = result.Items.ToList();
-                foreach (var item in items)
+                if (options.Value.AllowedBlogExtensions.Contains(item.Extension))
                 {
-                    if (options.Value.AllowedBlogExtensions.Contains(item.Extension))
-                    {
-                        string content = await fileReader.GetContentAsync(item.StorageKey, ct);
-                        item.SetFileIntroduction(content.Length <= 300 ? content : content[..300]);
-                    }
+                    string content = await fileReader.GetContentAsync(item.StorageKey, ct);
+                    item.SetFileIntroduction(content.Length <= 300 ? content : content[..300]);
                 }
             }
             return mapper.ToDto(result);
