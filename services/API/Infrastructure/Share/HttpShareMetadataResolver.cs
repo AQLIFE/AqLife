@@ -48,45 +48,45 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             {
                 var pageUri = finalUri;
 
-            // Each redirect is followed only after scheme, port and platform-host validation.
-            if (IsRedirect(response.StatusCode))
-            {
-                return EmptyPreview(uri, contentType, platform,
-                    "来源平台返回了无法安全跟随的跳转，已停止解析。");
-            }
+                // Each redirect is followed only after scheme, port and platform-host validation.
+                if (IsRedirect(response.StatusCode))
+                {
+                    return EmptyPreview(uri, contentType, platform,
+                        "来源平台返回了无法安全跟随的跳转，已停止解析。");
+                }
 
-            if (!response.IsSuccessStatusCode)
-            {
-                return EmptyPreview(uri, contentType, platform,
-                    $"来源平台暂时无法读取内容（HTTP {(int)response.StatusCode}）。");
-            }
+                if (!response.IsSuccessStatusCode)
+                {
+                    return EmptyPreview(uri, contentType, platform,
+                        $"来源平台暂时无法读取内容（HTTP {(int)response.StatusCode}）。");
+                }
 
-            var mediaType = response.Content.Headers.ContentType?.MediaType;
-            if (!string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
-            {
-                return EmptyPreview(uri, contentType, platform, "来源地址没有返回可解析的 HTML 页面。");
-            }
+                var mediaType = response.Content.Headers.ContentType?.MediaType;
+                if (!string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    return EmptyPreview(uri, contentType, platform, "来源地址没有返回可解析的 HTML 页面。");
+                }
 
-            if (response.Content.Headers.ContentLength is > MaxHtmlBytes)
-                return EmptyPreview(uri, contentType, platform, "来源页面过大，已停止解析。");
+                if (response.Content.Headers.ContentLength is > MaxHtmlBytes)
+                    return EmptyPreview(uri, contentType, platform, "来源页面过大，已停止解析。");
 
-            var html = await ReadLimitedAsync(response, cancellationToken);
-            var metadata = HtmlMetadata.Parse(html, pageUri);
+                var html = await ReadLimitedAsync(response, cancellationToken);
+                var metadata = HtmlMetadata.Parse(html, pageUri);
 
-            var resolved = metadata.HasAnyMetadata;
-            return new ShareMetadataPreview(
-                uri.ToString(),
-                contentType,
-                platform,
-                metadata.Title,
-                metadata.Creator,
-                metadata.Description,
-                metadata.PublishedAt,
-                metadata.CoverUrl,
-                true,
-                resolved,
-                resolved ? null : "已识别平台，但页面未提供可读取的公开元数据，请手动补充。");
+                var resolved = metadata.HasAnyMetadata;
+                return new ShareMetadataPreview(
+                    uri.ToString(),
+                    contentType,
+                    platform,
+                    metadata.Title,
+                    metadata.Creator,
+                    metadata.Description,
+                    metadata.PublishedAt,
+                    metadata.CoverUrl,
+                    true,
+                    resolved,
+                    resolved ? null : "已识别平台，但页面未提供可读取的公开元数据，请手动补充。");
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -155,7 +155,9 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     {
         host = host.TrimEnd('.').ToLowerInvariant();
 
-        if (host is "y.qq.com" or "www.y.qq.com")
+        // QQ Music song pages use several hosts. In particular, shared song URLs
+        // commonly use i.y.qq.com/v8/playsong.html rather than y.qq.com.
+        if (host is "y.qq.com" or "www.y.qq.com" or "i.y.qq.com" or "c.y.qq.com")
             return (ShareContentType.Music, SharePlatform.QQMusic, true);
         if (host is "music.163.com")
             return (ShareContentType.Music, SharePlatform.NeteaseMusic, true);
@@ -377,6 +379,5 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
             return null;
         }
- 
     }
 }
