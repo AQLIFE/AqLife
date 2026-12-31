@@ -419,6 +419,7 @@ async function loadData() {
     })
     if (requestId === latestLoad) {
       items.value = result.slice(0, pageSize)
+      failedCoverIds.value = new Set()
       hasNextPage.value = result.length > pageSize
     }
   } catch (error) {
