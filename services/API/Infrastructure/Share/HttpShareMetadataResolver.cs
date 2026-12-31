@@ -45,13 +45,13 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             var (response, finalUri) = await SendWithSafeRedirectsAsync(client, uri, cancellationToken);
             using (response)
             {
-                uri = finalUri;
+                var pageUri = finalUri;
 
             // Each redirect is followed only after scheme, port and platform-host validation.
             if (IsRedirect(response.StatusCode))
             {
                 return EmptyPreview(uri, contentType, platform,
-                    "来源平台返回了跳转响应，当前版本不会自动跟随跳转。");
+                    "来源平台返回了无法安全跟随的跳转，已停止解析。");
             }
 
             if (!response.IsSuccessStatusCode)
@@ -71,7 +71,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                 return EmptyPreview(uri, contentType, platform, "来源页面过大，已停止解析。");
 
             var html = await ReadLimitedAsync(response, cancellationToken);
-            var metadata = HtmlMetadata.Parse(html, uri);
+            var metadata = HtmlMetadata.Parse(html, pageUri);
 
             var resolved = metadata.HasAnyMetadata;
             return new ShareMetadataPreview(
@@ -94,7 +94,11 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         }
         catch (HttpRequestException)
         {
-            return EmptyPreview(uri, contentType, platform, "暂时无法连接来源平台，请检查链接或稍后重试。");
+            return EmptyPreview(uri, contentType, platform, "暂时无法安全连接来源平台，请检查链接或稍后重试。");
+        }
+        catch (System.Net.Sockets.SocketException)
+        {
+            return EmptyPreview(uri, contentType, platform, "来源平台域名解析或网络连接失败，请稍后重试。");
         }
         catch (InvalidDataException ex)
         {
@@ -256,9 +260,17 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             var description = Get("og:description", "twitter:description", "description");
             var cover = Get("og:image", "og:image:url", "twitter:image", "twitter:image:src");
             if (Uri.TryCreate(cover, UriKind.RelativeOrAbsolute, out var coverUri))
-                cover = (coverUri.IsAbsoluteUri ? coverUri : new Uri(pageUri, coverUri)).ToString();
+            {
+                var absoluteCoverUri = coverUri.IsAbsoluteUri ? coverUri : new Uri(pageUri, coverUri);
+                cover = absoluteCoverUri.Scheme is "https" or "http"
+                    && string.IsNullOrEmpty(absoluteCoverUri.UserInfo)
+                    ? absoluteCoverUri.ToString()
+                    : null;
+            }
             else
+            {
                 cover = null;
+            }
 
             DateTimeOffset? publishedAt = null;
             var published = Get("article:published_time", "datePublished", "publishdate");
