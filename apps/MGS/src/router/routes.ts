@@ -3,14 +3,13 @@ import LoginView from '@/views/LoginView.vue'
 import OAuthCallbackView from '@/views/OAuthCallbackView.vue'
 import MfaChallengeView from '@/views/MfaChallengeView.vue'
 import { MgsIconName, mgsIconRegistry } from '@aqlife/icons'
-import { User, Document, PriceTag, List, Collection, ChatLineRound, Folder } from '@element-plus/icons-vue'
+import { User, Document, PriceTag, List, Collection, ChatLineRound, Folder, Link } from '@element-plus/icons-vue'
 import HomeView from '@/views/HomeView.vue'
 import AccountView from '@/views/AccountView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import SubscriptionsView from '@/views/SubscriptionsView.vue'
 import TagView from '@/views/TagView.vue'
 import CategoryView from '@/views/CategoryView.vue'
-import TodoView from '@/views/TodoView.vue'
 import CorpusView from '@/views/CorpusView.vue'
 import DevelopmentPlanView from '@/views/DevelopmentPlanView.vue'
 import { SidebarType } from '@/types/sidebarType'
@@ -21,6 +20,7 @@ import BlogTemplateView from '@/views/BlogTemplateView.vue'
 import FileUploadView from '@/views/FileUploadView.vue'
 import FileDataView from '@/views/FileDataView.vue'
 import FavoriteView from '@/views/FavoriteView.vue'
+import ShareView from '@/views/ShareView.vue'
 
 export const routes = [
   {
@@ -79,33 +79,38 @@ export const routes = [
     ],
   },
   {
+    path: '/share',
+    component: ShareView,
+    meta: { navTitle: '分享管理', navIcon: Link, showInNav: true, order: 3, navSection: 'CONTENT', sidebarType: SidebarType.None },
+  },
+  {
     path: '/favorite',
     component: FavoriteView,
-    meta: { navTitle: 'Favorite', navIcon: Collection, showInNav: true, order: 3, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Favorite', navIcon: Collection, showInNav: true, order: 4, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/tag',
     component: TagView,
-    meta: { navTitle: 'Tags', navIcon: PriceTag, showInNav: true, order: 4, navSection: 'SYSTEM', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Tags', navIcon: PriceTag, showInNav: true, order: 5, navSection: 'SYSTEM', sidebarType: SidebarType.None },
   },
   {
     path: '/category',
     component: CategoryView,
-    meta: { navTitle: 'Categories', navIcon: Folder, showInNav: true, order: 5, navSection: 'SYSTEM', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Categories', navIcon: Folder, showInNav: true, order: 6, navSection: 'SYSTEM', sidebarType: SidebarType.None },
   },
   {
     path: '/todo',
-    component: TodoView,
-    meta: { navTitle: 'Todo', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 5, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    redirect: '/development-plan',
+    meta: { navTitle: 'Todo', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: false, order: 5, sidebarType: SidebarType.None },
   },
   {
     path: '/development-plan',
     component: DevelopmentPlanView,
-    meta: { navTitle: 'Plan', navIcon: mgsIconRegistry[MgsIconName.Architecture], showInNav: true, order: 6, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 7, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/corpus',
     component: CorpusView,
-    meta: { navTitle: '语录', navIcon: ChatLineRound, showInNav: true, order: 7, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: '语录', navIcon: ChatLineRound, showInNav: true, order: 8, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
 ]

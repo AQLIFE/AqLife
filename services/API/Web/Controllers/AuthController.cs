@@ -26,8 +26,7 @@ public sealed class AuthController(
     IHttpClientFactory httpClientFactory,
     IOptions<GitHubOAuthOptions> options,
     ITokenProvider<AccountEntity> tokenProvider,
-    TotpMfaService totpMfa,
-    MfaLoginService mfaLoginService) : ControllerBase
+    TotpMfaService totpMfa) : ControllerBase
 {
     private const string GitHubProvider = "GitHub";
     private readonly GitHubOAuthOptions _options = options.Value;
@@ -594,7 +593,9 @@ public sealed class AuthController(
         if (account is null)
             return Unauthorized();
 
-        return Ok(await mfaLoginService.CreateAsync(account, ct));
+        // GitHub has already authenticated the external identity. Keep the optional
+        // account TOTP challenge on password login only; it must not block OAuth sign-in.
+        return Ok(new AuthLoginResponse(tokenProvider.CreateToken(account), false, null));
     }
 
     private async Task<string> ExchangeGitHubCodeAsync(

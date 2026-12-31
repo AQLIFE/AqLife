@@ -10,11 +10,13 @@ const props = withDefaults(defineProps<{
   categories?: CategoryDto[]
   imageUrls?: Record<string, string>
   editable?: boolean
+  webPresentation?: boolean
 }>(), {
   tags: () => [],
   categories: () => [],
   imageUrls: () => ({}),
   editable: false,
+  webPresentation: false,
 })
 
 defineEmits<{ edit: [] }>()
@@ -22,10 +24,11 @@ defineEmits<{ edit: [] }>()
 const mediaItems = computed(() =>
   [...(props.favorite.media ?? [])]
     .filter(media => !!media.fileId)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+    .sort((a, b) => (a.role === 'VideoCover' ? -1 : 0) - (b.role === 'VideoCover' ? -1 : 0) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
 )
 const galleryUrls = computed(() =>
   mediaItems.value
+    .filter(media => media.role !== 'Video' && media.role !== 'VideoCover')
     .map(media => media.fileId ? props.imageUrls[media.fileId] : undefined)
     .filter((url): url is string => !!url),
 )
@@ -45,7 +48,7 @@ function formatDate(value?: string) {
 </script>
 
 <template>
-  <article class="favorite-detail-content">
+  <article class="favorite-detail-content" :class="{ 'is-web-presentation': webPresentation }">
     <header class="detail-header">
       <div class="detail-heading-row">
         <div class="detail-eyebrow">
@@ -63,13 +66,21 @@ function formatDate(value?: string) {
 
     <section v-if="mediaItems.length" class="detail-gallery-section">
       <div class="section-heading">
-        <h2>图片集</h2>
-        <span>{{ mediaItems.length }} 张图片</span>
+        <h2>媒体集</h2>
+        <span>{{ mediaItems.length }} 项媒体</span>
       </div>
       <div class="detail-gallery">
         <div v-for="(media, index) in mediaItems" :key="media.fileId" class="gallery-item">
+          <video
+            v-if="media.fileId && (media.role === 'Video' || media.role === 'VideoCover') && imageUrls[media.fileId]"
+            :src="imageUrls[media.fileId]"
+            controls
+            playsinline
+            preload="metadata"
+            class="gallery-video"
+          />
           <ElImage
-            v-if="media.fileId && imageUrls[media.fileId]"
+            v-else-if="media.fileId && imageUrls[media.fileId]"
             :src="imageUrls[media.fileId]"
             :preview-src-list="galleryUrls"
             :initial-index="Math.max(0, galleryUrls.indexOf(imageUrls[media.fileId]))"
@@ -79,13 +90,15 @@ function formatDate(value?: string) {
             class="gallery-image"
           />
           <div v-else class="gallery-placeholder">图片暂不可用</div>
-          <span v-if="media.role === 'Cover'" class="gallery-label">封面</span>
+          <span v-if="media.role === 'VideoCover'" class="gallery-label">视频封面</span>
+          <span v-else-if="media.role === 'Video'" class="gallery-label">视频</span>
+          <span v-else-if="media.role === 'Cover'" class="gallery-label">图片封面</span>
           <span v-else class="gallery-label">图片 {{ index + 1 }}</span>
         </div>
       </div>
     </section>
 
-    <section class="detail-info">
+    <section v-if="!webPresentation" class="detail-info">
       <div class="section-heading"><h2>收藏信息</h2></div>
       <dl>
         <div><dt>分类</dt><dd>{{ categoryLabel }}</dd></div>
@@ -114,8 +127,11 @@ function formatDate(value?: string) {
 .section-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .section-heading > span { color: var(--el-text-color-placeholder); font-size: 12px; }
 .detail-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.is-web-presentation .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.is-web-presentation .gallery-item { aspect-ratio: 4 / 3; border-radius: 12px; }
 .gallery-item { position: relative; overflow: hidden; min-width: 0; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--el-fill-color-light); }
-.gallery-image, .gallery-image :deep(.el-image__inner) { display: block; width: 100%; height: 100%; }
+.gallery-image, .gallery-image :deep(.el-image__inner), .gallery-video { display: block; width: 100%; height: 100%; }
+.gallery-video { object-fit: contain; background: #000; }
 .gallery-image { cursor: zoom-in; }
 .gallery-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--el-text-color-placeholder); font-size: 12px; }
 .gallery-label { position: absolute; left: 9px; bottom: 9px; padding: 4px 8px; border-radius: 4px; background: rgb(0 0 0 / 58%); color: #fff; font-size: 11px; pointer-events: none; }
@@ -124,6 +140,6 @@ function formatDate(value?: string) {
 .detail-info dt { color: var(--el-text-color-placeholder); }
 .detail-info dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .detail-info dd a { color: var(--el-color-primary); text-decoration: none; }
-@media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+@media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .is-web-presentation .detail-gallery { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 420px) { .detail-gallery { grid-template-columns: minmax(0, 1fr); } .detail-info dl > div { grid-template-columns: 84px minmax(0, 1fr); } }
 </style>

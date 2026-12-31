@@ -5,14 +5,17 @@ using AqLife.Domain.Entities;
 using AqLife.Domain.Entities.DevPlan;
 using AqLife.Domain.Entities.Favorite;
 using AqLife.Domain.Entities.File;
+using AqLife.Domain.Entities.Share;
 using Microsoft.EntityFrameworkCore;
 
 namespace AqLife.Infrastructure.Persistence
 {
-    public class AppStorage(DbContextOptions<AppStorage> options) : DbContext(options), IUnitOfWork, IAccountQuerySource, ICategoryQuerySource, ICorpusQuerySource, IFavoriteItemQuerySource, IFileMetaQuerySource, IDevelopmentPlanQuerySource, ITodoQuerySource, ITagQuerySource, IAccountPersistence, ICategoryPersistence, ICorpusPersistence, IFavoritePersistence, IFilePersistence, ITagPersistence, IPlanPersistence
+    public class AppStorage(DbContextOptions<AppStorage> options) : DbContext(options), IUnitOfWork, IAccountQuerySource, ICategoryQuerySource, ICorpusQuerySource, IFavoriteItemQuerySource, IFileMetaQuerySource, IDevelopmentPlanQuerySource, ITodoQuerySource, ITagQuerySource, IAccountPersistence, ICategoryPersistence, ICorpusPersistence, IFavoritePersistence, IFilePersistence, ITagPersistence, IPlanPersistence, ISharePersistence
     {
         public DbSet<FileMetaEntity> File { get; set; }
         public DbSet<BlogAccessRecordEntity> BlogAccessRecords { get; set; }
+        public DbSet<ShareEntity> Shares { get; set; }
+        public DbSet<ShareBackupSourceEntity> ShareBackupSources { get; set; }
         public DbSet<CorpusEntity> Corpus { get; set; }
         public DbSet<AccountEntity> Accounts { get; set; }
         public DbSet<ExternalLoginEntity> ExternalLogins { get; set; }
@@ -34,6 +37,15 @@ namespace AqLife.Infrastructure.Persistence
         public DbSet<FavoriteMediaEntity> FavoriteMedia { get; set; }
         public DbSet<FavoriteTagEntity> FavoriteTags { get; set; }
         public DbSet<CategoryEntity> Categories { get; set; }
+
+        IQueryable<ShareEntity> ISharePersistence.Shares => Shares;
+        IQueryable<ShareBackupSourceEntity> ISharePersistence.BackupSources => ShareBackupSources;
+        async Task ISharePersistence.AddShareAsync(ShareEntity share, CancellationToken cancellationToken)
+            => await Shares.AddAsync(share, cancellationToken);
+        async Task ISharePersistence.AddBackupSourceAsync(ShareBackupSourceEntity source, CancellationToken cancellationToken)
+            => await ShareBackupSources.AddAsync(source, cancellationToken);
+        void ISharePersistence.RemoveShare(ShareEntity share) => Shares.Remove(share);
+        void ISharePersistence.RemoveBackupSource(ShareBackupSourceEntity source) => ShareBackupSources.Remove(source);
 
         IQueryable<AccountEntity> IAccountQuerySource.Query() => Accounts;
         IQueryable<AccountEntity> IAccountPersistence.Accounts => Accounts;

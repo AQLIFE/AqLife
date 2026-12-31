@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useFavoriteStore } from '@/stores/favoriteStore'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage, ElOption, ElSelect, ElTag, ElScrollbar } from 'element-plus'
 import { ArrowRight, Refresh } from '@element-plus/icons-vue'
-import { FavoriteApi, FileApi, TagApi, CategoryApi, CategoryQueryType, type FavoriteDto } from '@/api'
+import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, type FavoriteDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 
 const router = useRouter()
+const route = useRoute()
+const dateFilter = computed(() => typeof route.query.date === 'string' ? route.query.date : '')
 const favoriteApi = new FavoriteApi(apiConfiguration)
 const fileApi = new FileApi(apiConfiguration)
 const tagApi = new TagApi(apiConfiguration)
@@ -16,8 +18,51 @@ const categoryApi = new CategoryApi(apiConfiguration)
 
 const favoriteStore = useFavoriteStore()
 const { items, tags, categories, loading, loadError, hasMore, page, selectedCategory, selectedTag, imageUrls, loaded, filtersLoaded } = storeToRefs(favoriteStore)
+const videoUrls = ref<Record<string, string>>({})
 let requestVersion = 0
 
+
+function getDateKey(value?: Date | string) {
+  if (!value) return ''
+  if (typeof value === 'string' && value.length >= 10 && value[4] === '-') return value.slice(0, 10)
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('sv-SE')
+}
+
+async function loadDateFilteredItems() {
+  const currentVersion = ++requestVersion
+  loading.value = true
+  loadError.value = false
+  try {
+    const all: FavoriteDto[] = []
+    let currentPage = 1
+    let more = true
+    while (more && currentPage <= 50) {
+      const result = await favoriteApi.apiFavoriteGet({ page: currentPage, pageSize: 100, categoryId: selectedCategory.value || undefined, tagId: selectedTag.value || undefined })
+      all.push(...(result.items ?? []))
+      more = result.hasMore ?? false
+      currentPage++
+    }
+    if (currentVersion !== requestVersion) return
+    items.value = all.filter(item => getDateKey(item.createdAt) === dateFilter.value)
+    hasMore.value = false
+    page.value = currentPage
+    loaded.value = true
+    await loadImages(items.value, currentVersion)
+  } catch (error) {
+    if (currentVersion === requestVersion) {
+      loadError.value = true
+      ElMessage.warning(error instanceof Error ? error.message : '当天收藏加载失败')
+    }
+  } finally {
+    if (currentVersion === requestVersion) loading.value = false
+  }
+}
+
+async function refreshItems() {
+  if (dateFilter.value) await loadDateFilteredItems()
+  else await loadItems(true)
+}
 
 const tagName = (id: string) => tags.value.find(tag => tag.uid === id)?.name ?? '标签'
 
@@ -58,8 +103,21 @@ async function loadItems(reset = false) {
 async function loadImages(favorites: FavoriteDto[], version: number) {
   await Promise.all(favorites.map(async item => {
     const uid = item.uid
-    const media = (item.media ?? []).find(value => value.fileId && (value.role === 'Cover' || value.role === 'Image'))
-    if (!uid || !media?.fileId || imageUrls.value[uid]) return
+    const mediaItems = [...(item.media ?? [])].sort((a, b) =>
+      (a.role === 'VideoCover' ? -1 : 0) - (b.role === 'VideoCover' ? -1 : 0) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    const video = mediaItems.find(value => value.fileId && (value.role === 'VideoCover' || value.role === 'Video'))
+    if (!uid) return
+    if (video?.fileId && !videoUrls.value[uid]) {
+      try {
+        const access = await fileApi.apiFileAccessGet({ uid: video.fileId, scope: FileScope.Video })
+        if (access.url) {
+          if (version === requestVersion) videoUrls.value[uid] = access.url
+          return
+        }
+      } catch { /* If video access is unavailable, fall back to an image cover. */ }
+    }
+    const media = mediaItems.find(value => value.fileId && (value.role === 'Cover' || value.role === 'Image'))
+    if (!media?.fileId || imageUrls.value[uid]) return
     try {
       const blob = await fileApi.apiFilePreviewGet({ uID: media.fileId })
       const url = URL.createObjectURL(blob)
@@ -80,11 +138,11 @@ function openDetail(uid?: string) {
 
 function changeCategory(value: string) {
   selectedCategory.value = value
-  void loadItems(true)
+  void refreshItems()
 }
 function changeTag(value: string) {
   selectedTag.value = value
-  void loadItems(true)
+  void refreshItems()
 }
 
 onBeforeMount(async () => {
@@ -101,6 +159,10 @@ onBeforeMount(async () => {
       // 标签筛选不可用时仍可浏览全部收藏。
     }
   }
+  if (dateFilter.value) {
+    await loadDateFilteredItems()
+    return
+  }
   if (loaded.value) return
   await loadItems(true)
 })
@@ -114,7 +176,7 @@ onBeforeMount(async () => {
         <h1>一些留存</h1>
         <p class="intro">食物、书、游戏、工具，以及那些值得留下来的小东西。</p>
       </div>
-      <span class="item-count">{{ items.length }} 件</span>
+      <span class="item-count">{{ items.length }} 件{{ dateFilter ? ' · 当天' : '' }}</span>
     </header>
 
     <div class="archive-toolbar">
@@ -124,29 +186,28 @@ onBeforeMount(async () => {
       <ElSelect :model-value="selectedTag" clearable filterable placeholder="所有标签" @change="changeTag">
         <ElOption v-for="tag in tags" :key="tag.uid ?? tag.name ?? 'tag'" :label="tag.name ?? '未命名标签'" :value="tag.uid ?? ''" />
       </ElSelect>
-      <ElButton text :icon="Refresh" :loading="loading" @click="loadItems(true)">刷新</ElButton>
+      <ElButton text :icon="Refresh" :loading="loading" @click="refreshItems">刷新</ElButton>
     </div>
 
     <div v-if="items.length" class="archive-grid">
       <article v-for="item in items" :key="item.uid" class="archive-card" role="link" tabindex="0" :aria-label="'查看收藏：' + (item.title || '未命名收藏')" @click="openDetail(item.uid)" @keydown.enter.self.prevent="openDetail(item.uid)" @keydown.space.self.prevent="openDetail(item.uid)">
-        <a v-if="item.sourceUrl" class="card-source" :href="item.sourceUrl" target="_blank" rel="noopener noreferrer" aria-label="打开收藏来源" @click.stop>
-          <ArrowRight />
-        </a>
-        <div class="card-image" :class="{ 'is-placeholder': !imageUrls[item.uid ?? ''] }">
-          <img v-if="imageUrls[item.uid ?? '']" :src="imageUrls[item.uid ?? '']" :alt="item.title ?? '收藏图片'" loading="lazy">
+        <div class="card-image" :class="{ 'is-placeholder': !imageUrls[item.uid ?? ''] && !videoUrls[item.uid ?? ''] }">
+          <video v-if="videoUrls[item.uid ?? '']" :src="videoUrls[item.uid ?? '']" controls playsinline preload="metadata" :aria-label="item.title ?? '收藏视频'" @click.stop @pointerdown.stop />
+          <img v-else-if="imageUrls[item.uid ?? '']" :src="imageUrls[item.uid ?? '']" :alt="item.title ?? '收藏图片'" loading="lazy">
           <span v-else>COLLECTED NOTE</span>
         </div>
         <div class="card-body">
           <div class="card-meta">
             <span>{{ categories.find(e=>e.uid == item.cid)?.categoryName ?? '未分类' }}</span>
             <span v-if="item.createdAt">{{ item.createdAt.toString().slice(0, 10) }}</span>
+            <a v-if="item.sourceUrl" class="card-source" :href="item.sourceUrl" target="_blank" rel="noopener noreferrer" aria-label="打开收藏来源" @click.stop><ArrowRight /></a>
           </div>
           <h2>{{ item.title || '未命名收藏' }}</h2>
           <p v-if="item.description">{{ item.description }}</p>
           <div v-if="item.tagIds?.length" class="card-tags">
             <ElTag v-for="id in item.tagIds" :key="id" size="small" effect="plain">{{ tagName(id) }}</ElTag>
           </div>
-          <span class="card-open-hint">查看详情<span v-if="item.media?.length"> · {{ item.media.length }} 张图片</span> <ArrowRight /></span>
+          <span class="card-open-hint">查看详情<span v-if="item.media?.length"> · {{ item.media.length }} 项媒体</span> <ArrowRight /></span>
         </div>
       </article>
     </div>
@@ -253,18 +314,16 @@ onBeforeMount(async () => {
   cursor: pointer;
 }
 .card-source {
-  position: absolute;
-  z-index: 1;
-  top: 10px;
-  right: 10px;
+  position: static;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgb(255 255 255 / 70%);
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border: 1px solid var(--app-border);
   border-radius: 50%;
-  background: rgb(255 255 255 / 92%);
-  color: var(--app-text);
+  background: var(--app-surface-muted);
+  color: var(--app-text-muted);
 }
 .card-image {
   display: grid;
@@ -275,13 +334,13 @@ onBeforeMount(async () => {
   background: var(--app-surface-muted);
   color: var(--app-text-subtle);
 }
-.card-image img {
+.card-image img, .card-image video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 260ms ease;
 }
+.card-image video { background:#000; }
 .card-image.is-placeholder {
   background: linear-gradient(135deg, var(--app-surface-muted), var(--app-canvas));
 }
@@ -346,8 +405,7 @@ onBeforeMount(async () => {
   white-space: nowrap;
 }
 .card-open-hint :deep(svg) { display:block; width:12px; height:12px; min-width:12px; min-height:12px; flex:0 0 12px; }
-.card-source { display:grid; width:32px; height:32px; place-items:center; }
-.card-source :deep(svg) { display:block; width:14px; height:14px; flex:0 0 14px; }
+.card-source :deep(svg) { display:block; width:13px; height:13px; flex:0 0 13px; }
 .archive-state { display: grid; place-items: center; min-height: 260px; }
 .archive-footer {
   display: flex;

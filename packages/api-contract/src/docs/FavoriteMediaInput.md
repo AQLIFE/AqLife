@@ -6,8 +6,8 @@
 
 Name | Type
 ------------ | -------------
-`favoriteId` | string
 `fileId` | string
+`role` | string
 `sortOrder` | number
 
 ## Example
@@ -17,8 +17,8 @@ import type { FavoriteMediaInput } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "favoriteId": null,
   "fileId": null,
+  "role": null,
   "sortOrder": null,
 } satisfies FavoriteMediaInput
 

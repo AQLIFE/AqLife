@@ -1,5 +1,6 @@
 using AqLife.Shared.Contracts;
 using AqLife.Shared.Exceptions;
+using AqLife.Shared.Options;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -7,7 +8,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace AqLife.Domain.Entities.DevPlan
 {
     [Table("TodoDependencies")]
-    [Index(nameof(PredecessorId), nameof(SuccessorId), IsUnique = true)]
+    [Index(nameof(PredecessorId), nameof(SuccessorId), nameof(Type), IsUnique = true)]
     [Index(nameof(PlanId), nameof(PredecessorId))]
     [Index(nameof(PlanId), nameof(SuccessorId))]
     public sealed class TodoDependencyEntity : IEntity
@@ -21,6 +22,8 @@ namespace AqLife.Domain.Entities.DevPlan
 
         public Guid SuccessorId { get; private set; } = Guid.Empty;
 
+        public DependencyType Type { get; private set; } = DependencyType.Prerequisite;
+
         public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
         
         [ForeignKey(nameof(PredecessorId))]
@@ -31,7 +34,7 @@ namespace AqLife.Domain.Entities.DevPlan
 
         public TodoDependencyEntity() { }
 
-        public TodoDependencyEntity(Guid planId, Guid predecessorId, Guid successorId)
+        public TodoDependencyEntity(Guid planId, Guid predecessorId, Guid successorId, DependencyType type = DependencyType.Prerequisite)
         {
             if (planId == Guid.Empty)
                 throw new DomainLegalityException("开发计划 ID 不能为 Empty");
@@ -42,9 +45,13 @@ namespace AqLife.Domain.Entities.DevPlan
             if (predecessorId == successorId)
                 throw new DomainLegalityException("任务不能依赖自身");
 
+            if (!Enum.IsDefined(type))
+                throw new DomainLegalityException("无效的任务依赖关系类型");
+
             PlanId = planId;
             PredecessorId = predecessorId;
             SuccessorId = successorId;
+            Type = type;
         }
     }
 }

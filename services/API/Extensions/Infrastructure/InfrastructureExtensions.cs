@@ -1,4 +1,6 @@
 ﻿using AqLife.Application.Abstractions.Contracts.File;
+using AqLife.Application.Share;
+using AqLife.Infrastructure.Share;
 using Amazon.Runtime;
 using Amazon.S3;
 using AqLife.Application.Abstractions.Authentication;
@@ -26,6 +28,9 @@ public static class InfrastructureExtensions
         this IServiceCollection services, IHostEnvironment environment)
     {
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddHttpClient("ShareMetadata", client => client.Timeout = TimeSpan.FromSeconds(8))
+            .ConfigurePrimaryHttpMessageHandler(() => PublicNetworkHttpConnector.CreateHandler());
+        services.AddScoped<IShareMetadataResolver, HttpShareMetadataResolver>();
         services.AddScoped(typeof(IEntityExistenceChecker<>), typeof(EfEntityExistenceChecker<>));
         services.AddScoped<IAccountQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<IAccountPersistence>(sp => sp.GetRequiredService<AppStorage>());
@@ -39,6 +44,7 @@ public static class InfrastructureExtensions
         services.AddScoped<IFilePersistence>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<IDevelopmentPlanQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<IPlanPersistence>(sp => sp.GetRequiredService<AppStorage>());
+        services.AddScoped<ISharePersistence>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<ITodoQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<ITagQuerySource>(sp => sp.GetRequiredService<AppStorage>());
         services.AddScoped<ITagPersistence>(sp => sp.GetRequiredService<AppStorage>());

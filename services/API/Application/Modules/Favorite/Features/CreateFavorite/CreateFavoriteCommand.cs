@@ -12,7 +12,7 @@ public record CreateFavoriteCommand(
     Guid CID,
     string? SourceUrl,
     int SortOrder = 0,
-    IEnumerable<Guid>? Media = null,
+    IEnumerable<FavoriteMediaInput>? Media = null,
     IEnumerable<Guid>? TagIds = null
 ) : ICreateCommand<Guid>,
     IRequireValidEntities<TagEntity>,
@@ -22,5 +22,5 @@ public record CreateFavoriteCommand(
         => (TagIds ?? []).Distinct();
 
     IEnumerable<Guid> IRequireValidEntities<FileMetaEntity>.EntityUIDs
-        => (Media ?? []).Distinct();
+        => (Media ?? []).Select(media => media.FileId).Distinct();
 }

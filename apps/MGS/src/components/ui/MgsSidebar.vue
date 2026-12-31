@@ -34,8 +34,13 @@
       </section>
     </nav>
 
-    <div class="sidebar-footer" role="timer" :aria-label="`Time remaining ${formattedTime}`">
-      <ElIcon class="timer-icon"><Clock /></ElIcon>
+    <div
+      class="sidebar-footer"
+      role="timer"
+      :aria-label="`Time remaining ${formattedTime}`"
+      :title="collapsed ? `Time remaining ${formattedTime}` : undefined"
+    >
+      <ElIcon class="timer-icon" :class="{ 'is-urgent': remainingSeconds > 0 && remainingSeconds < 10 * 60 }"><Clock /></ElIcon>
       <div v-if="!collapsed" class="timer-copy">
         <span class="timer-label">Time remaining</span>
         <strong class="timer-value">{{ formattedTime }}</strong>
@@ -224,9 +229,11 @@ onUnmounted(stopCountdown)
 .nav-item { display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--mgs-secondary);text-decoration:none;font-size:13px;transition:.15s ease; }
 .nav-item:hover { background:var(--mgs-surface-soft);color:var(--mgs-text); }
 .nav-item.router-link-active { background:var(--mgs-accent-soft);color:var(--mgs-accent);font-weight:600; }
+.nav-item.router-link-active .el-icon { color:var(--mgs-accent); }
 .nav-item .el-icon { font-size:16px; }
 .sidebar-footer { margin-top:auto;padding:10px;display:flex;align-items:center;gap:9px;border-top:1px solid var(--mgs-border); }
-.timer-icon { color:var(--mgs-accent);font-size:17px; }
+.timer-icon { color:var(--mgs-accent);font-size:17px;transition:color .15s ease; }
+.timer-icon.is-urgent { color:var(--mgs-danger); }
 .timer-copy { min-width:0;display:flex;flex-direction:column;gap:3px; }
 .timer-label { color:var(--mgs-muted);font-size:10px;letter-spacing:.04em; }
 .timer-value { color:var(--mgs-text);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.04em; }
