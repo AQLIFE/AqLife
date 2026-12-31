@@ -46,8 +46,9 @@ namespace Favorite
             return entity;
         }
 
-        public static IEnumerable<FavoriteMediaEntity> MediaBuilder(IEnumerable<Guid>? mediaIds,Guid favoriteId)
-        => mediaIds?.Distinct().Select(e => new FavoriteMediaEntity(favoriteId: favoriteId, fileId: e)) ?? [];
+        public static IEnumerable<FavoriteMediaEntity> MediaBuilder(IEnumerable<FavoriteMediaInput>? media, Guid favoriteId)
+            => media?.GroupBy(item => item.FileId).Select(group => group.First())
+                .Select(item => new FavoriteMediaEntity(item.FileId, favoriteId, item.Role, item.SortOrder)) ?? [];
 
         public static IEnumerable<FavoriteTagEntity> TagBuilder(IEnumerable<Guid>? tagIds, Guid favoriteId) 
         => tagIds?.Distinct().Select(e => new FavoriteTagEntity(favoriteId:favoriteId , tagId: e)) ?? [];
@@ -71,15 +72,10 @@ namespace Favorite
 
     [Mapper]
     public partial class FavoriteMediaMapper
-        : IRelationshipViewMapper<FavoriteMediaEntity, FavoriteMediaDto>,
-        IRelationshipUpdateMapper<FavoriteMediaEntity, FavoriteMediaInput>
+        : IRelationshipViewMapper<FavoriteMediaEntity, FavoriteMediaDto>
     {
         //[MapperIgnoreSource(nameof(FavoriteMediaEntity.Favorite))]
         public partial FavoriteMediaDto ToDto(FavoriteMediaEntity source);
 
-        //[MapperIgnoreTarget(nameof(FavoriteMediaEntity.FavoriteId))]
-        //[MapperIgnoreTarget(nameof(FavoriteMediaEntity.Favorite))]
-        [MapperIgnoreTarget(nameof(FavoriteMediaEntity.Role))]
-        public partial FavoriteMediaEntity ToEntity(FavoriteMediaInput source);
     }
 }

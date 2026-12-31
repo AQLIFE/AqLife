@@ -9,6 +9,7 @@ Name | Type
 `planId` | string
 `predecessorId` | string
 `successorId` | string
+`type` | [DependencyType](DependencyType.md)
 
 ## Example
 
@@ -20,6 +21,7 @@ const example = {
   "planId": null,
   "predecessorId": null,
   "successorId": null,
+  "type": null,
 } satisfies AddTodoDependencyCommand
 
 console.log(example)

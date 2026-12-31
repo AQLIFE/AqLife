@@ -5,7 +5,7 @@ import {
   ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessageBox,
   ElOption, ElSelect, ElSegmented, ElSwitch, ElTable, ElTableColumn, ElTag,
 } from 'element-plus'
-import { Plus, Edit, Refresh, FolderAdd } from '@element-plus/icons-vue'
+import { Plus, Edit, Refresh, FolderAdd, Delete } from '@element-plus/icons-vue'
 import { TodoApi, TodoStatus, type TodoDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { useTodoStorage } from '@/stores/useTodoStore'
@@ -34,27 +34,30 @@ const statuses = [
   { label: '等待分配', value: TodoStatus.Wait },
   { label: '进行中', value: TodoStatus.Execute },
   { label: '已完成', value: TodoStatus.Completed },
+  { label: '已废弃', value: TodoStatus.Abandoned },
 ]
 
 function statusValue(status?: string | null): number {
   if (status == null || status === '') return TodoStatus.Initial
   const n = Number(status)
-  if (Number.isInteger(n) && n >= 0 && n <= 3) return n
+  if (Number.isInteger(n) && n >= 0 && n <= 4) return n
   const s = status.toLowerCase()
   if (s.includes('wait')) return TodoStatus.Wait
   if (s.includes('execut') || s.includes('progress')) return TodoStatus.Execute
   if (s.includes('complet') || s.includes('done')) return TodoStatus.Completed
+  if (s.includes('abandon') || s.includes('废弃')) return TodoStatus.Abandoned
   return TodoStatus.Initial
 }
 function statusLabel(status?: string | null) {
-  return ['初始', '等待分配', '进行中', '已完成'][statusValue(status)]
+  return ['初始', '等待分配', '进行中', '已完成', '已废弃'][statusValue(status)]
 }
-function statusType(status?: string | null): 'success' | 'warning' | 'info' | undefined {
+function statusType(status?: string | null): 'success' | 'warning' | 'info' | 'danger' | undefined {
   return ({
     [TodoStatus.Wait]: 'info',
     [TodoStatus.Execute]: 'warning',
     [TodoStatus.Completed]: 'success',
-  } as Record<number, 'success' | 'warning' | 'info'>)[statusValue(status)]
+    [TodoStatus.Abandoned]: 'danger',
+  } as Record<number, 'success' | 'warning' | 'info' | 'danger'>)[statusValue(status)]
 }
 const visibleTodos = computed(() => store.todoList.filter(todo => {
   if (!showArchived.value && todo.isArchived) return false
@@ -157,6 +160,17 @@ async function archiveTask(todo: TodoDto) {
     if (e !== 'cancel' && e !== 'close') notify.error(e instanceof Error ? e.message : '归档失败')
   }
 }
+async function deleteTask(todo: TodoDto) {
+  if (!todo.uid || !store.selectedPlanId) return
+  try {
+    await ElMessageBox.confirm(`确定永久删除「${todo.title || '未命名任务'}」吗？此操作无法撤销。`, '删除任务', { type: 'error', confirmButtonText: '永久删除', cancelButtonText: '取消' })
+    await api.apiTodoDelete({ deleteTodoCommand: { uid: todo.uid, planId: store.selectedPlanId } })
+    await store.fetchTodos()
+    notify.success('任务已删除')
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') notify.error(e instanceof Error ? e.message : '删除任务失败')
+  }
+}
 async function restoreTask(todo: TodoDto) {
   if (!todo.uid || !store.selectedPlanId) return
   try {
@@ -246,11 +260,12 @@ async function archivePlan() {
           <template #default="{ row }"><ElTag :type="statusType(row.status)">{{ statusLabel(row.status) }}</ElTag></template>
         </ElTableColumn>
         <ElTableColumn prop="sortOrder" label="排序" width="90" />
-        <ElTableColumn label="操作" min-width="180" fixed="right">
+        <ElTableColumn label="操作" min-width="230" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" :icon="Edit" :disabled="row.isArchived || store.selectedPlan?.isArchived" @click="editTask(row)">编辑</ElButton>
             <ElButton v-if="!row.isArchived" link type="warning" :icon="Archive" :disabled="store.selectedPlan?.isArchived" @click="archiveTask(row)">归档</ElButton>
             <ElButton v-else link type="success" @click="restoreTask(row)">恢复</ElButton>
+            <ElButton link type="danger" :icon="Delete" :disabled="saving || store.selectedPlan?.isArchived" @click="deleteTask(row)">删除</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -267,6 +282,7 @@ async function archivePlan() {
             <ElOption label="等待分配" :value="TodoStatus.Wait" />
             <ElOption label="进行中" :value="TodoStatus.Execute" />
             <ElOption label="已完成" :value="TodoStatus.Completed" />
+            <ElOption label="已废弃" :value="TodoStatus.Abandoned" />
           </ElSelect>
         </ElFormItem>
       </ElForm>

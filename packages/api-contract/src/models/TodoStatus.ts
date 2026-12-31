@@ -18,6 +18,7 @@
  * - 1 = Wait：等待分配
  * - 2 = Execute：正在执行
  * - 3 = Completed：执行完成
+ * - 4 = Abandoned：已废弃
  * @export
  */
 export const TodoStatus = {
@@ -37,6 +38,10 @@ export const TodoStatus = {
     * 执行完成
     */
     Completed: 3,
+    /**
+    * 已废弃
+    */
+    Abandoned: 4,
 } as const;
 export type TodoStatus = typeof TodoStatus[keyof typeof TodoStatus];
 
