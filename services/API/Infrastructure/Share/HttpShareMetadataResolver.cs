@@ -78,6 +78,16 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                         "来源平台返回了无法安全跟随的跳转，已停止解析。");
                 }
 
+                // Bilibili's public HTML page may return a login interstitial instead of
+                // video metadata. Prefer the public view API and never treat that interstitial
+                // as the video's title or description.
+                if (platform == SharePlatform.Bilibili)
+                {
+                    var videoMetadata = await TryResolveBilibiliVideoAsync(client, pageUri, cancellationToken);
+                    return videoMetadata ?? EmptyPreview(uri, contentType, platform,
+                        "已识别 Bilibili 视频，但公开视频信息接口暂时未返回数据，请稍后重试或手动补充。");
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
                     return EmptyPreview(uri, contentType, platform,
@@ -282,6 +292,107 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         }
     }
 
+    private async Task<ShareMetadataPreview?> TryResolveBilibiliVideoAsync(
+        HttpClient client, Uri pageUri, CancellationToken cancellationToken)
+    {
+        var bvid = Regex.Match(pageUri.AbsolutePath, @"/video/(?<id>BV[0-9A-Za-z]+)", RegexOptions.IgnoreCase)
+            .Groups["id"].Value;
+        var aid = Regex.Match(pageUri.AbsolutePath, @"/video/av(?<id>[0-9]+)", RegexOptions.IgnoreCase)
+            .Groups["id"].Value;
+
+        if (string.IsNullOrWhiteSpace(bvid) && string.IsNullOrWhiteSpace(aid))
+            return null;
+
+        var identifier = !string.IsNullOrWhiteSpace(bvid)
+            ? $"bvid={Uri.EscapeDataString(bvid)}"
+            : $"aid={Uri.EscapeDataString(aid)}";
+        var apiUri = new Uri($"https://api.bilibili.com/x/web-interface/view?{identifier}");
+        var (response, _) = await SendWithSafeRedirectsAsync(
+            client, apiUri, cancellationToken, "application/json,text/plain;q=0.9,*/*;q=0.8");
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode
+                || response.Content.Headers.ContentLength is > MaxHtmlBytes)
+                return null;
+
+            var body = await ReadLimitedAsync(response, cancellationToken);
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object
+                    || !root.TryGetProperty("code", out var code)
+                    || code.ValueKind != JsonValueKind.Number
+                    || !code.TryGetInt32(out var resultCode)
+                    || resultCode != 0
+                    || !root.TryGetProperty("data", out var data)
+                    || data.ValueKind != JsonValueKind.Object)
+                    return null;
+
+                static string? ReadString(JsonElement element, string property)
+                {
+                    if (!element.TryGetProperty(property, out var value)
+                        || value.ValueKind != JsonValueKind.String)
+                        return null;
+                    var text = value.GetString()?.Trim();
+                    return string.IsNullOrWhiteSpace(text) ? null : text;
+                }
+
+                var title = ReadString(data, "title");
+                var description = ReadString(data, "desc");
+                var cover = ReadString(data, "pic");
+                if (cover is not null && Uri.TryCreate(cover, UriKind.Absolute, out var coverUri))
+                {
+                    if (coverUri.Scheme == Uri.UriSchemeHttp)
+                        coverUri = new UriBuilder(coverUri) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri;
+                    cover = (coverUri.Scheme == Uri.UriSchemeHttps
+                             || coverUri.Scheme == Uri.UriSchemeHttp)
+                            && string.IsNullOrEmpty(coverUri.UserInfo)
+                        ? coverUri.ToString()
+                        : null;
+                }
+                else
+                {
+                    cover = null;
+                }
+
+                string? creator = null;
+                if (data.TryGetProperty("owner", out var owner)
+                    && owner.ValueKind == JsonValueKind.Object)
+                    creator = ReadString(owner, "name");
+
+                DateTimeOffset? publishedAt = null;
+                if (data.TryGetProperty("pubdate", out var pubdate)
+                    && pubdate.ValueKind == JsonValueKind.Number
+                    && pubdate.TryGetInt64(out var unixSeconds))
+                {
+                    try { publishedAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds); }
+                    catch (ArgumentOutOfRangeException) { /* Ignore malformed timestamps. */ }
+                }
+
+                if (title is null && creator is null && description is null && cover is null)
+                    return null;
+
+                return new ShareMetadataPreview(
+                    pageUri.ToString(),
+                    ShareContentType.Video,
+                    SharePlatform.Bilibili,
+                    title is { Length: > 300 } ? title[..300] : title,
+                    creator is { Length: > 160 } ? creator[..160] : creator,
+                    description is { Length: > 4000 } ? description[..4000] : description,
+                    publishedAt,
+                    cover is { Length: <= 2048 } ? cover : null,
+                    true,
+                    true,
+                    null);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+    }
+
     private async Task<(HttpResponseMessage Response, Uri FinalUri)> SendWithSafeRedirectsAsync(
         HttpClient client, Uri initialUri, CancellationToken cancellationToken,
         string accept = "text/html,application/xhtml+xml;q=0.9")
@@ -293,6 +404,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
             request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
             request.Headers.Accept.ParseAdd(accept);
+            if (currentUri.Host.Equals("api.bilibili.com", StringComparison.OrdinalIgnoreCase))
+                request.Headers.Referrer = new Uri("https://www.bilibili.com/");
 
             var response = await client.SendAsync(
                 request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -339,7 +452,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             return (ShareContentType.Music, SharePlatform.NeteaseMusic, true);
         if (host is "cnblogs.com" or "www.cnblogs.com")
             return (ShareContentType.Article, SharePlatform.Cnblogs, true);
-        if (host is "bilibili.com" or "www.bilibili.com" or "m.bilibili.com" or "b23.tv")
+        if (host is "bilibili.com" or "www.bilibili.com" or "m.bilibili.com" or "api.bilibili.com" or "b23.tv")
             return (ShareContentType.Video, SharePlatform.Bilibili, true);
         if (host is "x.com" or "www.x.com" or "twitter.com" or "www.twitter.com")
             return (ShareContentType.Video, SharePlatform.X, true);
