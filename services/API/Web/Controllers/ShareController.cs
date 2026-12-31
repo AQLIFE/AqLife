@@ -1,6 +1,7 @@
 using AqLife.Domain.Entities.Share;
 using AqLife.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -199,11 +200,11 @@ public sealed class ShareController(AppStorage storage) : ControllerBase
 }
 
 public sealed record CreateShareRequest(
-    string Title,
-    string OriginalUrl,
+    [Required, StringLength(300)] string Title,
+    [Required, StringLength(2048)] string OriginalUrl,
     ShareContentType ContentType,
     SharePlatform Platform,
-    string? Creator = null,
+    [StringLength(160)] string? Creator = null,
     string? Description = null,
     DateTimeOffset? PublishedAt = null,
     DateTimeOffset? SharedAt = null,
@@ -212,11 +213,11 @@ public sealed record CreateShareRequest(
     IReadOnlyList<ShareBackupSourceRequest>? BackupSources = null);
 
 public sealed record UpdateShareRequest(
-    string Title,
-    string OriginalUrl,
+    [Required, StringLength(300)] string Title,
+    [Required, StringLength(2048)] string OriginalUrl,
     ShareContentType ContentType,
     SharePlatform Platform,
-    string? Creator = null,
+    [StringLength(160)] string? Creator = null,
     string? Description = null,
     DateTimeOffset? PublishedAt = null,
     DateTimeOffset? SharedAt = null,
@@ -225,8 +226,8 @@ public sealed record UpdateShareRequest(
 
 public sealed record ShareBackupSourceRequest(
     ShareBackupAccessMethod AccessMethod,
-    string BackupUrl,
-    int Priority = 0);
+    [Required, StringLength(2048)] string BackupUrl,
+    [Range(0, int.MaxValue)] int Priority = 0);
 
 public sealed record ShareDto(
     Guid Uid,
