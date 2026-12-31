@@ -8,4 +8,5 @@ export * from './DevelopmentPlanApi';
 export * from './FavoriteApi';
 export * from './FileApi';
 export * from './TagApi';
+export * from './ShareApi';
 export * from './TodoApi';
