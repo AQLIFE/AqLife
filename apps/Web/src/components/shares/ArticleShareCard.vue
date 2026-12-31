@@ -1,7 +1,15 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import type { ShareDto } from '@aqlife/api-contract'
 
-defineProps<{ share: ShareDto }>()
+const props = defineProps<{ share: ShareDto }>()
+const coverFailed = ref(false)
+const coverBroken = ref(false)
+const coverUrl = computed(() => coverFailed.value ? props.share.coverSourceUrl || '' : props.share.coverUrl || props.share.coverSourceUrl || '')
+function handleCoverError() {
+  if (!coverFailed.value && props.share.coverUrl && props.share.coverSourceUrl && props.share.coverUrl !== props.share.coverSourceUrl) coverFailed.value = true
+  else coverBroken.value = true
+}
 
 function formatDate(value?: Date) {
   if (!value) return ''
@@ -13,7 +21,7 @@ function formatDate(value?: Date) {
 <template>
   <article class="article-share-card">
     <a class="article-cover" :href="share.originalUrl || '#'" target="_blank" rel="noopener noreferrer">
-      <img v-if="share.coverUrl || share.coverSourceUrl" :src="share.coverUrl || share.coverSourceUrl || ''" :alt="share.title || '文章封面'" loading="lazy" />
+      <img v-if="coverUrl && !coverBroken" :src="coverUrl" :alt="share.title || '文章封面'" loading="lazy" @error="handleCoverError" />
       <span v-else class="cover-placeholder">READING NOTES</span>
       <span class="article-type">ARTICLE</span>
     </a>
