@@ -69,7 +69,7 @@ function isVideoType(value?: string | null) {
 }
 
 function isImageFile(file: UnreferencedFileDto) {
-  return /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp|ico)$/i.test(file.fileName ?? file.extension ?? '')
+  return /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp|ico)$/i.test(`${file.fileName ?? ''}${file.extension ?? ''}`)
 }
 
 function isImageObject(item: StorageOrphanObjectDto) {
