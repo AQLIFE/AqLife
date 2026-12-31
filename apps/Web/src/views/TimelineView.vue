@@ -33,7 +33,7 @@
           </div>
 
           <div class="day-cards upper">
-            <div v-for="(group, groupIndex) in day.upperGroups" :key="group[0]?.key || groupIndex" class="event-slot" :class="{ 'is-music-group': group.length > 1 }">
+            <div v-for="(group, groupIndex) in day.upperGroups" :key="group[0]?.key || groupIndex" class="event-slot" :class="{ 'is-music-group': group[0]?.kind === 'share' && group[0]?.share?.contentType === 0 }">
               <template v-for="event in group" :key="event.key"><BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
                             <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
