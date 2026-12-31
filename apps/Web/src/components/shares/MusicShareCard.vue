@@ -39,8 +39,8 @@ function formatDate(value?: Date) {
 
 <style scoped>
 .music-share-card{display:flex;height:100%;min-height:190px;flex-direction:column;justify-content:space-between;overflow:hidden;border:1px solid var(--app-border);border-radius:12px;background:linear-gradient(145deg,var(--app-surface),var(--app-surface-muted));box-shadow:var(--app-shadow-sm)}
-.music-main{display:flex;min-width:0;align-items:center;gap:14px;padding:17px 15px 12px;color:inherit;text-decoration:none}
-.album-art{position:relative;width:112px;height:112px;flex:0 0 112px;overflow:hidden;border-radius:10px;background:var(--app-accent-soft);box-shadow:0 7px 18px rgb(0 0 0 / 12%)}
+.music-main{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:16px;padding:17px 15px 14px;color:inherit;text-decoration:none}
+.album-art{position:relative;width:120px;height:120px;flex:0 0 120px;overflow:hidden;border-radius:10px;background:var(--app-accent-soft);box-shadow:0 7px 18px rgb(0 0 0 / 12%)}
 .album-art img{width:100%;height:100%;object-fit:cover}.music-disc{display:grid;width:100%;height:100%;place-items:center;color:var(--app-accent);font-size:48px}
 .play-mark{position:absolute;right:7px;bottom:7px;display:grid;width:27px;height:27px;place-items:center;border:1px solid rgb(255 255 255 / 55%);border-radius:50%;background:rgb(20 30 25 / 68%);color:white;font-size:10px}
 .music-info{min-width:0;flex:1 1 auto}.music-kicker{display:flex;align-items:center;gap:7px;color:var(--app-accent);font-size:8px;font-weight:850;letter-spacing:.16em}.equalizer{font-size:9px;letter-spacing:-2px}
