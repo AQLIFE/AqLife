@@ -1,13 +1,14 @@
 using AqLife.Domain.Entities.Share;
+using System.ComponentModel.DataAnnotations;
 
 namespace AqLife.Application.Share;
 
 public sealed record CreateShareRequest(
-    string Title,
-    string OriginalUrl,
+    [Required, StringLength(300)] string Title,
+    [Required, StringLength(2048)] string OriginalUrl,
     ShareContentType ContentType,
     SharePlatform Platform,
-    string? Creator = null,
+    [StringLength(160)] string? Creator = null,
     string? Description = null,
     DateTimeOffset? PublishedAt = null,
     DateTimeOffset? SharedAt = null,
@@ -29,8 +30,8 @@ public sealed record UpdateShareRequest(
 
 public sealed record ShareBackupSourceInput(
     ShareBackupAccessMethod AccessMethod,
-    string BackupUrl,
-    int Priority = 0);
+    [Required, StringLength(2048)] string BackupUrl,
+    [Range(0, int.MaxValue)] int Priority = 0);
 
 public sealed record ShareDto(
     Guid Uid,
