@@ -29,7 +29,13 @@ public static class InfrastructureExtensions
     {
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppStorage>());
         services.AddHttpClient("ShareMetadata", client => client.Timeout = TimeSpan.FromSeconds(8))
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler\n            {\n                AllowAutoRedirect = false,\n                AutomaticDecompression = System.Net.DecompressionMethods.GZip\n                    | System.Net.DecompressionMethods.Deflate\n                    | System.Net.DecompressionMethods.Brotli\n            });
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                AutomaticDecompression = System.Net.DecompressionMethods.GZip
+                    | System.Net.DecompressionMethods.Deflate
+                    | System.Net.DecompressionMethods.Brotli
+            });
         services.AddScoped<IShareMetadataResolver, HttpShareMetadataResolver>();
         services.AddScoped(typeof(IEntityExistenceChecker<>), typeof(EfEntityExistenceChecker<>));
         services.AddScoped<IAccountQuerySource>(sp => sp.GetRequiredService<AppStorage>());
