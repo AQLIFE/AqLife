@@ -1,5 +1,5 @@
 ﻿using AqLife.Application.Abstractions.Contracts.File;
-using AqLife.Application.Share;
+using AqLife.Application.Abstractions.Contracts.Share;
 using AqLife.Infrastructure.Share;
 using Amazon.Runtime;
 using Amazon.S3;
