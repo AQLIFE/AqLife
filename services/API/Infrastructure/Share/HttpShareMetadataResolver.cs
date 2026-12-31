@@ -40,13 +40,11 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
-            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9");
-
             var client = httpClientFactory.CreateClient(ClientName);
-            using var response = await client.SendAsync(
-                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            var (response, finalUri) = await SendWithSafeRedirectsAsync(client, uri, cancellationToken);
+            using (response)
+            {
+                uri = finalUri;
 
             // Redirects are intentionally not followed. This keeps the initial implementation
             // within the explicit host allowlist until redirect-by-redirect validation is added.
@@ -88,6 +86,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                 true,
                 resolved,
                 resolved ? null : "已识别平台，但页面未提供可读取的公开元数据，请手动补充。");
+            }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -102,6 +101,41 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             return EmptyPreview(uri, contentType, platform, ex.Message);
         }
     }
+
+    private async Task<(HttpResponseMessage Response, Uri FinalUri)> SendWithSafeRedirectsAsync(
+        HttpClient client, Uri initialUri, CancellationToken cancellationToken)
+    {
+        var currentUri = initialUri;
+
+        for (var hop = 0; hop <= 3; hop++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
+            request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
+            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9");
+
+            var response = await client.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+            if (!IsRedirect(response.StatusCode) || response.Headers.Location is null)
+                return (response, currentUri);
+
+            if (hop == 3 || !Uri.TryCreate(currentUri, response.Headers.Location, out var nextUri)
+                || !IsAllowedPlatformUri(nextUri))
+                return (response, currentUri);
+
+            response.Dispose();
+            currentUri = nextUri;
+        }
+
+        throw new InvalidOperationException("Unexpected redirect processing state.");
+    }
+
+    private static bool IsAllowedPlatformUri(Uri uri)
+        => uri.IsAbsoluteUri
+           && uri.Scheme == Uri.UriSchemeHttps
+           && uri.IsDefaultPort
+           && string.IsNullOrEmpty(uri.UserInfo)
+           && IdentifyPlatform(uri.Host).Supported;
 
     private static ShareMetadataPreview EmptyPreview(
         Uri uri, ShareContentType contentType, SharePlatform platform, string message)
@@ -122,7 +156,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             return (ShareContentType.Music, SharePlatform.NeteaseMusic, true);
         if (host is "cnblogs.com" or "www.cnblogs.com")
             return (ShareContentType.Article, SharePlatform.Cnblogs, true);
-        if (host is "bilibili.com" or "www.bilibili.com" or "m.bilibili.com")
+        if (host is "bilibili.com" or "www.bilibili.com" or "m.bilibili.com" or "b23.tv")
             return (ShareContentType.Video, SharePlatform.Bilibili, true);
         if (host is "x.com" or "www.x.com" or "twitter.com" or "www.twitter.com")
             return (ShareContentType.Video, SharePlatform.X, true);
