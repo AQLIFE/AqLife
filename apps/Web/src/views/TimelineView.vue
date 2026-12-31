@@ -272,7 +272,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .day-cards{position:absolute;left:120px;right:8px;height:calc(50% - 34px);display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
 .day-cards.upper{top:14px}.day-cards.lower{bottom:14px}
 .event-slot{min-width:0;height:100%;flex:0 1 calc((100% - 18px)/3)}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:15px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:9px 0 6px;font-size:14px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:11px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
-.favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:190px;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
+.favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:0;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
 .favorite-card{display:flex;flex-direction:column;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .favorite-card:hover{transform:translateY(-2px);border-color:var(--app-accent)}
 .favorite-card:focus-visible{outline:2px solid var(--app-accent);outline-offset:3px}
