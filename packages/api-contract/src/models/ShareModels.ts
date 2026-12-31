@@ -82,3 +82,42 @@ export interface ShareMetadataPreview {
   metadataResolved: boolean
   message?: string | null
 }
+
+export function ShareBackupSourceDtoFromJSON(json: any): ShareBackupSourceDto {
+  return {
+    uid: json.uid,
+    shareId: json.shareId,
+    accessMethod: json.accessMethod,
+    backupUrl: json.backupUrl,
+    priority: json.priority,
+    createdAt: json.createdAt == null ? json.createdAt : new Date(json.createdAt),
+    updatedAt: json.updatedAt == null ? json.updatedAt : new Date(json.updatedAt),
+  }
+}
+
+export function ShareDtoFromJSON(json: any): ShareDto {
+  return {
+    uid: json.uid,
+    title: json.title,
+    creator: json.creator,
+    contentType: json.contentType,
+    platform: json.platform,
+    originalUrl: json.originalUrl,
+    sharedAt: new Date(json.sharedAt),
+    publishedAt: json.publishedAt == null ? json.publishedAt : new Date(json.publishedAt),
+    description: json.description,
+    coverUrl: json.coverUrl,
+    coverSourceUrl: json.coverSourceUrl,
+    coverUpdatedAt: json.coverUpdatedAt == null ? json.coverUpdatedAt : new Date(json.coverUpdatedAt),
+    createdAt: new Date(json.createdAt),
+    updatedAt: new Date(json.updatedAt),
+    backupSources: (json.backupSources ?? []).map(ShareBackupSourceDtoFromJSON),
+  }
+}
+
+export function ShareMetadataPreviewFromJSON(json: any): ShareMetadataPreview {
+  return {
+    ...json,
+    publishedAt: json.publishedAt == null ? json.publishedAt : new Date(json.publishedAt),
+  }
+}
