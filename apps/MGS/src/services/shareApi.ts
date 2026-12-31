@@ -1,50 +1,33 @@
 import { tokenStore } from '@aqlife/api-client'
 import { apiConfiguration } from '@/services/api'
 
-export type ShareContentType = 0 | 1 | 2
-export type SharePlatform = 0 | 1 | 2 | 3 | 4 | 5 | 6
-export type ShareBackupAccessMethod = 0 | 1 | 2
+import type {
+  ShareBackupAccessMethod,
+  ShareBackupSourceDto,
+  ShareContentType,
+  ShareDto,
+  ShareMetadataPreview as ShareMetadataPreviewContract,
+  SharePlatform,
+} from '@aqlife/api-contract'
 
-export interface ShareBackupSource {
-  uid: string
-  shareId: string
-  accessMethod: ShareBackupAccessMethod
-  backupUrl: string
-  priority: number
+export type { ShareContentType, SharePlatform, ShareBackupAccessMethod }
+
+export type ShareBackupSource = Omit<ShareBackupSourceDto, 'createdAt' | 'updatedAt'> & {
   createdAt: string
   updatedAt: string
 }
 
-export interface ShareItem {
-  uid: string
-  title: string
-  creator?: string | null
-  contentType: ShareContentType
-  platform: SharePlatform
-  originalUrl: string
+export type ShareItem = Omit<ShareDto, 'sharedAt' | 'publishedAt' | 'coverUpdatedAt' | 'createdAt' | 'updatedAt' | 'backupSources'> & {
   sharedAt: string
   publishedAt?: string | null
-  description?: string | null
-  coverUrl?: string | null
-  coverSourceUrl?: string | null
   coverUpdatedAt?: string | null
   createdAt: string
   updatedAt: string
   backupSources: ShareBackupSource[]
 }
 
-export interface ShareMetadataPreview {
-  originalUrl: string
-  contentType: ShareContentType
-  platform: SharePlatform
-  title?: string | null
-  creator?: string | null
-  description?: string | null
+export type ShareMetadataPreview = Omit<ShareMetadataPreviewContract, 'publishedAt'> & {
   publishedAt?: string | null
-  coverUrl?: string | null
-  isSupportedPlatform: boolean
-  metadataResolved: boolean
-  message?: string | null
 }
 
 export interface ShareInput {
