@@ -70,8 +70,12 @@ namespace AqLife.Infrastructure.FileStorage
 
                 foreach (var item in response.S3Objects ?? [])
                 {
-                    var modifiedAt = DateTime.SpecifyKind(item.LastModified, DateTimeKind.Utc);
-                    objects.Add(new FileStorageObject(item.Key, item.Size, new DateTimeOffset(modifiedAt)));
+                    var lastModified = item.LastModified
+                        ?? throw new InvalidDataException($"R2 对象 {item.Key} 缺少最后修改时间。");
+                    var size = item.Size
+                        ?? throw new InvalidDataException($"R2 对象 {item.Key} 缺少文件大小。");
+                    var modifiedAt = DateTime.SpecifyKind(lastModified, DateTimeKind.Utc);
+                    objects.Add(new FileStorageObject(item.Key, size, new DateTimeOffset(modifiedAt)));
                 }
 
                 continuationToken = response.IsTruncated == true
