@@ -45,6 +45,12 @@ const saving = ref(false)
 const resolving = ref(false)
 const dialogVisible = ref(false)
 const backupDialogVisible = ref(false)
+const backupEditDialogVisible = ref(false)
+const editingBackupSource = ref<ShareBackupSource | null>(null)
+const page = ref(1)
+const pageSize = 20
+const hasNextPage = ref(false)
+const backupEditForm = reactive<ShareBackupInput>({ accessMethod: 2, backupUrl: '', priority: 0 })
 const editing = ref<ShareItem | null>(null)
 const backupTarget = ref<ShareItem | null>(null)
 const keyword = ref('')
@@ -75,6 +81,7 @@ let latestLoad = 0
 
 watch([keyword, contentFilter, platformFilter], () => {
   if (filterTimer) clearTimeout(filterTimer)
+  page.value = 1
   filterTimer = setTimeout(() => {
     void loadData()
   }, 250)
@@ -296,6 +303,7 @@ async function remove(item: ShareItem) {
     )
     await shareApi.remove(item.uid)
     ElMessage.success('分享内容已删除')
+    if (items.value.length === 1 && page.value > 1) page.value -= 1
     await loadData()
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
@@ -337,28 +345,42 @@ async function addBackupSource() {
   }
 }
 
-async function editBackupSource(source: ShareBackupSource) {
+function editBackupSource(source: ShareBackupSource) {
+  editingBackupSource.value = source
+  backupEditForm.accessMethod = source.accessMethod
+  backupEditForm.backupUrl = source.backupUrl
+  backupEditForm.priority = source.priority
+  backupEditDialogVisible.value = true
+}
+
+async function saveBackupSourceEdit() {
   const target = backupTarget.value
-  if (!target?.uid) return
+  const source = editingBackupSource.value
+  if (!target?.uid || !source?.uid) return
+  if (!isHttpUrl(backupEditForm.backupUrl.trim())) {
+    ElMessage.warning('请填写有效的 HTTP / HTTPS 备用来源 URL')
+    return
+  }
+  const priority = Number(backupEditForm.priority)
+  if (!Number.isInteger(priority) || priority < 0) {
+    ElMessage.warning('优先级必须是大于或等于 0 的整数')
+    return
+  }
+  saving.value = true
   try {
-    const result = await ElMessageBox.prompt('修改备用来源地址', '编辑备用来源', {
-      inputValue: source.backupUrl,
-      inputPattern: /^https?:\/\//i,
-      inputErrorMessage: '请输入有效的 HTTP / HTTPS URL',
-      confirmButtonText: '保存',
-      cancelButtonText: '取消',
-    })
     await shareApi.updateBackup(target.uid, source.uid, {
-      accessMethod: source.accessMethod,
-      backupUrl: result.value.trim(),
-      priority: source.priority,
+      accessMethod: backupEditForm.accessMethod,
+      backupUrl: backupEditForm.backupUrl.trim(),
+      priority,
     })
     ElMessage.success('备用来源已更新')
+    backupEditDialogVisible.value = false
     await loadData()
     backupTarget.value = items.value.find(item => item.uid === target.uid) ?? null
   } catch (error) {
-    if (error === 'cancel' || error === 'close') return
     ElMessage.error(error instanceof Error ? error.message : '更新备用来源失败')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -383,13 +405,18 @@ async function loadData() {
   const requestId = ++latestLoad
   loading.value = true
   try {
+    // Fetch one extra record to determine whether a next page exists.
     const result = await shareApi.list({
       contentType: contentFilter.value === '' ? undefined : contentFilter.value,
       platform: platformFilter.value === '' ? undefined : platformFilter.value,
       keyword: keyword.value.trim() || undefined,
-      take: 100,
+      skip: (page.value - 1) * pageSize,
+      take: pageSize + 1,
     })
-    if (requestId === latestLoad) items.value = result
+    if (requestId === latestLoad) {
+      items.value = result.slice(0, pageSize)
+      hasNextPage.value = result.length > pageSize
+    }
   } catch (error) {
     if (requestId === latestLoad) {
       ElMessage.error(error instanceof Error ? error.message : '分享列表加载失败')
@@ -397,6 +424,12 @@ async function loadData() {
   } finally {
     if (requestId === latestLoad) loading.value = false
   }
+}
+
+async function changePage(nextPage: number) {
+  if (nextPage < 1 || nextPage === page.value || (nextPage > page.value && !hasNextPage.value)) return
+  page.value = nextPage
+  await loadData()
 }
 
 onBeforeMount(loadData)
@@ -453,6 +486,13 @@ onBeforeMount(loadData)
           </div>
         </article>
         <ElEmpty v-if="!loading && filteredItems.length === 0" description="暂无分享内容，点击“新增分享”开始添加" />
+      </div>
+      <div v-if="items.length > 0 || page > 1" class="share-pagination">
+        <span class="pagination-info">每页 {{ pageSize }} 条 · 第 {{ page }} 页</span>
+        <div class="pagination-actions">
+          <ElButton :disabled="page <= 1 || loading" @click="changePage(page - 1)">上一页</ElButton>
+          <ElButton :disabled="!hasNextPage || loading" @click="changePage(page + 1)">下一页</ElButton>
+        </div>
       </div>
     </MgsPageContainer>
 
@@ -564,12 +604,36 @@ onBeforeMount(loadData)
         </div>
       </div>
     </ElDialog>
+
+    <ElDialog v-model="backupEditDialogVisible" title="编辑备用来源" width="min(520px, 92vw)" destroy-on-close>
+      <ElForm label-position="top" class="share-form">
+        <ElFormItem label="访问方式" required>
+          <ElSelect v-model="backupEditForm.accessMethod" class="full-width">
+            <ElOption v-for="method in backupMethods" :key="method.value" :label="method.label" :value="method.value" />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem label="备用来源 URL" required>
+          <ElInput v-model="backupEditForm.backupUrl" clearable />
+        </ElFormItem>
+        <ElFormItem label="优先级" required>
+          <ElInput v-model.number="backupEditForm.priority" type="number" min="0" />
+          <div class="field-hint">数字越小，尝试顺序越靠前；必须是大于或等于 0 的整数。</div>
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="backupEditDialogVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="saving" @click="saveBackupSourceEdit">保存修改</ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
 <style scoped>
 .share-view { min-height:100%;display:flex;flex-direction:column;gap:0; }
 .share-container { flex:1;min-height:0; }
+.share-pagination { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 2px 4px; }
+.pagination-info { color:var(--mgs-muted);font-size:13px; }
+.pagination-actions { display:flex;gap:8px; }
 .filter-select { width:150px; }
 .share-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-content:start; }
 .share-card { min-width:0;overflow:hidden;border:1px solid var(--mgs-border);border-radius:12px;background:var(--mgs-surface);transition:box-shadow .16s ease,transform .16s ease; }
