@@ -43,6 +43,10 @@ export interface BlogMediaReferenceDto {
      * 
      */
     isRegisteredFile?: boolean;
+    /**
+     * 
+     */
+    previewUrl?: string | null;
 }
 
 /**
@@ -68,6 +72,7 @@ export function BlogMediaReferenceDtoFromJSONTyped(json: any, ignoreDiscriminato
         'sourceUrl': json['sourceUrl'] === undefined ? undefined : json['sourceUrl'] === null ? null : json['sourceUrl'],
         'fileUid': json['fileUid'] === undefined ? undefined : json['fileUid'] === null ? null : json['fileUid'],
         'isRegisteredFile': json['isRegisteredFile'] == null ? undefined : json['isRegisteredFile'],
+        'previewUrl': json['previewUrl'] === undefined ? undefined : json['previewUrl'] === null ? null : json['previewUrl'],
     };
 }
 
@@ -88,6 +93,7 @@ export function BlogMediaReferenceDtoToJSONTyped(value?: BlogMediaReferenceDto |
         'sourceUrl': value['sourceUrl'],
         'fileUid': value['fileUid'],
         'isRegisteredFile': value['isRegisteredFile'],
+        'previewUrl': value['previewUrl'],
     };
 }
 

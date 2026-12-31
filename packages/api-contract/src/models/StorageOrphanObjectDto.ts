@@ -35,6 +35,10 @@ export interface StorageOrphanObjectDto {
      * 
      */
     isRecentUpload?: boolean;
+    /**
+     * 
+     */
+    previewUrl?: string | null;
 }
 
 /**
@@ -58,6 +62,7 @@ export function StorageOrphanObjectDtoFromJSONTyped(json: any, ignoreDiscriminat
         'size': json['size'] == null ? undefined : json['size'],
         'lastModified': json['lastModified'] === undefined ? undefined : json['lastModified'] === null ? null : (parseDateTime(json['lastModified'])),
         'isRecentUpload': json['isRecentUpload'] == null ? undefined : json['isRecentUpload'],
+        'previewUrl': json['previewUrl'] === undefined ? undefined : json['previewUrl'] === null ? null : json['previewUrl'],
     };
 }
 
@@ -76,6 +81,7 @@ export function StorageOrphanObjectDtoToJSONTyped(value?: StorageOrphanObjectDto
         'size': value['size'],
         'lastModified': value['lastModified'] == null ? value['lastModified'] : serializeDateTime(value['lastModified']),
         'isRecentUpload': value['isRecentUpload'],
+        'previewUrl': value['previewUrl'],
     };
 }
 

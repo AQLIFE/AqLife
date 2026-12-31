@@ -10,6 +10,7 @@ Name | Type
 `size` | number
 `lastModified` | Date
 `isRecentUpload` | boolean
+`previewUrl` | string
 
 ## Example
 
@@ -22,6 +23,7 @@ const example = {
   "size": null,
   "lastModified": null,
   "isRecentUpload": null,
+  "previewUrl": null,
 } satisfies StorageOrphanObjectDto
 
 console.log(example)

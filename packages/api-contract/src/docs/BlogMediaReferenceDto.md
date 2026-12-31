@@ -12,6 +12,7 @@ Name | Type
 `sourceUrl` | string
 `fileUid` | string
 `isRegisteredFile` | boolean
+`previewUrl` | string
 
 ## Example
 
@@ -26,6 +27,7 @@ const example = {
   "sourceUrl": null,
   "fileUid": null,
   "isRegisteredFile": null,
+  "previewUrl": null,
 } satisfies BlogMediaReferenceDto
 
 console.log(example)

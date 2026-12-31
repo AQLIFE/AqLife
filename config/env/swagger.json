@@ -4244,6 +4244,12 @@
           },
           "isRegisteredFile": {
             "type": "boolean"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -5908,6 +5914,12 @@
           },
           "isRecentUpload": {
             "type": "boolean"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
