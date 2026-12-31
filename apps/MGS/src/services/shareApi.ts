@@ -1,14 +1,13 @@
-import { tokenStore } from '@aqlife/api-client'
-import { apiConfiguration } from '@/services/api'
-
-import type {
-  ShareBackupAccessMethod,
-  ShareBackupSourceDto,
-  ShareContentType,
-  ShareDto,
-  ShareMetadataPreview as ShareMetadataPreviewContract,
-  SharePlatform,
+import {
+  ShareApi,
+  type ShareBackupAccessMethod,
+  type ShareBackupSourceDto,
+  type ShareContentType,
+  type ShareDto,
+  type ShareMetadataPreview as ShareMetadataPreviewContract,
+  type SharePlatform,
 } from '@aqlife/api-contract'
+import { apiConfiguration } from '@/services/api'
 
 export type { ShareContentType, SharePlatform, ShareBackupAccessMethod }
 
@@ -49,77 +48,63 @@ export interface ShareBackupInput {
   priority: number
 }
 
-const basePath = apiConfiguration.basePath.replace(/\/+$/, '')
+const api = new ShareApi(apiConfiguration)
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
-  if (init.body != null && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-  const token = tokenStore.get()
-  if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+function dateToString(value?: Date | null): string | null | undefined {
+  return value == null ? value : value.toISOString()
+}
 
-  const response = await fetch(`${basePath}/api/Share${path}`, {
-    ...init,
-    headers,
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    if (response.status === 401) {
-      tokenStore.clear()
-      if (window.location.pathname !== '/login') window.location.assign('/login')
-    } else if (response.status === 403) {
-      tokenStore.clear()
-    }
-    let message = `请求失败（HTTP ${response.status}）`
-    try {
-      const body = await response.json() as { detail?: string; title?: string; message?: string; errors?: Record<string, string[]> }
-      message = body.detail || body.message || body.title || (body as { error?: string }).error || Object.values(body.errors ?? {}).flat().join('；') || message
-    } catch {
-      const text = await response.text().catch(() => '')
-      if (text) message = text
-    }
-    throw new Error(message)
+function mapBackupSource(source: ShareBackupSourceDto): ShareBackupSource {
+  return {
+    ...source,
+    createdAt: source.createdAt.toISOString(),
+    updatedAt: source.updatedAt.toISOString(),
   }
+}
 
-  if (response.status === 204) return undefined as T
-  const contentType = response.headers.get('content-type') ?? ''
-  if (contentType.includes('application/json')) return await response.json() as T
-  return undefined as T
+function mapShare(item: ShareDto): ShareItem {
+  return {
+    ...item,
+    sharedAt: item.sharedAt.toISOString(),
+    publishedAt: dateToString(item.publishedAt),
+    coverUpdatedAt: dateToString(item.coverUpdatedAt),
+    createdAt: item.createdAt.toISOString(),
+    updatedAt: item.updatedAt.toISOString(),
+    backupSources: (item.backupSources ?? []).map(mapBackupSource),
+  }
+}
+
+function mapMetadata(preview: ShareMetadataPreviewContract): ShareMetadataPreview {
+  return { ...preview, publishedAt: dateToString(preview.publishedAt) }
 }
 
 export const shareApi = {
-  list(params: { contentType?: ShareContentType | null; platform?: SharePlatform | null; keyword?: string; skip?: number; take?: number } = {}) {
-    const query = new URLSearchParams()
-    if (params.contentType != null) query.set('contentType', String(params.contentType))
-    if (params.platform != null) query.set('platform', String(params.platform))
-    if (params.keyword?.trim()) query.set('keyword', params.keyword.trim())
-    query.set('skip', String(params.skip ?? 0))
-    query.set('take', String(params.take ?? 100))
-    return request<ShareItem[]>(`?${query.toString()}`)
+  async list(params: { contentType?: ShareContentType | null; platform?: SharePlatform | null; keyword?: string; skip?: number; take?: number } = {}) {
+    const result = await api.apiShareGet(params)
+    return result.map(mapShare)
   },
-  resolveUrl(url: string) {
-    return request<ShareMetadataPreview>('/resolve-url', { method: 'POST', body: JSON.stringify({ url }) })
+  async resolveUrl(url: string) {
+    return mapMetadata(await api.apiShareResolveUrl({ resolveShareUrlRequest: { url } }))
   },
-  get(uid: string) {
-    return request<ShareItem>(`/${encodeURIComponent(uid)}`)
+  async get(uid: string) {
+    return mapShare(await api.apiShareGetById({ uid }))
   },
   create(payload: ShareInput & { backupSources?: ShareBackupInput[] }) {
-    return request<string>('', { method: 'POST', body: JSON.stringify(payload) })
+    return api.apiSharePost({ createShareRequest: payload })
   },
   update(uid: string, payload: ShareInput) {
-    return request<void>(`/${encodeURIComponent(uid)}`, { method: 'PUT', body: JSON.stringify(payload) })
+    return api.apiSharePut({ uid, updateShareRequest: payload })
   },
-  remove(uid: string) {
-    return request<void>(`/${encodeURIComponent(uid)}`, { method: 'DELETE' })
+  async remove(uid: string) {
+    await api.apiShareDelete({ uid })
   },
   addBackup(uid: string, payload: ShareBackupInput) {
-    return request<unknown>(`/${encodeURIComponent(uid)}/backup-sources`, { method: 'POST', body: JSON.stringify(payload) })
+    return api.apiShareAddBackupSource({ uid, shareBackupSourceInput: payload })
   },
-  updateBackup(uid: string, sourceId: string, payload: ShareBackupInput) {
-    return request<void>(`/${encodeURIComponent(uid)}/backup-sources/${encodeURIComponent(sourceId)}`, { method: 'PUT', body: JSON.stringify(payload) })
+  async updateBackup(uid: string, sourceId: string, payload: ShareBackupInput) {
+    await api.apiShareUpdateBackupSource({ uid, sourceId, shareBackupSourceInput: payload })
   },
-  removeBackup(uid: string, sourceId: string) {
-    return request<void>(`/${encodeURIComponent(uid)}/backup-sources/${encodeURIComponent(sourceId)}`, { method: 'DELETE' })
+  async removeBackup(uid: string, sourceId: string) {
+    await api.apiShareDeleteBackupSource({ uid, sourceId })
   },
 }
