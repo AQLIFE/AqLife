@@ -6,7 +6,7 @@ import {
 } from 'element-plus'
 import { Delete, Edit, Plus, Refresh } from '@element-plus/icons-vue'
 import {
-  FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType,
+  FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, TagQueryType,
   type CategoryDto, type FavoriteDto, type FavoriteMediaInput, type FileDto, type TagDto,
 } from '@/api'
 import { apiConfiguration } from '@/services/api'
@@ -63,7 +63,7 @@ async function loadData() {
   try {
     const [favoriteResult, tagResult, fileResult, videoResult, categoryResult] = await Promise.all([
       favoriteApi.apiFavoriteGet({ page: 1, pageSize: 100 }),
-      tagApi.apiTagGet({ page: 1, pageSize: 100 }),
+      tagApi.apiTagGet({ page: 1, pageSize: 100, searchType: TagQueryType.Favorite }),
       fileApi.apiFileGet({ page: 1, pageSize: 100, scope: FileScope.Image }),
       fileApi.apiFileGet({ page: 1, pageSize: 100, scope: FileScope.Video }),
       categoryApi.apiCategoryGet({ searchType: CategoryQueryType.Favorite }),

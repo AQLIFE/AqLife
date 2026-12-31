@@ -1,0 +1,228 @@
+using AqLife.Application.Abstractions.Contracts.File;
+using AqLife.Application.Abstractions.Contracts.File.Storage;
+using AqLife.Application.Abstractions.Persistence.Modules;
+using AqLife.Shared.Options;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using System.Text.RegularExpressions;
+
+namespace AqLife.Application.File.Service;
+
+public sealed record StorageOrphanObjectDto(string Key, long Size, DateTimeOffset? LastModified, bool IsRecentUpload);
+public sealed record StorageOrphanReportDto(
+    DateTimeOffset ScannedAt, int StorageObjectCount, int DatabaseFileCount, int OrphanCount,
+    IReadOnlyCollection<StorageOrphanObjectDto> Orphans);
+public sealed record BlogMediaReferenceDto(
+    Guid BlogUid, string BlogTitle, string MediaType, string SourceUrl, Guid? FileUid, bool IsRegisteredFile);
+public sealed record BlogMediaScanErrorDto(Guid BlogUid, string BlogTitle, string Message);
+public sealed record BlogMediaScanReportDto(
+    DateTimeOffset ScannedAt, int BlogCount, int ReferenceCount,
+    IReadOnlyCollection<BlogMediaReferenceDto> References,
+    IReadOnlyCollection<BlogMediaScanErrorDto> Errors);
+
+/// <summary>Read-only maintenance scans. These operations never delete or modify storage objects.</summary>
+public sealed class FileMaintenanceService(
+    IFilePersistence persistence,
+    IFileStorage fileStorage,
+    IOptions<FilePolicyOption> filePolicy)
+{
+    private static readonly TimeSpan RecentUploadWindow = TimeSpan.FromMinutes(30);
+    private static readonly Regex MarkdownImage = new(@"!\[[^\]]*\]\(\s*<?(?<url>[^)\s>]+)>?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex MarkdownLink = new(@"(?<!!)\[[^\]]*\]\(\s*<?(?<url>[^)\s>]+)>?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlImage = new(@"<img\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlVideo = new(@"<(?:video|source)\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlVideoPoster = new(@"<video\b[^>]*?\bposter\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex HtmlFrame = new(@"<iframe\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".bmp", ".ico", ".tif", ".tiff" };
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { ".mp4", ".m4v", ".webm", ".mov", ".mkv", ".avi", ".ogv", ".mpeg", ".mpg", ".3gp" };
+
+    public async Task<StorageOrphanReportDto> FindOrphanedObjectsAsync(CancellationToken cancellationToken = default)
+    {
+        var databaseKeys = await persistence.Files
+            .Select(file => new { file.UID, file.Extension })
+            .ToListAsync(cancellationToken);
+        var registeredKeys = databaseKeys.Select(file => file.UID + file.Extension).ToHashSet(StringComparer.Ordinal);
+        var objects = await fileStorage.ListObjectsAsync(cancellationToken);
+        var scannedAt = DateTimeOffset.UtcNow;
+        var orphans = objects
+            .Where(item => !registeredKeys.Contains(item.Key))
+            .OrderBy(item => item.Key, StringComparer.Ordinal)
+            .Select(item => new StorageOrphanObjectDto(
+                item.Key, item.Size, item.LastModified,
+                item.LastModified is DateTimeOffset modifiedAt && scannedAt - modifiedAt < RecentUploadWindow))
+            .ToArray();
+
+        return new StorageOrphanReportDto(scannedAt, objects.Count, databaseKeys.Count, orphans.Length, orphans);
+    }
+
+    /// <summary>Manually scans every non-template blog and extracts image/video references from Markdown and HTML.</summary>
+    public async Task<BlogMediaScanReportDto> ScanBlogMediaAsync(CancellationToken cancellationToken = default)
+    {
+        var blogs = await persistence.Files
+            .Where(file => !file.IsTemplate && filePolicy.Value.AllowedBlogExtensions.Contains(file.Extension))
+            .Select(file => new BlogScanSource(file.UID, file.FileName, file.Extension))
+            .ToListAsync(cancellationToken);
+        var registeredFiles = await persistence.Files
+            .Select(file => new { file.UID, file.Extension })
+            .ToDictionaryAsync(file => file.UID, file => file.Extension, cancellationToken);
+
+        var references = new List<BlogMediaReferenceDto>();
+        var errors = new List<BlogMediaScanErrorDto>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var blog in blogs)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var storageKey = blog.Uid + blog.Extension;
+                await using var stream = await fileStorage.OpenReadAsync(storageKey, cancellationToken);
+                using var reader = new StreamReader(stream);
+                var markdown = await reader.ReadToEndAsync(cancellationToken);
+
+                var extracted = new List<(string MediaType, string Url)>();
+                foreach (Match match in MarkdownImage.Matches(markdown))
+                {
+                    var sourceUrl = NormalizeSource(match.Groups["url"].Value);
+                    if (!string.IsNullOrWhiteSpace(sourceUrl))
+                        extracted.Add((GetMediaTypeFromSource(sourceUrl, registeredFiles) ?? "Image", sourceUrl));
+                }
+
+                AddMatches(extracted, HtmlImage, markdown, "Image");
+                AddMatches(extracted, HtmlVideo, markdown, "Video");
+                AddMatches(extracted, HtmlVideoPoster, markdown, "Image");
+                AddMatches(extracted, HtmlFrame, markdown, "Video");
+
+                foreach (Match match in MarkdownLink.Matches(markdown))
+                {
+                    var sourceUrl = NormalizeSource(match.Groups["url"].Value);
+                    if (GetMediaTypeFromSource(sourceUrl, registeredFiles) == "Video")
+                        extracted.Add(("Video", sourceUrl));
+                }
+
+                foreach (var (mediaType, sourceUrl) in extracted)
+                {
+                    if (string.IsNullOrWhiteSpace(sourceUrl)
+                        || sourceUrl.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+                        || sourceUrl.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (!seen.Add($"{blog.Uid:D}|{mediaType}|{sourceUrl}"))
+                        continue;
+
+                    var fileUid = TryGetFileUid(sourceUrl);
+                    references.Add(new BlogMediaReferenceDto(
+                        blog.Uid, blog.FileName + blog.Extension, mediaType, sourceUrl, fileUid,
+                        fileUid is Guid id && registeredFiles.ContainsKey(id)));
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                errors.Add(new BlogMediaScanErrorDto(blog.Uid, blog.FileName + blog.Extension, exception.Message));
+            }
+        }
+
+        return new BlogMediaScanReportDto(
+            DateTimeOffset.UtcNow, blogs.Count, references.Count, references, errors);
+    }
+
+    /// <summary>
+    /// Checks Markdown references before deleting a media file. If any blog cannot be read,
+    /// the check fails closed so an unavailable article cannot cause a live asset to be removed.
+    /// </summary>
+    public async Task<bool> IsReferencedByBlogAsync(Guid fileUid, CancellationToken cancellationToken = default)
+    {
+        var extension = await persistence.Files
+            .Where(file => file.UID == fileUid)
+            .Select(file => file.Extension)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (extension is null || (!ImageExtensions.Contains(extension) && !VideoExtensions.Contains(extension)))
+            return false;
+
+        var report = await ScanBlogMediaAsync(cancellationToken);
+        if (report.Errors.Count > 0)
+            throw new InvalidOperationException("无法完整读取所有博文，已暂缓删除媒体文件以避免破坏现有引用。");
+
+        return report.References.Any(reference =>
+            reference.FileUid == fileUid && reference.IsRegisteredFile);
+    }
+
+    private static void AddMatches(ICollection<(string MediaType, string Url)> output, Regex regex, string content, string mediaType)
+    {
+        foreach (Match match in regex.Matches(content))
+        {
+            var sourceUrl = NormalizeSource(match.Groups["url"].Value);
+            if (!string.IsNullOrWhiteSpace(sourceUrl))
+                output.Add((mediaType, sourceUrl));
+        }
+    }
+
+    private static string NormalizeSource(string source)
+        => source.Trim().Trim('<', '>').Replace("&amp;", "&", StringComparison.OrdinalIgnoreCase);
+
+    private static string? GetMediaTypeFromSource(string source, IReadOnlyDictionary<Guid, string> registeredFiles)
+    {
+        var fileUid = TryGetFileUid(source);
+        if (fileUid is Guid id && registeredFiles.TryGetValue(id, out var registeredExtension))
+        {
+            var registeredType = GetMediaTypeFromExtension(registeredExtension);
+            if (registeredType is not null) return registeredType;
+        }
+
+        return GetMediaTypeFromExtension(source);
+    }
+
+    private static string? GetMediaTypeFromExtension(string source)
+    {
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
+            && !Uri.TryCreate(new Uri("https://aqlife.invalid/"), source, out uri))
+            return null;
+        var extension = Path.GetExtension(Uri.UnescapeDataString(uri.AbsolutePath));
+        if (VideoExtensions.Contains(extension)) return "Video";
+        if (ImageExtensions.Contains(extension)) return "Image";
+        return null;
+    }
+
+    private static Guid? TryGetFileUid(string source)
+    {
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
+            && !Uri.TryCreate(new Uri("https://aqlife.invalid/"), source, out uri))
+            return null;
+
+        foreach (var item in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = item.Split('=', 2);
+            if (pair.Length == 2
+                && (Uri.UnescapeDataString(pair[0]).Equals("uid", StringComparison.OrdinalIgnoreCase)
+                    || Uri.UnescapeDataString(pair[0]).Equals("fileId", StringComparison.OrdinalIgnoreCase))
+                && Guid.TryParse(Uri.UnescapeDataString(pair[1]), out var queryUid))
+                return queryUid;
+        }
+
+        foreach (var segment in uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Reverse())
+        {
+            var candidate = Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(segment));
+            if (Guid.TryParse(candidate, out var pathUid))
+                return pathUid;
+        }
+        return null;
+    }
+
+    private sealed record BlogScanSource(Guid Uid, string FileName, string Extension);
+}
+
+
+/// <summary>Protects media files referenced by Markdown or HTML inside blog articles.</summary>
+public sealed class BlogMediaFileReferenceProvider(FileMaintenanceService maintenanceService) : IFileReferenceProvider
+{
+    public Task<bool> IsReferencedAsync(Guid fileId, CancellationToken cancellationToken = default)
+        => maintenanceService.IsReferencedByBlogAsync(fileId, cancellationToken);
+}

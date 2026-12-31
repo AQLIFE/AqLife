@@ -50,6 +50,7 @@ export interface ApiTagGetRequest {
      * 
      */
     tag?: string;
+    searchType?: number;
     /**
      * 
      */
@@ -128,6 +129,10 @@ export class TagApi extends runtime.BaseAPI {
 
         if (requestParameters['tag'] != null) {
             queryParameters['Tag'] = requestParameters['tag'];
+        }
+
+        if (requestParameters['searchType'] != null) {
+            queryParameters['SearchType'] = requestParameters['searchType'];
         }
 
         if (requestParameters['page'] != null) {

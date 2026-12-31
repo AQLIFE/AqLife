@@ -31,6 +31,7 @@ export interface TagDto {
      * 
      */
     aliasName?: string | null;
+    count?: number;
 }
 
 /**
@@ -53,6 +54,7 @@ export function TagDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ta
         'uid': json['uid'] === undefined ? undefined : json['uid'] === null ? null : json['uid'],
         'name': json['name'] === undefined ? undefined : json['name'] === null ? null : json['name'],
         'aliasName': json['aliasName'] === undefined ? undefined : json['aliasName'] === null ? null : json['aliasName'],
+        'count': json['count'] === undefined ? undefined : json['count'] === null ? null : json['count'],
     };
 }
 
@@ -70,6 +72,7 @@ export function TagDtoToJSONTyped(value?: TagDto | null, ignoreDiscriminator: bo
         'uid': value['uid'],
         'name': value['name'],
         'aliasName': value['aliasName'],
+        'count': value['count'],
     };
 }
 
