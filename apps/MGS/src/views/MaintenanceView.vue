@@ -9,6 +9,7 @@ import {
 } from '@element-plus/icons-vue'
 import {
   MaintenanceApi,
+  type DeleteOrphanObjectItemResult,
   type DeleteUnreferencedFileItemResult,
   type BlogMediaReferenceDto,
   type BlogMediaScanReportDto,
@@ -25,6 +26,8 @@ const api = new MaintenanceApi(apiConfiguration)
 const storageReport = ref<StorageOrphanReportDto | null>(null)
 const mediaReport = ref<BlogMediaScanReportDto | null>(null)
 const unreferencedReport = ref<UnreferencedFileReportDto | null>(null)
+const selectedOrphans = ref<StorageOrphanObjectDto[]>([])
+const orphanDeleteResults = ref<DeleteOrphanObjectItemResult[]>([])
 const selectedFiles = ref<UnreferencedFileDto[]>([])
 const deleteResults = ref<DeleteUnreferencedFileItemResult[]>([])
 const activeRightTab = ref('media')
@@ -38,7 +41,8 @@ const hasCleanupLoaded = ref(false)
 const orphanObjects = computed(() => storageReport.value?.orphans ?? [])
 const mediaReferences = computed(() => mediaReport.value?.references ?? [])
 const mediaErrors = computed(() => mediaReport.value?.errors ?? [])
-const unreferencedFiles = computed(() => unreferencedReport.value?.files ?? [])
+const unreferencedFiles = computed(() => (unreferencedReport.value?.files ?? []).filter(file => !isMarkdownFile(file)))
+const selectedOrphanCount = computed(() => selectedOrphans.value.length)
 const selectedCount = computed(() => selectedFiles.value.length)
 const allSelected = computed(() => unreferencedFiles.value.length > 0 && selectedCount.value === unreferencedFiles.value.length)
 
@@ -68,6 +72,11 @@ function isVideoType(value?: string | null) {
   return /^(video|视频)/i.test(value ?? '')
 }
 
+function isMarkdownFile(file: UnreferencedFileDto) {
+  const name = `${file.fileName ?? ''}${file.extension ?? ''}`
+  return /\\.(md|markdown)$/i.test(name)
+}
+
 function isImageFile(file: UnreferencedFileDto) {
   return /\.(avif|bmp|gif|jpe?g|png|svg|tiff?|webp|ico)$/i.test(`${file.fileName ?? ''}${file.extension ?? ''}`)
 }
@@ -86,6 +95,7 @@ async function loadStorageOrphans() {
   storageLoading.value = true
   try {
     storageReport.value = await api.apiMaintenanceStorageOrphansGet()
+    selectedOrphans.value = []
     hasStorageLoaded.value = true
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '存储孤立文件扫描失败')
@@ -119,6 +129,24 @@ async function loadUnreferencedFiles() {
   }
 }
 
+function onOrphanSelectionChange(rows: StorageOrphanObjectDto[]) {
+  if (rows.length > 100) {
+    const table = orphanTableRef.value
+    const overflow = rows.slice(100)
+    overflow.forEach(row => table?.toggleRowSelection(row, false))
+    ElMessage.warning('单次最多选择 100 个对象，请分批删除。')
+    selectedOrphans.value = rows.slice(0, 100)
+    return
+  }
+  selectedOrphans.value = rows
+}
+
+function canSelectOrphan(row: StorageOrphanObjectDto) {
+  return selectedOrphans.value.length < 100 || selectedOrphans.value.some(item => item.key === row.key)
+}
+
+const orphanTableRef = ref<InstanceType<typeof ElTable>>()
+
 function onSelectionChange(rows: UnreferencedFileDto[]) {
   selectedFiles.value = rows
 }
@@ -136,6 +164,42 @@ function toggleSelectAll(checked: boolean | string | number) {
 }
 
 const unreferencedTableRef = ref<InstanceType<typeof ElTable>>()
+
+async function deleteSelectedOrphans() {
+  const keys = [...new Set(selectedOrphans.value.map(item => item.key).filter((key): key is string => !!key))]
+  if (!keys.length) return
+  if (keys.length > 100) {
+    ElMessage.warning('单次最多删除 100 个对象，请分批操作。')
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `即将请求删除 ${keys.length} 个存储对象。后端会再次检查对象是否仍未登记到数据库；如果发现数据库记录或对象已不存在，该对象将不会被删除。此操作不可撤销，是否继续？`,
+      '确认删除孤立对象',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消', distinguishCancelAndClose: true },
+    )
+  } catch {
+    return
+  }
+
+  deleteLoading.value = true
+  try {
+    const result = await api.apiMaintenanceStorageOrphansDeletePost({
+      deleteOrphanObjectsRequest: { keys },
+    })
+    orphanDeleteResults.value = result.results ?? []
+    const deleted = result.deletedCount ?? 0
+    const failed = orphanDeleteResults.value.filter(item => !item.deleted)
+    if (failed.length) ElMessage.warning(`已删除 ${deleted} 个，${failed.length} 个未删除；请查看结果明细。`)
+    else ElMessage.success(`成功删除 ${deleted} 个存储对象。`)
+    await loadStorageOrphans()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '孤立对象批量删除失败')
+  } finally {
+    deleteLoading.value = false
+  }
+}
 
 async function handleTabChange(name: string | number) {
   if (name === 'cleanup' && !hasCleanupLoaded.value) {
@@ -249,14 +313,25 @@ onBeforeMount(loadStorageOrphans)
             title="未发现孤立对象。"
           />
 
+          <div v-if="orphanObjects.length" class="cleanup-toolbar orphan-toolbar">
+            <div class="selection-tools">
+              <span>已选择 {{ selectedOrphanCount }} / {{ orphanObjects.length }} 项（单次最多 100 项）</span>
+            </div>
+            <div class="toolbar-actions">
+              <ElButton type="danger" :icon="Delete" :disabled="selectedOrphanCount === 0" :loading="deleteLoading" @click="deleteSelectedOrphans">删除所选</ElButton>
+            </div>
+          </div>
           <ElTable
             v-if="orphanObjects.length"
+            ref="orphanTableRef"
             :data="orphanObjects"
             v-loading="storageLoading"
             row-key="key"
             class="report-table"
             max-height="620"
+            @selection-change="onOrphanSelectionChange"
           >
+            <ElTableColumn type="selection" width="46" :selectable="canSelectOrphan" />
             <ElTableColumn label="预览" width="92" align="center">
               <template #default="{ row }: { row: StorageOrphanObjectDto }">
                 <ElImage
@@ -288,9 +363,18 @@ onBeforeMount(loadStorageOrphans)
           </ElTable>
           <ElEmpty v-else-if="storageReport && !storageLoading" description="没有孤立对象" :image-size="64" />
 
+          <div v-if="orphanDeleteResults.length" class="scan-errors delete-results">
+            <strong>最近一次删除结果</strong>
+            <div v-for="(item, index) in orphanDeleteResults" :key="`${item.key}-${index}`" class="delete-result-item">
+              <ElTag size="small" :type="item.deleted ? 'success' : 'danger'">{{ item.deleted ? '已删除' : '未删除' }}</ElTag>
+              <span class="result-uid">{{ item.key }}</span>
+              <span v-if="item.error" class="scan-error-item">{{ item.error }}</span>
+            </div>
+          </div>
+
           <template #footer>
             <div class="card-footer">
-              <span>只读检查，不会删除 R2 或本地存储对象。</span>
+              <span>删除前会由后端再次确认对象未登记到数据库。</span>
               <ElButton type="primary" :icon="Refresh" :loading="storageLoading" @click="loadStorageOrphans">执行检查</ElButton>
             </div>
           </template>
@@ -386,7 +470,7 @@ onBeforeMount(loadStorageOrphans)
                 <div class="metric-grid">
                   <div class="metric">
                     <span>可清理文件</span>
-                    <strong>{{ unreferencedReport.fileCount ?? unreferencedFiles.length }}</strong>
+                    <strong>{{ unreferencedFiles.length }}</strong>
                   </div>
                   <div class="metric">
                     <span>博文引用排除</span>
@@ -544,6 +628,7 @@ onBeforeMount(loadStorageOrphans)
   .metric-grid { gap:6px; }.metric { padding:9px; }.metric strong { font-size:19px; }
   .card-footer,.tab-actions { align-items:flex-start;flex-direction:column; }
   .cleanup-toolbar { align-items:flex-start;flex-direction:column; }
+  .orphan-toolbar { margin-bottom:8px; }
   .toolbar-actions { width:100%; }.toolbar-actions :deep(.el-button) { flex:1; }
 }
 </style>
