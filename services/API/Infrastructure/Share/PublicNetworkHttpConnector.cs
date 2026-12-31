@@ -14,6 +14,7 @@ public static class PublicNetworkHttpConnector
         return new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
+            UseProxy = false,
             AutomaticDecompression = DecompressionMethods.GZip
                 | DecompressionMethods.Deflate
                 | DecompressionMethods.Brotli,
