@@ -64,6 +64,8 @@ public sealed class ShareEntity
 
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
+    public ICollection<ShareBackupSourceEntity> BackupSources { get; private set; } = new List<ShareBackupSourceEntity>();
+
     private ShareEntity() { }
 
     public ShareEntity(
