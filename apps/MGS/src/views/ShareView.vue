@@ -9,15 +9,16 @@ import MgsPageHeader from '@/components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
 import {
-  shareApi,
+  ShareApi,
   type ShareBackupAccessMethod,
-  type ShareBackupInput,
+  type ShareDto,
   type ShareContentType,
-  type ShareInput,
-  type ShareItem,
+  type ShareBackupSourceInput,
+  type ShareBackupSourceDto,
   type ShareMetadataPreview,
-  type SharePlatform,
-} from '@/services/shareApi'
+  type SharePlatform
+} from '@aqlife/api-contract'
+import { apiConfiguration } from '@/services/api'
 
 const contentTypes: Array<{ label: string; value: ShareContentType }> = [
   { label: '音乐', value: 0 },
@@ -36,22 +37,24 @@ const backupMethods: Array<{ label: string; value: ShareBackupAccessMethod }> = 
   { label: 'RSS / Atom', value: 0 },
   { label: 'API', value: 1 },
   { label: '备用发布地址', value: 2 },
-]
+] 
 
-const items = ref<ShareItem[]>([])
+const shareApi = new ShareApi(apiConfiguration)
+
+const items = ref<ShareDto[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const resolving = ref(false)
 const dialogVisible = ref(false)
 const backupDialogVisible = ref(false)
-const editing = ref<ShareItem | null>(null)
-const backupTarget = ref<ShareItem | null>(null)
+const editing = ref<ShareDto | null>(null)
+const backupTarget = ref<ShareDto | null>(null)
 const keyword = ref('')
 const contentFilter = ref<ShareContentType | ''>('')
 const platformFilter = ref<SharePlatform | ''>('')
 const preview = ref<ShareMetadataPreview | null>(null)
-const backupDrafts = ref<ShareBackupInput[]>([])
-const backupForm = reactive<ShareBackupInput>({ accessMethod: 2, backupUrl: '', priority: 0 })
+const backupDrafts = ref<ShareBackupSourceDto[]>([])
+const backupForm = reactive<ShareBackupSourceInput>({ accessMethod: 2, backupUrl: '', priority: 0 })
 
 const form = reactive({
   title: '',
@@ -169,14 +172,14 @@ async function resolveUrl() {
   }
   resolving.value = true
   try {
-    const result = await shareApi.resolveUrl(url)
+    const result = await shareApi.apiShareResolveUrlPost({resolveShareUrlRequest:{url}})
     preview.value = result
-    form.contentType = result.contentType
-    form.platform = result.platform
+    form.contentType = result.contentType!
+    form.platform = result.platform!
     if (result.title) form.title = result.title
     if (result.creator) form.creator = result.creator
     if (result.description) form.description = result.description
-    if (result.publishedAt) form.publishedAt = toLocalDateTime(result.publishedAt)
+    if (result.publishedAt) form.publishedAt = toLocalDateTime(result.publishedAt.toString())
     if (result.coverUrl) form.coverUrl = result.coverUrl
     ElMessage.success(result.metadataResolved ? '已获取公开元数据，可继续检查并修改' : '已识别来源，部分字段需要手动补充')
   } catch (error) {
@@ -188,7 +191,7 @@ async function resolveUrl() {
 }
 
 function addBackupDraft() {
-  if (!backupForm.backupUrl.trim()) {
+  if (!backupForm.backupUrl?.trim()) {
     ElMessage.warning('请填写备用来源 URL')
     return
   }
@@ -205,7 +208,7 @@ function removeBackupDraft(index: number) {
   backupDrafts.value.splice(index, 1)
 }
 
-function buildPayload(): ShareInput {
+function buildPayload(): ShareDto {
   return {
     title: form.title.trim(),
     originalUrl: form.originalUrl.trim(),
