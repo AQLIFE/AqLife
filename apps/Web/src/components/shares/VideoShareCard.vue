@@ -4,6 +4,13 @@ import type { ShareDto } from '@aqlife/api-contract'
 
 const props = defineProps<{ share: ShareDto }>()
 const isPlaying = ref(false)
+const coverFailed = ref(false)
+const coverBroken = ref(false)
+const coverUrl = computed(() => coverFailed.value ? props.share.coverSourceUrl || '' : props.share.coverUrl || props.share.coverSourceUrl || '')
+function handleCoverError() {
+  if (!coverFailed.value && props.share.coverUrl && props.share.coverSourceUrl && props.share.coverUrl !== props.share.coverSourceUrl) coverFailed.value = true
+  else coverBroken.value = true
+}
 
 const embedUrl = computed(() => {
   if (props.share.platform !== 5 || !props.share.originalUrl) return ''
@@ -35,7 +42,7 @@ function openOrPlay() {
         allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowfullscreen />
       <template v-else>
-        <img v-if="share.coverUrl || share.coverSourceUrl" class="video-cover" :src="share.coverUrl || share.coverSourceUrl || ''" :alt="share.title || '视频封面'" loading="lazy" />
+        <img v-if="coverUrl && !coverBroken" class="video-cover" :src="coverUrl" :alt="share.title || '视频封面'" loading="lazy" @error="handleCoverError" />
         <div v-else class="video-cover-fallback"><span>▶</span><small>{{ platformName }}</small></div>
         <button class="video-play" type="button" @click="openOrPlay" :aria-label="embedUrl ? '播放视频' : '打开原视频'">
           <span>▶</span>
