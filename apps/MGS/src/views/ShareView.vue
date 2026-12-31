@@ -482,10 +482,10 @@ onBeforeMount(loadData)
             <p v-if="item.creator" class="creator">{{ item.creator }}</p>
             <p v-if="item.description" class="description">{{ item.description }}</p>
             <div class="card-footer">
-              <a :href="item.originalUrl" target="_blank" rel="noopener noreferrer" class="original-link">
-                <ElButton link type="primary" :icon="Link">打开原内容</ElButton>
-              </a>
               <div class="card-actions">
+                <a :href="item.originalUrl" target="_blank" rel="noopener noreferrer" class="original-link">
+                  <ElButton link type="primary" :icon="Link">打开原内容</ElButton>
+                </a>
                 <ElButton link type="primary" :icon="Link" @click="openBackupManager(item)">备用源 {{ item.backupSources?.length ?? 0 }}</ElButton>
                 <ElButton link type="primary" :icon="Edit" @click="openEdit(item)">编辑</ElButton>
                 <ElButton link type="danger" :icon="Delete" @click="remove(item)">删除</ElButton>
@@ -644,7 +644,7 @@ onBeforeMount(loadData)
 .pagination-actions { display:flex;gap:8px; }
 .filter-select { width:150px; }
 .share-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-content:start; }
-.share-card { min-width:0;overflow:hidden;border:1px solid var(--mgs-border);border-radius:12px;background:var(--mgs-surface);transition:box-shadow .16s ease,transform .16s ease; }
+.share-card { min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--mgs-border);border-radius:12px;background:var(--mgs-surface);transition:box-shadow .16s ease,transform .16s ease; }
 .share-card:hover { transform:translateY(-2px);box-shadow:var(--mgs-shadow); }
 .cover-wrap { position:relative;height:154px;overflow:hidden;background:var(--mgs-surface-soft); }
 .cover-wrap.type-1 { height:108px; }
@@ -655,15 +655,17 @@ onBeforeMount(loadData)
 .article-cover-placeholder { background:linear-gradient(135deg,#e4f3eb 0%,#f3f7f3 100%);color:#16765f; }
 .article-cover-placeholder span { color:#16765f;font-family:Georgia,serif;font-size:14px;font-weight:700;letter-spacing:.14em; }
 .type-tag { position:absolute;top:10px;left:10px; }
-.card-body { padding:13px 14px 12px; }
+.card-body { flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 14px 12px; }
 .card-meta { display:flex;justify-content:space-between;gap:8px;color:var(--mgs-muted);font-size:11px; }
 .card-body h3 { margin:9px 0 4px;color:var(--mgs-text);font-size:15px;line-height:1.45;overflow-wrap:anywhere; }
 .creator { margin:0;color:var(--mgs-secondary);font-size:12px; }
 .description { display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:48px;margin:9px 0 12px;color:var(--mgs-muted);font-size:12px;line-height:1.5; }
-.card-footer { display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--mgs-border);padding-top:8px; }
-.original-link { text-decoration:none;white-space:nowrap; }
-.card-actions { display:flex;align-items:center;gap:2px; }
-.card-actions :deep(.el-button) { padding:4px 3px;font-size:12px; }
+.card-footer { margin-top:auto;border-top:1px solid var(--mgs-border);padding-top:10px; }
+.card-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px; }
+.card-actions > * { min-width:0;width:100%; }
+.original-link { display:flex;align-items:center;justify-content:center;text-decoration:none; }
+.card-actions :deep(.el-button) { width:100%;min-width:0;height:30px;margin:0;padding:4px 6px;justify-content:center;font-size:12px; }
+.card-actions :deep(.el-button .el-button__text) { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .full-width { width:100%; }
 .resolve-row { display:flex;width:100%;gap:8px; }
 .resolve-row :deep(.el-input) { min-width:0;flex:1; }
@@ -701,7 +703,7 @@ onBeforeMount(loadData)
   .backup-draft { grid-template-columns:1fr auto; }
   .backup-url { grid-column:1; }
   .backup-draft :deep(.el-button) { grid-column:2;grid-row:1 / span 2; }
-  .card-footer { align-items:flex-start;flex-direction:column; }
-  .card-actions { width:100%;justify-content:flex-end; }
+  .card-footer { width:100%; }
+  .card-actions { width:100%;grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 </style>
