@@ -15,6 +15,25 @@ public sealed class MaintenanceController(FileMaintenanceService maintenanceServ
     public Task<StorageOrphanReportDto> GetStorageOrphans(CancellationToken cancellationToken)
         => maintenanceService.FindOrphanedObjectsAsync(cancellationToken);
 
+    /// <summary>批量删除仍未登记到数据库的存储对象。</summary>
+    [HttpPost("storage/orphans/delete")]
+    public Task<DeleteOrphanObjectsResult> DeleteOrphanObjects(
+        [FromBody] DeleteOrphanObjectsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var keys = request.Keys?
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray() ?? [];
+
+        if (keys.Length == 0)
+            throw new ArgumentException("请至少选择一个对象。");
+        if (keys.Length > 100)
+            throw new ArgumentException("单次最多删除 100 个对象，请分批操作。");
+
+        return maintenanceService.DeleteOrphanedObjectsAsync(keys, cancellationToken);
+    }
+
     /// <summary>列出未被博文或收藏媒体引用的已登记文件；博文扫描不完整时不会返回可清理候选。</summary>
     [HttpGet("storage/unreferenced-files")]
     public Task<UnreferencedFileReportDto> GetUnreferencedFiles(CancellationToken cancellationToken)
