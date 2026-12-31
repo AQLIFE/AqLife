@@ -150,19 +150,17 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             + "&tpl=yqq_song_detail&format=json&g_tk=5381"
             + "&loginUin=0&hostUin=0&platform=yqq&needNewCode=0");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, apiUri);
-        request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
-        request.Headers.Accept.ParseAdd("application/json,text/plain;q=0.9,*/*;q=0.8");
-        request.Headers.Referrer = new Uri("https://y.qq.com/");
-
-        using var (response, _) = await SendWithSafeRedirectsAsync(
+        var (response, _) = await SendWithSafeRedirectsAsync(
             client, apiUri, cancellationToken);
-        if (!response.IsSuccessStatusCode
-            || response.Content.Headers.ContentLength is > MaxHtmlBytes)
-            return null;
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode
+                || response.Content.Headers.ContentLength is > MaxHtmlBytes)
+                return null;
 
-        var body = await ReadLimitedAsync(response, cancellationToken);
-        return ParseQqSongMetadata(body);
+            var body = await ReadLimitedAsync(response, cancellationToken);
+            return ParseQqSongMetadata(body);
+        }
     }
 
     private static bool TryGetQqSongIdentifier(Uri sourceUri, out string identifier, out bool isSongMid)
