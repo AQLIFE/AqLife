@@ -49,12 +49,12 @@
           </div>
           <div class="day-cards lower">
             <div v-for="(group, groupIndex) in day.lowerGroups" :key="group[0]?.key || groupIndex" class="event-slot" :class="{ 'is-music-group': group.length > 1 }">
-              <BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
+              <template v-for="event in group" :key="event.key"><BlogCard v-if="event.kind === 'blog' && event.blog" :blog="event.blog" class="timeline-blog-card" />
                             <article v-else-if="event.kind === 'favorite' && event.favorite" class="favorite-card" role="link" tabindex="0" :aria-label="event.favorite.title || '查看收藏'" @click="openFavorite(event.favorite.uid)" @keydown.enter="openFavorite(event.favorite.uid)">
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-              <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" />
+              <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" /></template>
             </div>
           </div>
         </section>
@@ -286,7 +286,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .today-pill{display:inline-block;margin-bottom:3px;padding:2px 7px;border-radius:5px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;font-weight:800}
 .day-cards{position:absolute;left:120px;right:8px;height:calc(50% - 34px);display:flex;justify-content:flex-start;gap:9px;align-items:stretch}
 .day-cards.upper{top:14px}.day-cards.lower{bottom:14px}
-.event-slot{min-width:0;height:100%;flex:0 1 calc((100% - 18px)/3);display:flex;flex-direction:column;gap:8px}.event-slot.is-music-group :deep(.timeline-share-card){flex:1 1 0;height:calc((100% - 8px)/2)}.event-slot.is-music-group :deep(.music-share-card){min-height:0}.event-slot.is-music-group :deep(.music-main){gap:9px;padding:8px 10px 6px}.event-slot.is-music-group :deep(.album-art){width:66px;height:66px;flex-basis:66px}.event-slot.is-music-group :deep(.music-info h3){margin:4px 0;font-size:12px}.event-slot.is-music-group :deep(.music-platform){margin-top:5px}.event-slot.is-music-group :deep(footer){padding:5px 9px}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:15px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:9px 0 6px;font-size:14px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:11px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
+.event-slot{min-width:0;height:100%;flex:0 1 calc((100% - 18px)/3);display:flex;flex-direction:column;gap:8px}.event-slot.is-music-group :deep(.timeline-share-card){flex:1 1 0;height:calc((100% - 8px)/2);min-height:0}.event-slot.is-music-group :deep(.music-share-card){min-height:0}.event-slot.is-music-group :deep(.music-main){gap:9px;padding:8px 10px 6px}.event-slot.is-music-group :deep(.album-art){width:66px;height:66px;flex-basis:66px}.event-slot.is-music-group :deep(.music-info h3){margin:4px 0;font-size:12px}.event-slot.is-music-group :deep(.music-platform){margin-top:5px}.event-slot.is-music-group :deep(footer){padding:5px 9px}.event-slot :deep(.timeline-blog-card){min-height:0;height:100%;border-radius:11px}.event-slot :deep(.timeline-blog-card .blog-card-content){min-height:0;padding:15px}.event-slot :deep(.timeline-blog-card .blog-card-title){margin:9px 0 6px;font-size:14px}.event-slot :deep(.timeline-blog-card .blog-card-introduction){font-size:11px;-webkit-line-clamp:2}.event-slot :deep(.timeline-blog-card .blog-card-tags){display:none}.event-slot :deep(.timeline-blog-card .blog-card-footer){font-size:9px}
 .favorite-card,.share-placeholder,.type-placeholder{height:100%;min-height:0;overflow:hidden;border:1px solid var(--app-border);border-radius:11px;background:var(--app-surface);box-shadow:var(--app-shadow-sm)}
 .favorite-card{display:flex;flex-direction:column;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .favorite-card:hover{transform:translateY(-2px);border-color:var(--app-accent)}
