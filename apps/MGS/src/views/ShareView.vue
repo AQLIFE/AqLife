@@ -251,8 +251,16 @@ async function save() {
     ElMessage.warning('请填写分享标题')
     return
   }
-  if (!/^https:\/\//i.test(form.originalUrl.trim())) {
-    ElMessage.warning('原内容链接必须是 HTTPS 地址')
+  if (!isHttpUrl(form.originalUrl.trim())) {
+    ElMessage.warning('原内容链接必须是有效的 HTTP / HTTPS 地址')
+    return
+  }
+  if (form.coverUrl.trim() && !isHttpUrl(form.coverUrl.trim())) {
+    ElMessage.warning('封面图片地址必须是有效的 HTTP / HTTPS 地址')
+    return
+  }
+  if (form.coverSourceUrl.trim() && !isHttpUrl(form.coverSourceUrl.trim())) {
+    ElMessage.warning('备用封面地址必须是有效的 HTTP / HTTPS 地址')
     return
   }
   if (!form.sharedAt) {
