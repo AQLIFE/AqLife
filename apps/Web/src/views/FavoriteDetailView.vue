@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
     </ElEmpty>
 
     <div v-else-if="favorite" class="detail-content">
-      <FavoriteDetailContent :favorite="favorite" :tags="tags" :categories="categories" :image-urls="imageUrls" />
+      <FavoriteDetailContent :favorite="favorite" :tags="tags" :categories="categories" :image-urls="imageUrls" web-presentation />
       <footer class="detail-footer">
         <ElButton class="neighbor-button" plain :icon="ArrowLeft" :disabled="!previousFavorite"
           :title="previousFavorite ? '上一篇：' + (previousFavorite.title || '未命名收藏') : '已经是第一篇'"

@@ -526,6 +526,100 @@ namespace PostgreSqlMigrations.Migrations
                     b.ToTable("FilePublishMetas");
                 });
 
+            modelBuilder.Entity("AqLife.Domain.Entities.Share.ShareEntity", b =>
+                {
+                    b.Property<Guid>("UID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Creator")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("ContentType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OriginalUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<DateTimeOffset>("SharedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CoverUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("CoverSourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<DateTimeOffset?>("CoverUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UID");
+
+                    b.HasIndex("SharedAt");
+
+                    b.HasIndex("ContentType", "Platform");
+
+                    b.ToTable("Shares");
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.Share.ShareBackupSourceEntity", b =>
+                {
+                    b.Property<Guid>("UID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShareId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AccessMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BackupUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UID");
+
+                    b.HasIndex("ShareId", "Priority");
+
+                    b.ToTable("ShareBackupSources");
+                });
+
             modelBuilder.Entity("AqLife.Domain.Entities.SubscriptionEntity", b =>
                 {
                     b.Property<Guid>("UID")
@@ -750,6 +844,22 @@ namespace PostgreSqlMigrations.Migrations
                         .HasForeignKey("AqLife.Domain.Entities.File.PublishMetaEntity", "UID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.Share.ShareBackupSourceEntity", b =>
+                {
+                    b.HasOne("AqLife.Domain.Entities.Share.ShareEntity", "Share")
+                        .WithMany("BackupSources")
+                        .HasForeignKey("ShareId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Share");
+                });
+
+            modelBuilder.Entity("AqLife.Domain.Entities.Share.ShareEntity", b =>
+                {
+                    b.Navigation("BackupSources");
                 });
 
             modelBuilder.Entity("AqLife.Domain.Entities.SubscriptionEntity", b =>

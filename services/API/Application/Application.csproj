@@ -35,6 +35,7 @@
     <ProjectReference Include="Modules\File\File.csproj" />
     <ProjectReference Include="Modules\Plan\Plan.csproj" />
     <ProjectReference Include="Modules\Tag\Tag.csproj" />
+    <ProjectReference Include="Modules\Share\Share.csproj" />
   </ItemGroup>
 
 </Project>

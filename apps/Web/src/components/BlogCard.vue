@@ -13,7 +13,7 @@
         <ElTag v-for="(tag, index) in blog.tags" :key="tag.uid ?? index" size="small" effect="plain">{{ tag.name }}</ElTag>
       </div>
       <footer class="blog-card-footer">
-        <span class="view-count"><ElIcon><View /></ElIcon>{{ blog.viewCount ?? 0 }} 次阅读</span>
+        <span class="view-count"><ElIcon><Reading /></ElIcon>{{ blog.viewCount ?? 0 }} 次阅读</span>
         <span class="read-link">阅读全文 <ElIcon><ArrowRight /></ElIcon></span>
       </footer>
     </div>
@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, View } from '@element-plus/icons-vue'
+import { ArrowRight, Reading } from '@element-plus/icons-vue'
 import { ElCard, ElIcon, ElTag } from 'element-plus'
 import type { FileDto } from '@/api'
 const props = defineProps<{ blog: FileDto }>()
@@ -37,12 +37,12 @@ function handleClick() {
 }
 </script>
 <style scoped>
-.blog-card { position:relative; min-height:226px; overflow:hidden; cursor:pointer; border:1px solid var(--app-border); border-radius:15px; background:var(--app-surface); box-shadow:none; transition:transform 180ms ease,border-color 180ms ease,box-shadow 180ms ease; }
+.blog-card { position:relative; display:flex; height:100%; min-height:0; overflow:hidden; cursor:pointer; border:1px solid var(--app-border); border-radius:15px; background:var(--app-surface); box-shadow:none; transition:transform 180ms ease,border-color 180ms ease,box-shadow 180ms ease; }
 .blog-card::after { position:absolute; top:-68px; right:-72px; width:150px; height:150px; border-radius:50%; background:radial-gradient(circle,var(--app-accent-soft),transparent 70%); content:""; opacity:.65; pointer-events:none; }
 .blog-card:hover,.blog-card:focus-visible { transform:translateY(-3px); border-color:color-mix(in srgb,var(--app-accent) 48%,var(--app-border)); box-shadow:var(--app-shadow-md); }
 .blog-card:focus-visible { outline:2px solid var(--app-accent); outline-offset:3px; }
-.blog-card :deep(.el-card__body) { height:100%; padding:0; }
-.blog-card-content { position:relative; z-index:1; display:flex; min-height:226px; flex-direction:column; padding:19px 20px 15px; }
+.blog-card :deep(.el-card__body) { display:flex; flex:1 1 auto; height:100%; min-height:0; padding:0; }
+.blog-card-content { position:relative; z-index:1; display:flex; width:100%; height:100%; min-height:0; flex:1 1 auto; flex-direction:column; padding:19px 20px 15px; }
 .blog-card-meta-top { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--app-text-subtle); font-size:10px; }
 .blog-card-type { max-width:70%; overflow:hidden; padding:4px 7px; border-radius:6px; background:var(--app-accent-soft); color:var(--app-accent); font-size:9px; font-weight:800; letter-spacing:.1em; text-overflow:ellipsis; white-space:nowrap; }
 .blog-card-title { display:-webkit-box; overflow:hidden; margin:14px 0 8px; color:var(--app-text); font-size:16px; font-weight:690; letter-spacing:-.02em; line-height:1.5; -webkit-box-orient:vertical; -webkit-line-clamp:2; }

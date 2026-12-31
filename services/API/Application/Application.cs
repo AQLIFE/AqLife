@@ -6,6 +6,7 @@ using AqLife.Application.Favorite;
 using AqLife.Application.File;
 using AqLife.Application.Plan;
 using AqLife.Application.Tag;
+using AqLife.Application.Share;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AqLife.Application;
@@ -25,7 +26,8 @@ public static class Application
         typeof(global::AqLife.Application.Favorite.Favorite).Assembly,
         typeof(global::AqLife.Application.File.File).Assembly,
         typeof(global::AqLife.Application.Plan.Plan).Assembly,
-        typeof(global::AqLife.Application.Tag.Tag).Assembly
+        typeof(global::AqLife.Application.Tag.Tag).Assembly,
+        typeof(global::AqLife.Application.Share.ShareFeatures).Assembly
     ];
 
     public static IServiceCollection AddApplication(this IServiceCollection services)
@@ -36,7 +38,8 @@ public static class Application
             .AddCategory()
             .AddFavorite()
             .AddCorpus()
-            .AddPlan();
+            .AddPlan()
+            .AddShare();
 
         return services;
     }
