@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using AqLife.Application.Share;
 using AqLife.Domain.Entities.Share;
 
@@ -210,6 +211,9 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         private static readonly Regex TitleTag = new(
             """<title\b[^>]*>(?<value>.*?)</title\s*>""",
             RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+        private static readonly Regex JsonLdScript = new(
+            """<script\b[^>]*type\s*=\s*["']application/ld\+json["'][^>]*>(?<json>.*?)</script\s*>""",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
         public static ParsedMetadata Parse(string html, Uri pageUri)
         {
@@ -261,8 +265,94 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             if (DateTimeOffset.TryParse(published, out var parsed))
                 publishedAt = parsed;
 
+            // JSON-LD is commonly used by blog posts and video pages where Open Graph
+            // metadata omits the author or publication date.
+            foreach (Match script in JsonLdScript.Matches(html))
+            {
+                try
+                {
+                    using var document = JsonDocument.Parse(script.Groups["json"].Value);
+                    ReadJsonLd(document.RootElement, pageUri,
+                        ref title, ref creator, ref publishedAt, ref cover);
+                }
+                catch (JsonException)
+                {
+                    // Ignore malformed structured data and continue with other metadata.
+                }
+            }
+
             return new ParsedMetadata(
                 NullIfEmpty(title), NullIfEmpty(creator), NullIfEmpty(description), publishedAt, cover);
+        }
+
+        private static void ReadJsonLd(
+            JsonElement element,
+            Uri pageUri,
+            ref string? title,
+            ref string? creator,
+            ref DateTimeOffset? publishedAt,
+            ref string? cover)
+        {
+            if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                    ReadJsonLd(item, pageUri, ref title, ref creator, ref publishedAt, ref cover);
+                return;
+            }
+
+            if (element.ValueKind != JsonValueKind.Object)
+                return;
+
+            if (element.TryGetProperty("@graph", out var graph))
+                ReadJsonLd(graph, pageUri, ref title, ref creator, ref publishedAt, ref cover);
+
+            if (title is null && element.TryGetProperty("headline", out var headline)
+                && headline.ValueKind == JsonValueKind.String)
+                title = headline.GetString();
+
+            if (creator is null && element.TryGetProperty("author", out var author))
+                creator = ReadJsonLdAuthor(author);
+
+            if (publishedAt is null && element.TryGetProperty("datePublished", out var date)
+                && date.ValueKind == JsonValueKind.String
+                && DateTimeOffset.TryParse(date.GetString(), out var parsedDate))
+                publishedAt = parsedDate;
+
+            if (cover is null && element.TryGetProperty("image", out var image))
+            {
+                var imageValue = image.ValueKind == JsonValueKind.String ? image.GetString()
+                    : image.ValueKind == JsonValueKind.Object
+                        && image.TryGetProperty("url", out var imageUrl)
+                        && imageUrl.ValueKind == JsonValueKind.String ? imageUrl.GetString()
+                    : null;
+
+                if (!string.IsNullOrWhiteSpace(imageValue)
+                    && Uri.TryCreate(pageUri, imageValue, out var imageUri)
+                    && imageUri.Scheme is "https" or "http")
+                    cover = imageUri.ToString();
+            }
+        }
+
+        private static string? ReadJsonLdAuthor(JsonElement author)
+        {
+            if (author.ValueKind == JsonValueKind.String)
+                return author.GetString();
+
+            if (author.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in author.EnumerateArray())
+                {
+                    var value = ReadJsonLdAuthor(item);
+                    if (!string.IsNullOrWhiteSpace(value)) return value;
+                }
+            }
+
+            if (author.ValueKind == JsonValueKind.Object
+                && author.TryGetProperty("name", out var name)
+                && name.ValueKind == JsonValueKind.String)
+                return name.GetString();
+
+            return null;
         }
 
         private static string? NullIfEmpty(string? value)
