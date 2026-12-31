@@ -18,7 +18,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     public async Task<ShareMetadataPreview> ResolveAsync(string url, CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || uri.Scheme != Uri.UriSchemeHttps
             || string.IsNullOrWhiteSpace(uri.Host)
             || !string.IsNullOrEmpty(uri.UserInfo))
         {
@@ -114,25 +114,21 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     {
         host = host.TrimEnd('.').ToLowerInvariant();
 
-        if (IsHost(host, "y.qq.com"))
+        if (host is "y.qq.com" or "www.y.qq.com")
             return (ShareContentType.Music, SharePlatform.QQMusic, true);
-        if (IsHost(host, "music.163.com"))
+        if (host is "music.163.com")
             return (ShareContentType.Music, SharePlatform.NeteaseMusic, true);
-        if (IsHost(host, "cnblogs.com"))
+        if (host is "cnblogs.com" or "www.cnblogs.com")
             return (ShareContentType.Article, SharePlatform.Cnblogs, true);
-        if (IsHost(host, "bilibili.com"))
+        if (host is "bilibili.com" or "www.bilibili.com" or "m.bilibili.com")
             return (ShareContentType.Video, SharePlatform.Bilibili, true);
-        if (IsHost(host, "x.com") || IsHost(host, "twitter.com"))
+        if (host is "x.com" or "www.x.com" or "twitter.com" or "www.twitter.com")
             return (ShareContentType.Video, SharePlatform.X, true);
 
         // Generic blogs are recognized as articles, but not fetched. Arbitrary host fetching
         // is deliberately excluded from this first implementation.
         return (ShareContentType.Article, SharePlatform.Blog, false);
     }
-
-    private static bool IsHost(string host, string domain)
-        => host.Equals(domain, StringComparison.OrdinalIgnoreCase)
-           || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
 
     private static async Task<string> ReadLimitedAsync(HttpResponseMessage response, CancellationToken ct)
     {
@@ -172,12 +168,12 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
     private static class HtmlMetadata
     {
-        private static readonly Regex MetaTag = new("<meta\\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex MetaTag = new("<meta\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex Attribute = new(
-            """(?<name>[\\w:-]+)\\s*=\\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\\s>]+))""",
+            """(?<name>[\w:-]+)\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>]+))""",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex TitleTag = new(
-            """<title\\b[^>]*>(?<value>.*?)</title\\s*>""",
+            """<title\b[^>]*>(?<value>.*?)</title\s*>""",
             RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
         public static ParsedMetadata Parse(string html, Uri pageUri)
