@@ -7,5 +7,6 @@ export * from './CorpusApi';
 export * from './DevelopmentPlanApi';
 export * from './FavoriteApi';
 export * from './FileApi';
+export * from './ShareApi';
 export * from './TagApi';
 export * from './TodoApi';

@@ -24,6 +24,7 @@ const currentTitle = computed(() => {
   if (route.path.startsWith('/tag')) return 'Tags'
   if (route.path.startsWith('/category')) return '分类管理'
   if (route.path.startsWith('/favorite')) return '收藏管理'
+  if (route.path.startsWith('/share')) return '分享管理'
   if (route.path.startsWith('/account')) return 'Account'
   return 'Overview'
 })

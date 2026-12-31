@@ -10,11 +10,13 @@ const props = withDefaults(defineProps<{
   categories?: CategoryDto[]
   imageUrls?: Record<string, string>
   editable?: boolean
+  webPresentation?: boolean
 }>(), {
   tags: () => [],
   categories: () => [],
   imageUrls: () => ({}),
   editable: false,
+  webPresentation: false,
 })
 
 defineEmits<{ edit: [] }>()
@@ -46,7 +48,7 @@ function formatDate(value?: string) {
 </script>
 
 <template>
-  <article class="favorite-detail-content">
+  <article class="favorite-detail-content" :class="{ 'is-web-presentation': webPresentation }">
     <header class="detail-header">
       <div class="detail-heading-row">
         <div class="detail-eyebrow">
@@ -96,7 +98,7 @@ function formatDate(value?: string) {
       </div>
     </section>
 
-    <section class="detail-info">
+    <section v-if="!webPresentation" class="detail-info">
       <div class="section-heading"><h2>收藏信息</h2></div>
       <dl>
         <div><dt>分类</dt><dd>{{ categoryLabel }}</dd></div>
@@ -125,6 +127,8 @@ function formatDate(value?: string) {
 .section-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .section-heading > span { color: var(--el-text-color-placeholder); font-size: 12px; }
 .detail-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.is-web-presentation .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.is-web-presentation .gallery-item { aspect-ratio: 4 / 3; border-radius: 12px; }
 .gallery-item { position: relative; overflow: hidden; min-width: 0; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--el-fill-color-light); }
 .gallery-image, .gallery-image :deep(.el-image__inner), .gallery-video { display: block; width: 100%; height: 100%; }
 .gallery-video { object-fit: contain; background: #000; }
@@ -136,6 +140,6 @@ function formatDate(value?: string) {
 .detail-info dt { color: var(--el-text-color-placeholder); }
 .detail-info dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .detail-info dd a { color: var(--el-color-primary); text-decoration: none; }
-@media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+@media (max-width: 700px) { .detail-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .is-web-presentation .detail-gallery { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 420px) { .detail-gallery { grid-template-columns: minmax(0, 1fr); } .detail-info dl > div { grid-template-columns: 84px minmax(0, 1fr); } }
 </style>
