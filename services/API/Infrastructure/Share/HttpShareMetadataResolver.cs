@@ -43,6 +43,29 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         try
         {
             var client = httpClientFactory.CreateClient(ClientName);
+
+            // QQ Music pages often expose little or no Open Graph metadata.
+            // Resolve the public song detail endpoint first using the source song ID.
+            if (platform == SharePlatform.QQMusic)
+            {
+                var qqSong = await TryResolveQqMusicSongAsync(client, uri, cancellationToken);
+                if (qqSong is not null && qqSong.HasAnyMetadata)
+                {
+                    return new ShareMetadataPreview(
+                        uri.ToString(),
+                        contentType,
+                        platform,
+                        qqSong.Title,
+                        qqSong.Creator,
+                        qqSong.Album is null ? null : $"专辑：{qqSong.Album}",
+                        null,
+                        qqSong.CoverUrl,
+                        true,
+                        true,
+                        null);
+                }
+            }
+
             var (response, finalUri) = await SendWithSafeRedirectsAsync(client, uri, cancellationToken);
             using (response)
             {
@@ -104,6 +127,160 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         catch (InvalidDataException ex)
         {
             return EmptyPreview(uri, contentType, platform, ex.Message);
+        }
+    }
+
+    private sealed record QqSongMetadata(
+        string? Title, string? Creator, string? Album, string? CoverUrl)
+    {
+        public bool HasAnyMetadata =>
+            Title is not null || Creator is not null || Album is not null || CoverUrl is not null;
+    }
+
+    private static async Task<QqSongMetadata?> TryResolveQqMusicSongAsync(
+        HttpClient client, Uri sourceUri, CancellationToken cancellationToken)
+    {
+        if (!TryGetQqSongIdentifier(sourceUri, out var identifier, out var isSongMid))
+            return null;
+
+        var idParameter = isSongMid ? "songmid" : "songid";
+        var apiUri = new Uri(
+            "https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg"
+            + $"?{idParameter}={Uri.EscapeDataString(identifier)}"
+            + "&tpl=yqq_song_detail&format=json&g_tk=5381"
+            + "&loginUin=0&hostUin=0&platform=yqq&needNewCode=0");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, apiUri);
+        request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
+        request.Headers.Accept.ParseAdd("application/json,text/plain;q=0.9,*/*;q=0.8");
+        request.Headers.Referrer = new Uri("https://y.qq.com/");
+
+        using var (response, _) = await SendWithSafeRedirectsAsync(
+            client, apiUri, cancellationToken);
+        if (!response.IsSuccessStatusCode
+            || response.Content.Headers.ContentLength is > MaxHtmlBytes)
+            return null;
+
+        var body = await ReadLimitedAsync(response, cancellationToken);
+        return ParseQqSongMetadata(body);
+    }
+
+    private static bool TryGetQqSongIdentifier(Uri sourceUri, out string identifier, out bool isSongMid)
+    {
+        identifier = string.Empty;
+        isSongMid = false;
+
+        var pathMatch = Regex.Match(
+            sourceUri.AbsolutePath,
+            @"/songDetail/(?<id>[A-Za-z0-9]+)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (pathMatch.Success)
+        {
+            identifier = pathMatch.Groups["id"].Value;
+            isSongMid = !identifier.All(char.IsDigit);
+            return true;
+        }
+
+        foreach (var pair in sourceUri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('=', 2);
+            if (parts.Length != 2) continue;
+
+            var key = Uri.UnescapeDataString(parts[0]);
+            if (!key.Equals("songid", StringComparison.OrdinalIgnoreCase)
+                && !key.Equals("songmid", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            identifier = Uri.UnescapeDataString(parts[1]);
+            isSongMid = key.Equals("songmid", StringComparison.OrdinalIgnoreCase)
+                        || !identifier.All(char.IsDigit);
+            return identifier.Length > 0
+                   && identifier.Length <= 64
+                   && identifier.All(char.IsLetterOrDigit);
+        }
+
+        return false;
+    }
+
+    private static QqSongMetadata? ParseQqSongMetadata(string responseBody)
+    {
+        var json = responseBody.Trim();
+        // Be tolerant of the JSONP wrapper returned by some QQ Music edge nodes.
+        var callbackStart = json.IndexOf('(');
+        if (!json.StartsWith('{') && callbackStart > 0 && json.EndsWith(')'))
+            json = json[(callbackStart + 1)..^1];
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.TryGetProperty("data", out var data))
+                root = data;
+
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                if (root.GetArrayLength() == 0) return null;
+                root = root[0];
+            }
+            else if (root.ValueKind == JsonValueKind.Object
+                     && root.TryGetProperty("songinfo", out var songInfo))
+            {
+                root = songInfo.ValueKind == JsonValueKind.Array && songInfo.GetArrayLength() > 0
+                    ? songInfo[0]
+                    : songInfo;
+            }
+
+            if (root.ValueKind != JsonValueKind.Object)
+                return null;
+
+            static string? ReadString(JsonElement element, params string[] names)
+            {
+                foreach (var name in names)
+                {
+                    if (element.TryGetProperty(name, out var value)
+                        && value.ValueKind == JsonValueKind.String)
+                    {
+                        var text = value.GetString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(text)) return text;
+                    }
+                }
+                return null;
+            }
+
+            var title = ReadString(root, "songname", "name", "title");
+            var album = ReadString(root, "albumname");
+            string? albumMid = ReadString(root, "albummid");
+
+            if (root.TryGetProperty("album", out var albumElement)
+                && albumElement.ValueKind == JsonValueKind.Object)
+            {
+                album ??= ReadString(albumElement, "name", "title", "albumname");
+                albumMid ??= ReadString(albumElement, "mid", "albummid");
+            }
+
+            string? creator = null;
+            if (root.TryGetProperty("singer", out var singers)
+                && singers.ValueKind == JsonValueKind.Array)
+            {
+                creator = string.Join(" / ", singers.EnumerateArray()
+                    .Select(singer => ReadString(singer, "name", "title"))
+                    .Where(name => !string.IsNullOrWhiteSpace(name)));
+            }
+
+            var cover = !string.IsNullOrWhiteSpace(albumMid)
+                && albumMid.All(char.IsLetterOrDigit)
+                ? $"https://y.gtimg.cn/music/photo_new/T002R300x300M000{albumMid}.jpg"
+                : null;
+
+            return new QqSongMetadata(
+                title is { Length: > 300 } ? title[..300] : title,
+                creator is { Length: > 160 } ? creator[..160] : creator,
+                album is { Length: > 300 } ? album[..300] : album,
+                cover);
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 
