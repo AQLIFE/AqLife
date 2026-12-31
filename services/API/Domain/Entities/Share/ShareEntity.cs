@@ -150,5 +150,11 @@ public sealed class ShareEntity
         return true;
     }
 
+    public void SetSharedAt(DateTimeOffset sharedAt)
+    {
+        SharedAt = sharedAt;
+        Touch();
+    }
+
     private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;
 }
