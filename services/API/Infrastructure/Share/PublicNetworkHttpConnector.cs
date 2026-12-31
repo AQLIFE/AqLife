@@ -82,7 +82,8 @@ public static class PublicNetworkHttpConnector
             var bytes = address.GetAddressBytes();
             // Only accept global-unicast 2000::/3. This excludes unspecified,
             // loopback, link-local, ULA, multicast and IPv4-compatible ranges.
-            if ((bytes[0] & 0xE0) != 0x20)
+            if ((bytes[0] & 0xE0) != 0x20
+                || bytes[0] == 0x3F && bytes[1] == 0xFF)
                 return false;
 
             // Exclude documentation, benchmarking, 6to4 and Teredo transition ranges.
