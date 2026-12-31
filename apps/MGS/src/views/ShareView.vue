@@ -96,6 +96,17 @@ function toIso(value: string) {
   return value ? new Date(value).toISOString() : null
 }
 
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return (url.protocol === 'http:' || url.protocol === 'https:')
+      && !url.username
+      && !url.password
+  } catch {
+    return false
+  }
+}
+
 function contentLabel(type: ShareContentType) {
   return contentTypes.find(item => item.value === type)?.label ?? '未知类型'
 }
@@ -203,8 +214,8 @@ async function resolveUrl() {
 }
 
 function addBackupDraft() {
-  if (!backupForm.backupUrl?.trim()) {
-    ElMessage.warning('请填写备用来源 URL')
+  if (!isHttpUrl(backupForm.backupUrl.trim())) {
+    ElMessage.warning('请填写有效的 HTTP / HTTPS 备用来源 URL')
     return
   }
   backupDrafts.value.push({
@@ -294,8 +305,9 @@ function openBackupManager(item: ShareItem) {
 
 async function addBackupSource() {
   const target = backupTarget.value
-  if (!target?.uid || !backupForm.backupUrl.trim()) {
-    ElMessage.warning('请填写备用来源 URL')
+  if (!target?.uid) return
+  if (!isHttpUrl(backupForm.backupUrl.trim())) {
+    ElMessage.warning('请填写有效的 HTTP / HTTPS 备用来源 URL')
     return
   }
   saving.value = true
