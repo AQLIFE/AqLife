@@ -9,6 +9,7 @@ Name | Type
 `uid` | string
 `name` | string
 `aliasName` | string
+`count` | number
 
 ## Example
 
@@ -20,6 +21,7 @@ const example = {
   "uid": null,
   "name": null,
   "aliasName": null,
+  "count": null,
 } satisfies TagDto
 
 console.log(example)

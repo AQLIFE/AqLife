@@ -22,14 +22,13 @@ export interface ResolveShareUrlRequest {
     /**
      * 
      */
-    url: string;
+    url?: string | null;
 }
 
 /**
  * Check if a given object implements the ResolveShareUrlRequest interface.
  */
 export function instanceOfResolveShareUrlRequest(value: object): value is ResolveShareUrlRequest {
-    if (!('url' in value) || value['url'] === undefined) return false;
     return true;
 }
 
@@ -43,7 +42,7 @@ export function ResolveShareUrlRequestFromJSONTyped(json: any, ignoreDiscriminat
     }
     return {
         
-        'url': json['url'],
+        'url': json['url'] === undefined ? undefined : json['url'] === null ? null : json['url'],
     };
 }
 

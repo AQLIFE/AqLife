@@ -29,6 +29,11 @@ import {
     TagDtoPageResultToJSON,
 } from '../models/TagDtoPageResult';
 import {
+    type TagQueryType,
+    TagQueryTypeFromJSON,
+    TagQueryTypeToJSON,
+} from '../models/TagQueryType';
+import {
     type UpdateTagCommand,
     UpdateTagCommandFromJSON,
     UpdateTagCommandToJSON,
@@ -50,7 +55,12 @@ export interface ApiTagGetRequest {
      * 
      */
     tag?: string;
-    searchType?: number;
+    /**
+     * - 0 = Default
+     * - 1 = File
+     * - 2 = Favorite
+     */
+    searchType?: TagQueryType;
     /**
      * 
      */
