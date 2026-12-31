@@ -623,13 +623,13 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             // CNBlogs' standard article template uses this ID for the actual post title.
             var match = Regex.Match(
                 html,
-                """<a\\b(?=[^>]*\\bid\\s*=\\s*["']cb_post_title_url["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                """<a\b(?=[^>]*\bid\s*=\s*["']cb_post_title_url["'])[^>]*>(?<value>.*?)</a\s*>""",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (!match.Success) return null;
 
             var value = Regex.Replace(match.Groups["value"].Value, "<[^>]+>", " ");
             value = WebUtility.HtmlDecode(value);
-            return string.IsNullOrWhiteSpace(value) ? null : Regex.Replace(value, @"\\s+", " ").Trim();
+            return string.IsNullOrWhiteSpace(value) ? null : Regex.Replace(value, @"\s+", " ").Trim();
         }
 
         private static string? ExtractCnblogsAuthor(string html)
@@ -637,7 +637,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             // Prefer the author-name link used by common CNBlogs themes.
             var match = Regex.Match(
                 html,
-                """<a\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bauthor_name\\b[^"']*["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                """<a\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bauthor_name\b[^"']*["'])[^>]*>(?<value>.*?)</a\s*>""",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (match.Success)
                 return NormalizeHtmlText(match.Groups["value"].Value);
@@ -645,13 +645,13 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             // Older/default themes expose the author in the post description line.
             var postDescription = Regex.Match(
                 html,
-                """<(?:div|span)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bpostDesc\\b[^"']*["'])[^>]*>(?<value>.*?)</(?:div|span)\\s*>""",
+                """<(?:div|span)\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bpostDesc\b[^"']*["'])[^>]*>(?<value>.*?)</(?:div|span)\s*>""",
                 RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
             if (postDescription.Success)
             {
                 var authorLink = Regex.Match(
                     postDescription.Groups["value"].Value,
-                    """<a\\b(?=[^>]*\\bhref\\s*=\\s*["'][^"']*(?:home\\.cnblogs\\.com/u/|/u/)[^"']*["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                    """<a\b(?=[^>]*\bhref\s*=\s*["'][^"']*(?:home\.cnblogs\.com/u/|/u/)[^"']*["'])[^>]*>(?<value>.*?)</a\s*>""",
                     RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
                 if (authorLink.Success)
                     return NormalizeHtmlText(authorLink.Groups["value"].Value);
@@ -663,7 +663,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         private static string? NormalizeHtmlText(string html)
         {
             var value = Regex.Replace(html, "<[^>]+>", " ");
-            value = Regex.Replace(WebUtility.HtmlDecode(value), @"\\s+", " ").Trim();
+            value = Regex.Replace(WebUtility.HtmlDecode(value), @"\s+", " ").Trim();
             return string.IsNullOrWhiteSpace(value) ? null : value;
         }
 
