@@ -9,6 +9,7 @@ import type {
   ShareMetadataPreview,
   UpdateShareRequest,
 } from '../models/ShareModels'
+import { ShareBackupSourceDtoFromJSON, ShareDtoFromJSON, ShareMetadataPreviewFromJSON } from '../models/ShareModels'
 
 export interface ApiShareGetRequest {
   contentType?: number
