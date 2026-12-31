@@ -39,12 +39,13 @@
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-                            <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
+                            <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" class="timeline-share-card" />
             </div>
           </div>
-          <div v-if="day.overflow.blog || day.overflow.favorite" class="day-overflow overflow-up">
+          <div v-if="day.overflow.blog || day.overflow.favorite || day.overflow.share" class="day-overflow overflow-up">
             <button v-if="day.overflow.blog" @click="openDay('blog', day.date)">还有 {{ day.overflow.blog }} 篇博文 <span>查看当天 →</span></button>
             <button v-if="day.overflow.favorite" @click="openDay('favorite', day.date)">还有 {{ day.overflow.favorite }} 条收藏 <span>查看当天 →</span></button>
+            <span v-if="day.overflow.share" class="share-overflow">还有 {{ day.overflow.share }} 条分享</span>
           </div>
           <div class="day-cards lower">
             <div v-for="event in day.lowerEvents" :key="event.key" class="event-slot">
@@ -53,7 +54,7 @@
                 <div class="favorite-cover"><img v-if="event.imageUrl" :src="event.imageUrl" :alt="event.favorite.title || '收藏图片'" loading="lazy" /><span v-else class="cover-placeholder">✦</span></div>
                 <strong class="favorite-title">{{ event.favorite.title || '未命名收藏' }}</strong>
               </article>
-              <article v-else class="share-placeholder"><span class="share-symbol">↗</span><strong>分享动态</strong><p>分享类型暂未实现，先预留展示位置。</p></article>
+              <ShareCard v-else-if="event.kind === 'share' && event.share" :share="event.share" class="timeline-share-card" />
             </div>
           </div>
         </section>
@@ -72,6 +73,8 @@ import { ElButton } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import { FavoriteApi, FileApi, FileOrder, FileScope, type FavoriteDto, type FileDto } from '@/api'
 import BlogCard from '@/components/BlogCard.vue'
+import ShareCard from '@/components/shares/ShareCard.vue'
+import { ShareApi, type ShareDto } from '@aqlife/api-contract'
 import { apiConfiguration } from '@/services/api'
 
 type EventKind = 'blog' | 'favorite' | 'share'
@@ -81,6 +84,7 @@ type TimelineEvent = {
   date: string
   blog?: FileDto
   favorite?: FavoriteDto
+  share?: ShareDto
   imageUrl?: string
 }
 type TimelineDay = {
@@ -88,12 +92,13 @@ type TimelineDay = {
   index: number
   upperEvents: TimelineEvent[]
   lowerEvents: TimelineEvent[]
-  overflow: { blog: number; favorite: number }
+  overflow: { blog: number; favorite: number; share: number }
 }
 
 const router = useRouter()
 const fileApi = new FileApi(apiConfiguration)
 const favoriteApi = new FavoriteApi(apiConfiguration)
+const shareApi = new ShareApi(apiConfiguration)
 const loading = ref(false)
 const error = ref(false)
 const events = ref<TimelineEvent[]>([])
@@ -119,9 +124,9 @@ const days = computed<TimelineDay[]>(() => {
       const selected: TimelineEvent[] = []
       if (blogs.length) selected.push(blogs[0]!)
       if (favorites.length) selected.push(favorites[0]!)
-      selected.push(shares[0] ?? { key: date + '-share-placeholder', kind: 'share', date })
+      if (shares.length) selected.push(shares[0]!)
 
-      const candidates = [...blogs.slice(1), ...favorites.slice(1)]
+      const candidates = [...blogs.slice(1), ...favorites.slice(1), ...shares.slice(1)]
       while (selected.length < 6 && candidates.length) selected.push(candidates.shift()!)
 
       const visibleBlogIds = new Set(selected.filter(item => item.kind === 'blog').map(item => item.key))
@@ -134,6 +139,7 @@ const days = computed<TimelineDay[]>(() => {
         overflow: {
           blog: blogs.filter(item => !visibleBlogIds.has(item.key)).length,
           favorite: favorites.filter(item => !visibleFavoriteIds.has(item.key)).length,
+          share: shares.filter(item => !selected.some(visible => visible.key === item.key)).length,
         },
       }
     })
@@ -186,17 +192,32 @@ async function loadAllFavorites() {
   }
   return result
 }
+async function loadAllShares() {
+  const result: ShareDto[] = []
+  let skip = 0
+  let page: ShareDto[] = []
+  do {
+    page = await shareApi.apiShareGet({ skip, take: 100 })
+    result.push(...page)
+    skip += page.length
+  } while (page.length === 100 && skip < 5000)
+  return result
+}
+
 async function loadTimeline() {
   loading.value = true
   error.value = false
   try {
-    const [blogs, favorites] = await Promise.all([loadAllBlogs(), loadAllFavorites()])
+    const [blogs, favorites, shares] = await Promise.all([loadAllBlogs(), loadAllFavorites(), loadAllShares()])
     const nextEvents: TimelineEvent[] = [
       ...blogs.filter(item => item.publishStatus === 2).map(item => ({
         key: 'blog-' + item.uid, kind: 'blog' as const, date: dateKey(item.publishAt ?? item.uploadTime), blog: item,
       })),
       ...favorites.filter(item => item.isPublished !== false).map(item => ({
         key: 'favorite-' + item.uid, kind: 'favorite' as const, date: dateKey(item.createdAt), favorite: item,
+      })),
+      ...shares.map(item => ({
+        key: 'share-' + item.uid, kind: 'share' as const, date: dateKey(item.sharedAt), share: item,
       })),
     ]
     events.value = nextEvents.filter(item => item.date)
@@ -261,6 +282,7 @@ onBeforeUnmount(() => objectUrls.forEach(url => URL.revokeObjectURL(url)))
 .favorite-cover{height:142px;flex:1 1 auto;display:grid;place-items:center;overflow:hidden;background:var(--app-surface-muted)}.favorite-cover img{width:100%;height:100%;object-fit:cover}.cover-placeholder{color:var(--app-text-subtle);font-size:20px}
 .favorite-title{display:-webkit-box;overflow:hidden;padding:10px 12px;color:var(--app-text);font-size:12px;line-height:1.4;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}.share-placeholder strong{font-size:12px;line-height:1.4}.share-placeholder p{display:-webkit-box;overflow:hidden;margin:0;color:var(--app-text-muted);font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .share-placeholder{display:flex;flex-direction:column;justify-content:center;padding:15px;border-style:dashed;background:var(--app-surface-muted)}.share-symbol{display:grid;width:24px;height:24px;place-items:center;margin-bottom:8px;border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent)}
+.event-slot :deep(.timeline-share-card){height:100%;min-height:190px}.share-overflow{align-self:center;padding:5px 8px;color:var(--app-text-muted);font-size:9px}
 .day-overflow{position:absolute;left:120px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
 .overflow-up{top:calc(50% - 82px)}
 .day-overflow button{padding:5px 8px;border:1px dashed color-mix(in srgb,var(--app-accent) 45%,var(--app-border));border-radius:7px;background:var(--app-accent-soft);color:var(--app-accent);font-size:9px;cursor:pointer}
