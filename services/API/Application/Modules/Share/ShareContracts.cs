@@ -17,11 +17,11 @@ public sealed record CreateShareRequest(
     IReadOnlyList<ShareBackupSourceInput>? BackupSources = null);
 
 public sealed record UpdateShareRequest(
-    string Title,
-    string OriginalUrl,
+    [Required, StringLength(300)] string Title,
+    [Required, StringLength(2048)] string OriginalUrl,
     ShareContentType ContentType,
     SharePlatform Platform,
-    string? Creator = null,
+    [StringLength(160)] string? Creator = null,
     string? Description = null,
     DateTimeOffset? PublishedAt = null,
     DateTimeOffset? SharedAt = null,
