@@ -106,11 +106,12 @@ public sealed class FileMaintenanceService(
             .Where(reference => reference.IsRegisteredFile && reference.FileUid.HasValue)
             .Select(reference => reference.FileUid!.Value)
             .ToHashSet();
-        var favoriteReferencedIds = await favoritePersistence.FavoriteItems
+        var favoriteReferencedIds = (await favoritePersistence.FavoriteItems
             .SelectMany(item => item.Media)
             .Select(media => media.FileId)
             .Distinct()
-            .ToHashSetAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .ToHashSet();
 
         var candidates = allFiles
             .Where(file => !blogReferencedIds.Contains(file.UID) && !favoriteReferencedIds.Contains(file.UID))
