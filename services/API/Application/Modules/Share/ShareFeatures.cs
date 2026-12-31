@@ -35,11 +35,11 @@ public sealed class SearchSharesHandler(ISharePersistence persistence)
             source = source.Where(x => x.Platform == query.Platform.Value);
         if (!string.IsNullOrWhiteSpace(query.Keyword))
         {
-            var term = query.Keyword.Trim();
-            source = source.Where(x => x.Title.Contains(term)
-                || (x.Creator != null && x.Creator.Contains(term))
-                || (x.Description != null && x.Description.Contains(term))
-                || x.OriginalUrl.Contains(term));
+            var term = query.Keyword.Trim().ToLower();
+            source = source.Where(x => x.Title.ToLower().Contains(term)
+                || (x.Creator != null && x.Creator.ToLower().Contains(term))
+                || (x.Description != null && x.Description.ToLower().Contains(term))
+                || x.OriginalUrl.ToLower().Contains(term));
         }
 
         var entities = await source.OrderByDescending(x => x.SharedAt)
