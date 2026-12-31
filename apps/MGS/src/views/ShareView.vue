@@ -282,6 +282,7 @@ async function save() {
       ElMessage.success('分享内容已更新')
     } else {
       await shareApi.create({ ...payload, backupSources: backupDrafts.value })
+      page.value = 1
       ElMessage.success('分享内容已创建')
     }
     dialogVisible.value = false
