@@ -117,7 +117,7 @@ public static class PublicNetworkHttpConnector
             return false;
         if (a == 192 && b == 88 && c == 99)
             return false;
-        if (a == 198 && (b is 18 or 19 || b == 51 && c == 100))
+        if (a == 198 && (b == 18 || b == 19 || b == 51 && c == 100))
             return false;
         if (a == 203 && b == 0 && c == 113)
             return false;
