@@ -26,7 +26,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             throw new ArgumentException("请输入有效的 HTTPS 分享链接（仅支持标准 443 端口）。", nameof(url));
         }
 
-        // Keep fragments in the saved source URL (for example, Netease Music hash routes).\n        // HttpClient does not send URI fragments in the HTTP request.
+        // Keep fragments in the saved source URL (for example, Netease Music hash routes).
+        // HttpClient does not send URI fragments in the HTTP request.
         var (contentType, platform, supported) = IdentifyPlatform(uri.Host);
 
         if (!supported)
