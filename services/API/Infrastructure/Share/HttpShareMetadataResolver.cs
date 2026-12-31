@@ -46,8 +46,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             {
                 uri = finalUri;
 
-            // Redirects are intentionally not followed. This keeps the initial implementation
-            // within the explicit host allowlist until redirect-by-redirect validation is added.
+            // Each redirect is followed only after scheme, port and platform-host validation.
             if (IsRedirect(response.StatusCode))
             {
                 return EmptyPreview(uri, contentType, platform,
@@ -101,41 +100,6 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             return EmptyPreview(uri, contentType, platform, ex.Message);
         }
     }
-
-    private async Task<(HttpResponseMessage Response, Uri FinalUri)> SendWithSafeRedirectsAsync(
-        HttpClient client, Uri initialUri, CancellationToken cancellationToken)
-    {
-        var currentUri = initialUri;
-
-        for (var hop = 0; hop <= 3; hop++)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
-            request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
-            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9");
-
-            var response = await client.SendAsync(
-                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-
-            if (!IsRedirect(response.StatusCode) || response.Headers.Location is null)
-                return (response, currentUri);
-
-            if (hop == 3 || !Uri.TryCreate(currentUri, response.Headers.Location, out var nextUri)
-                || !IsAllowedPlatformUri(nextUri))
-                return (response, currentUri);
-
-            response.Dispose();
-            currentUri = nextUri;
-        }
-
-        throw new InvalidOperationException("Unexpected redirect processing state.");
-    }
-
-    private static bool IsAllowedPlatformUri(Uri uri)
-        => uri.IsAbsoluteUri
-           && uri.Scheme == Uri.UriSchemeHttps
-           && uri.IsDefaultPort
-           && string.IsNullOrEmpty(uri.UserInfo)
-           && IdentifyPlatform(uri.Host).Supported;
 
     private async Task<(HttpResponseMessage Response, Uri FinalUri)> SendWithSafeRedirectsAsync(
         HttpClient client, Uri initialUri, CancellationToken cancellationToken)
