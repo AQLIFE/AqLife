@@ -5,10 +5,11 @@ import {
   ElTable, ElTableColumn, ElTabs, ElTabPane, ElTag,
 } from 'element-plus'
 import {
-  Refresh, Search, FolderOpened, Document, Picture, VideoCamera, Delete, Files,
+  Refresh, Search, FolderOpened, Document, Picture, VideoCamera, Delete,
 } from '@element-plus/icons-vue'
 import {
   MaintenanceApi,
+  type DeleteUnreferencedFileItemResult,
   type BlogMediaReferenceDto,
   type BlogMediaScanReportDto,
   type StorageOrphanObjectDto,
@@ -25,6 +26,7 @@ const storageReport = ref<StorageOrphanReportDto | null>(null)
 const mediaReport = ref<BlogMediaScanReportDto | null>(null)
 const unreferencedReport = ref<UnreferencedFileReportDto | null>(null)
 const selectedFiles = ref<UnreferencedFileDto[]>([])
+const deleteResults = ref<DeleteUnreferencedFileItemResult[]>([])
 const activeRightTab = ref('media')
 const storageLoading = ref(false)
 const mediaLoading = ref(false)
@@ -121,11 +123,11 @@ function onSelectionChange(rows: UnreferencedFileDto[]) {
   selectedFiles.value = rows
 }
 
-function toggleSelectAll(checked: boolean) {
+function toggleSelectAll(checked: boolean | string | number) {
   const table = unreferencedTableRef.value
   if (!table) return
   table.clearSelection()
-  if (checked) {
+  if (Boolean(checked)) {
     if (unreferencedFiles.value.length > 100) {
       ElMessage.warning('单次最多选择 100 个文件，请分批清理。')
     }
@@ -170,6 +172,7 @@ async function deleteSelectedFiles() {
       deleteUnreferencedFilesRequest: { fileUids },
     })
     const deleted = result.deletedCount ?? 0
+    deleteResults.value = result.results ?? []
     const failed = (result.results ?? []).filter(item => !item.deleted)
     if (failed.length) {
       ElMessage.warning(`已删除 ${deleted} 个，${failed.length} 个未删除；请查看结果明细。`)
@@ -473,6 +476,15 @@ onBeforeMount(loadStorageOrphans)
                   {{ error.blogTitle || '未知博文' }}：{{ error.message || '未知错误' }}
                 </div>
               </div>
+
+              <div v-if="deleteResults.length" class="scan-errors delete-results">
+                <strong>最近一次删除结果</strong>
+                <div v-for="item in deleteResults" :key="item.fileUid" class="delete-result-item">
+                  <ElTag size="small" :type="item.deleted ? 'success' : 'danger'">{{ item.deleted ? '已删除' : '未删除' }}</ElTag>
+                  <span class="result-uid">{{ item.fileUid }}</span>
+                  <span v-if="item.error" class="scan-error-item">{{ item.error }}</span>
+                </div>
+              </div>
             </ElTabPane>
           </ElTabs>
         </ElCard>
@@ -523,6 +535,8 @@ onBeforeMount(loadStorageOrphans)
 .scan-errors { display:flex;flex-direction:column;gap:7px;margin-top:14px;padding:12px;border:1px solid var(--el-color-danger-light-5);border-radius:8px;font-size:12px; }
 .scan-errors strong { color:var(--el-color-danger); }
 .scan-error-item { color:var(--mgs-muted);font-size:11px; }
+.delete-result-item { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+.result-uid { color:var(--mgs-muted);font-size:10px;font-family:monospace; }
 .card-footer { display:flex;align-items:center;justify-content:space-between;gap:12px; }
 .card-footer span { color:var(--mgs-muted);font-size:11px;line-height:1.5; }
 @media (max-width: 1180px) { .tool-grid { grid-template-columns:1fr; } }
