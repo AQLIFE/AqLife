@@ -18,7 +18,7 @@ import {
   type ShareItem,
   type ShareMetadataPreview,
   type SharePlatform,
-} from '@/services/shareApi'
+} from '@/services/shareService'
 
 const contentTypes: Array<{ label: string; value: ShareContentType }> = [
   { label: '音乐', value: 0 },
