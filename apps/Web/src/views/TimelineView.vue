@@ -138,8 +138,8 @@ const days = computed<TimelineDay[]>(() => {
         index,
         upperEvents: selected.filter((_, eventIndex) => eventIndex % 2 === 0).slice(0, 3),
         lowerEvents: selected.filter((_, eventIndex) => eventIndex % 2 === 1).slice(0, 3),
-        upperGroups: groupEvents(selected.filter((_, eventIndex) => eventIndex % 2 === 0).slice(0, 3)),
-        lowerGroups: groupEvents(selected.filter((_, eventIndex) => eventIndex % 2 === 1).slice(0, 3)),
+        upperGroups: groupEvents(selected).filter((_, groupIndex) => groupIndex % 2 === 0).slice(0, 3),
+        lowerGroups: groupEvents(selected).filter((_, groupIndex) => groupIndex % 2 === 1).slice(0, 3),
         overflow: {
           blog: blogs.filter(item => !visibleBlogIds.has(item.key)).length,
           favorite: favorites.filter(item => !visibleFavoriteIds.has(item.key)).length,
