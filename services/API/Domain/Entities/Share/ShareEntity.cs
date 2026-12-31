@@ -113,41 +113,34 @@ public sealed class ShareEntity
     }
 
     /// <summary>
-    /// 更新自动解析封面和手动备用封面。传入 null/空值不会清除已有地址。
+    /// 完整替换自动解析封面和手动备用封面；null/空值表示清除对应地址。
     /// </summary>
     public void SetCover(string? coverUrl, string? coverSourceUrl)
     {
-        var changed = false;
-        if (TryNormalizeHttpUrl(coverUrl, out var normalizedCover))
-        {
-            CoverUrl = normalizedCover;
-            changed = true;
-        }
+        // Normalize both values before mutating the entity so invalid input cannot
+        // leave one of the two cover fields partially updated.
+        var normalizedCover = NormalizeHttpUrl(coverUrl, nameof(coverUrl));
+        var normalizedSource = NormalizeHttpUrl(coverSourceUrl, nameof(coverSourceUrl));
 
-        if (TryNormalizeHttpUrl(coverSourceUrl, out var normalizedSource))
-        {
-            CoverSourceUrl = normalizedSource;
-            changed = true;
-        }
+        if (CoverUrl == normalizedCover && CoverSourceUrl == normalizedSource)
+            return;
 
-        if (changed)
-        {
-            CoverUpdatedAt = DateTimeOffset.UtcNow;
-            Touch();
-        }
+        CoverUrl = normalizedCover;
+        CoverSourceUrl = normalizedSource;
+        CoverUpdatedAt = DateTimeOffset.UtcNow;
+        Touch();
     }
 
-    private static bool TryNormalizeHttpUrl(string? value, out string? normalized)
+    private static string? NormalizeHttpUrl(string? value, string parameterName)
     {
-        normalized = null;
         if (string.IsNullOrWhiteSpace(value))
-            return false;
+            return null;
         if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("封面地址必须是有效的 HTTP 或 HTTPS 链接。", nameof(value));
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new ArgumentException("封面地址必须是有效且不包含用户凭据的 HTTP 或 HTTPS 链接。", parameterName);
 
-        normalized = uri.ToString();
-        return true;
+        return uri.ToString();
     }
 
     public void SetSharedAt(DateTimeOffset sharedAt)
