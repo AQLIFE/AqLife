@@ -74,7 +74,7 @@ function isVideoType(value?: string | null) {
 
 function isMarkdownFile(file: UnreferencedFileDto) {
   const name = `${file.fileName ?? ''}${file.extension ?? ''}`
-  return /\\.(md|markdown)$/i.test(name)
+  return /\.(md|markdown)$/i.test(name)
 }
 
 function isImageFile(file: UnreferencedFileDto) {
