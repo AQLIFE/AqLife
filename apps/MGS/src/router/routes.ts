@@ -21,6 +21,7 @@ import FileUploadView from '@/views/FileUploadView.vue'
 import FileDataView from '@/views/FileDataView.vue'
 import FavoriteView from '@/views/FavoriteView.vue'
 import ShareView from '@/views/ShareView.vue'
+import MaintenanceView from '@/views/MaintenanceView.vue'
 
 export const routes = [
   {
@@ -107,6 +108,11 @@ export const routes = [
     path: '/development-plan',
     component: DevelopmentPlanView,
     meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 7, navSection: 'CONTENT', sidebarType: SidebarType.None },
+  },
+  {
+    path: '/maintenance',
+    component: MaintenanceView,
+    meta: { navTitle: '运维工具', navIcon: List, showInNav: true, order: 9, navSection: 'SYSTEM', sidebarType: SidebarType.None },
   },
   {
     path: '/corpus',
