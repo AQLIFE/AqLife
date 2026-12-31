@@ -9,7 +9,7 @@ import { useTagStore } from '@/stores/uuseTagStore'
 import MgsPageHeader from '../components/ui/MgsPageHeader.vue'
 import MgsToolbar from '@/components/ui/MgsToolbar.vue'
 import MgsPageContainer from '@/components/ui/MgsPageContainer.vue'
-const columnMap: Record<string, string> = { uid: '唯一标识', name: '标签名称', aliasName: '标签别名' }
+const columnMap: Record<string, string> = { uid: '唯一标识', name: '标签名称', aliasName: '标签别名', count: '引用数量' }
 const activeSelect = ref<string>('选择字段')
 const searchQuery = ref('')
 const tagStore = useTagStore()
@@ -86,7 +86,7 @@ async function saveTag() {
 }
 async function deleteTag(tag: TagDto) {
   try {
-    await ElMessageBox.confirm(`确定删除标签「${tag.name || '未命名标签'}」吗？如果该标签仍被博文使用，服务器会拒绝删除。`, '删除标签确认', {
+    await ElMessageBox.confirm(`确定删除标签「${tag.name || '未命名标签'}」吗？如果该标签仍被博文或收藏使用，服务器会拒绝删除。`, '删除标签确认', {
       type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消', distinguishCancelAndClose: true,
     })
     await tagApi.apiTagDelete({ deleteTagCommand: { uid: tag.uid ?? undefined } })
@@ -132,6 +132,7 @@ async function deleteTag(tag: TagDto) {
       </ElTableColumn>
       <ElTableColumn prop="aliasName" label="标签别名" min-width="160"><template #default="{ row }">{{ row.aliasName || '—'
           }}</template></ElTableColumn>
+      <ElTableColumn label="引用数量" width="110" align="center"><template #default="{ row }"><ElTag type="info">{{ row.count ?? 0 }}</ElTag></template></ElTableColumn>
       <ElTableColumn prop="uid" label="UID" min-width="220" show-overflow-tooltip />
       <ElTableColumn label="操作" width="150" fixed="right"><template #default="{ row }">
           <ElButton link type="primary" :icon="Edit" @click="openEdit(row)">编辑</ElButton>
