@@ -124,7 +124,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                     return EmptyPreview(uri, contentType, platform, "来源页面过大，已停止解析。");
 
                 var html = await ReadLimitedAsync(response, cancellationToken);
-                var metadata = HtmlMetadata.Parse(html, pageUri);
+                var metadata = HtmlMetadata.Parse(html, pageUri, platform == SharePlatform.Cnblogs);
 
                 var resolved = metadata.HasAnyMetadata;
                 return new ShareMetadataPreview(
@@ -530,7 +530,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             """<script\b[^>]*type\s*=\s*["']application/ld\+json["'][^>]*>(?<json>.*?)</script\s*>""",
             RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-        public static ParsedMetadata Parse(string html, Uri pageUri)
+        public static ParsedMetadata Parse(string html, Uri pageUri, bool isCnblogs)
         {
             var tags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (Match tag in MetaTag.Matches(html))
@@ -568,6 +568,14 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             }
 
             var creator = Get("author", "article:author", "twitter:creator");
+            if (isCnblogs)
+            {
+                // CNBlogs themes vary, so prefer the stable article-title anchor and
+                // the author profile/post description links over page-level OG metadata.
+                title = ExtractCnblogsArticleTitle(html) ?? title;
+                creator = ExtractCnblogsAuthor(html) ?? creator;
+            }
+
             var description = Get("og:description", "twitter:description", "description");
             var cover = Get("og:image", "og:image:url", "twitter:image", "twitter:image:src");
             if (Uri.TryCreate(cover, UriKind.RelativeOrAbsolute, out var coverUri))
@@ -608,6 +616,55 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             return new ParsedMetadata(
                 Limit(title, 300), Limit(creator, 160), Limit(description, 4000), publishedAt,
                 cover is { Length: <= 2048 } ? cover : null);
+        }
+
+        private static string? ExtractCnblogsArticleTitle(string html)
+        {
+            // CNBlogs' standard article template uses this ID for the actual post title.
+            var match = Regex.Match(
+                html,
+                """<a\\b(?=[^>]*\\bid\\s*=\\s*["']cb_post_title_url["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+            if (!match.Success) return null;
+
+            var value = Regex.Replace(match.Groups["value"].Value, "<[^>]+>", " ");
+            value = WebUtility.HtmlDecode(value);
+            return string.IsNullOrWhiteSpace(value) ? null : Regex.Replace(value, @"\\s+", " ").Trim();
+        }
+
+        private static string? ExtractCnblogsAuthor(string html)
+        {
+            // Prefer the author-name link used by common CNBlogs themes.
+            var match = Regex.Match(
+                html,
+                """<a\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bauthor_name\\b[^"']*["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+            if (match.Success)
+                return NormalizeHtmlText(match.Groups["value"].Value);
+
+            // Older/default themes expose the author in the post description line.
+            var postDescription = Regex.Match(
+                html,
+                """<(?:div|span)\\b(?=[^>]*\\bclass\\s*=\\s*["'][^"']*\\bpostDesc\\b[^"']*["'])[^>]*>(?<value>.*?)</(?:div|span)\\s*>""",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+            if (postDescription.Success)
+            {
+                var authorLink = Regex.Match(
+                    postDescription.Groups["value"].Value,
+                    """<a\\b(?=[^>]*\\bhref\\s*=\\s*["'][^"']*(?:home\\.cnblogs\\.com/u/|/u/)[^"']*["'])[^>]*>(?<value>.*?)</a\\s*>""",
+                    RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+                if (authorLink.Success)
+                    return NormalizeHtmlText(authorLink.Groups["value"].Value);
+            }
+
+            return null;
+        }
+
+        private static string? NormalizeHtmlText(string html)
+        {
+            var value = Regex.Replace(html, "<[^>]+>", " ");
+            value = Regex.Replace(WebUtility.HtmlDecode(value), @"\\s+", " ").Trim();
+            return string.IsNullOrWhiteSpace(value) ? null : value;
         }
 
         private static string? Limit(string? value, int maxLength)
