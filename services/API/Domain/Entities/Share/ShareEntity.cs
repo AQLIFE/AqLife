@@ -95,8 +95,9 @@ public sealed class ShareEntity
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("分享标题不能为空。", nameof(title));
         if (!Uri.TryCreate(originalUrl, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("分享来源必须是有效的 HTTP 或 HTTPS 链接。", nameof(originalUrl));
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new ArgumentException("分享来源必须是有效且不包含用户凭据的 HTTP 或 HTTPS 链接。", nameof(originalUrl));
         if (!Enum.IsDefined(contentType))
             throw new ArgumentOutOfRangeException(nameof(contentType));
         if (!Enum.IsDefined(platform))
