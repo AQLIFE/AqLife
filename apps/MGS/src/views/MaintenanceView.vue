@@ -3,7 +3,7 @@ import { computed, onBeforeMount, ref } from 'vue'
 import {
   ElAlert, ElButton, ElCard, ElEmpty, ElMessage, ElTable, ElTableColumn, ElTag,
 } from 'element-plus'
-import { Refresh, Search, FolderSearch, DocumentSearch } from '@element-plus/icons-vue'
+import { Refresh, Search, FolderOpened, Document } from '@element-plus/icons-vue'
 import {
   MaintenanceApi,
   type BlogMediaReferenceDto,
@@ -87,7 +87,7 @@ onBeforeMount(loadStorageOrphans)
         <ElCard shadow="never" class="tool-card">
           <template #header>
             <div class="card-heading">
-              <div class="heading-icon"><ElIcon><FolderSearch /></ElIcon></div>
+              <div class="heading-icon"><ElIcon><FolderOpened /></ElIcon></div>
               <div>
                 <h2>存储孤立文件检查</h2>
                 <p>对比对象存储与数据库文件记录，找出未登记的对象。</p>
@@ -166,7 +166,7 @@ onBeforeMount(loadStorageOrphans)
         <ElCard shadow="never" class="tool-card">
           <template #header>
             <div class="card-heading">
-              <div class="heading-icon"><ElIcon><DocumentSearch /></ElIcon></div>
+              <div class="heading-icon"><ElIcon><Document /></ElIcon></div>
               <div>
                 <h2>博文媒体引用扫描</h2>
                 <p>检查博文 Markdown / HTML 中的图片与视频引用，辅助排查媒体文件关联。</p>
