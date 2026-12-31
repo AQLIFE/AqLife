@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, reactive, ref } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import {
   ElButton, ElDialog, ElEmpty, ElForm, ElFormItem, ElInput, ElMessage,
   ElMessageBox, ElOption, ElSelect, ElTag,
@@ -68,14 +68,20 @@ const form = reactive({
 })
 
 const availablePlatforms = computed(() => platforms.filter(item => item.type === form.contentType))
-const filteredItems = computed(() => {
-  const q = keyword.value.trim().toLocaleLowerCase()
-  return items.value.filter(item =>
-    (contentFilter.value === '' || item.contentType === contentFilter.value) &&
-    (platformFilter.value === '' || item.platform === platformFilter.value) &&
-    (!q || [item.title, item.creator, item.description, item.originalUrl]
-      .some(value => value?.toLocaleLowerCase().includes(q))),
-  )
+const filteredItems = computed(() => items.value)
+
+let filterTimer: ReturnType<typeof setTimeout> | undefined
+let latestLoad = 0
+
+watch([keyword, contentFilter, platformFilter], () => {
+  if (filterTimer) clearTimeout(filterTimer)
+  filterTimer = setTimeout(() => {
+    void loadData()
+  }, 250)
+})
+
+onBeforeUnmount(() => {
+  if (filterTimer) clearTimeout(filterTimer)
 })
 
 function toLocalDateTime(value?: string | null) {
@@ -354,13 +360,22 @@ async function removeBackupSource(sourceId: string) {
 }
 
 async function loadData() {
+  const requestId = ++latestLoad
   loading.value = true
   try {
-    items.value = await shareApi.list({ take: 100 })
+    const result = await shareApi.list({
+      contentType: contentFilter.value === '' ? undefined : contentFilter.value,
+      platform: platformFilter.value === '' ? undefined : platformFilter.value,
+      keyword: keyword.value.trim() || undefined,
+      take: 100,
+    })
+    if (requestId === latestLoad) items.value = result
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '分享列表加载失败')
+    if (requestId === latestLoad) {
+      ElMessage.error(error instanceof Error ? error.message : '分享列表加载失败')
+    }
   } finally {
-    loading.value = false
+    if (requestId === latestLoad) loading.value = false
   }
 }
 
