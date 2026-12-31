@@ -4,6 +4,7 @@ using AqLife.Domain.Entities.Share;
 using AqLife.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AqLife.Application.Share;
 
@@ -171,4 +172,9 @@ internal static class ShareDtoMapper
     public static ShareBackupSourceDto ToDto(ShareBackupSourceEntity source)
         => new(source.UID, source.ShareId, source.AccessMethod, source.BackupUrl,
             source.Priority, source.CreatedAt, source.UpdatedAt);
+}
+
+public static class ShareFeatures
+{
+    public static IServiceCollection AddShare(this IServiceCollection services) => services;
 }
