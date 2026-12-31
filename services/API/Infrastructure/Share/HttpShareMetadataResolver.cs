@@ -1,0 +1,240 @@
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using AqLife.Application.Share;
+using AqLife.Domain.Entities.Share;
+
+namespace AqLife.Infrastructure.Share;
+
+/// <summary>
+/// Resolves public metadata for explicitly supported share platforms.
+/// Unknown hosts are classified but never fetched.
+/// </summary>
+public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFactory) : IShareMetadataResolver
+{
+    private const int MaxHtmlBytes = 1024 * 1024;
+    private const string ClientName = "ShareMetadata";
+
+    public async Task<ShareMetadataPreview> ResolveAsync(string url, CancellationToken cancellationToken)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || string.IsNullOrWhiteSpace(uri.Host)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            throw new ArgumentException("请输入有效的 HTTP 或 HTTPS 分享链接。", nameof(url));
+        }
+
+        uri = new UriBuilder(uri) { Fragment = string.Empty }.Uri;
+        var (contentType, platform, supported) = IdentifyPlatform(uri.Host);
+
+        if (!supported)
+        {
+            return new ShareMetadataPreview(
+                uri.ToString(), contentType, platform, null, null, null, null, null,
+                false, false,
+                "已识别为通用博客链接。当前仅自动解析已适配平台，其他博客请手动补充元数据。");
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
+            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9");
+
+            var client = httpClientFactory.CreateClient(ClientName);
+            using var response = await client.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+            // Redirects are intentionally not followed. This keeps the initial implementation
+            // within the explicit host allowlist until redirect-by-redirect validation is added.
+            if (IsRedirect(response.StatusCode))
+            {
+                return EmptyPreview(uri, contentType, platform,
+                    "来源平台返回了跳转响应，当前版本不会自动跟随跳转。");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return EmptyPreview(uri, contentType, platform,
+                    $"来源平台暂时无法读取内容（HTTP {(int)response.StatusCode}）。");
+            }
+
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (!string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
+            {
+                return EmptyPreview(uri, contentType, platform, "来源地址没有返回可解析的 HTML 页面。");
+            }
+
+            if (response.Content.Headers.ContentLength is > MaxHtmlBytes)
+                return EmptyPreview(uri, contentType, platform, "来源页面过大，已停止解析。");
+
+            var html = await ReadLimitedAsync(response, cancellationToken);
+            var metadata = HtmlMetadata.Parse(html, uri);
+
+            var resolved = metadata.HasAnyMetadata;
+            return new ShareMetadataPreview(
+                uri.ToString(),
+                contentType,
+                platform,
+                metadata.Title,
+                metadata.Creator,
+                metadata.Description,
+                metadata.PublishedAt,
+                metadata.CoverUrl,
+                true,
+                resolved,
+                resolved ? null : "已识别平台，但页面未提供可读取的公开元数据，请手动补充。");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return EmptyPreview(uri, contentType, platform, "读取来源页面超时，请稍后重试。");
+        }
+        catch (HttpRequestException)
+        {
+            return EmptyPreview(uri, contentType, platform, "暂时无法连接来源平台，请检查链接或稍后重试。");
+        }
+        catch (InvalidDataException ex)
+        {
+            return EmptyPreview(uri, contentType, platform, ex.Message);
+        }
+    }
+
+    private static ShareMetadataPreview EmptyPreview(
+        Uri uri, ShareContentType contentType, SharePlatform platform, string message)
+        => new(uri.ToString(), contentType, platform, null, null, null, null, null,
+            true, false, message);
+
+    private static bool IsRedirect(HttpStatusCode statusCode)
+        => (int)statusCode is >= 300 and < 400;
+
+    private static (ShareContentType ContentType, SharePlatform Platform, bool Supported)
+        IdentifyPlatform(string host)
+    {
+        host = host.TrimEnd('.').ToLowerInvariant();
+
+        if (IsHost(host, "y.qq.com"))
+            return (ShareContentType.Music, SharePlatform.QQMusic, true);
+        if (IsHost(host, "music.163.com"))
+            return (ShareContentType.Music, SharePlatform.NeteaseMusic, true);
+        if (IsHost(host, "cnblogs.com"))
+            return (ShareContentType.Article, SharePlatform.Cnblogs, true);
+        if (IsHost(host, "bilibili.com"))
+            return (ShareContentType.Video, SharePlatform.Bilibili, true);
+        if (IsHost(host, "x.com") || IsHost(host, "twitter.com"))
+            return (ShareContentType.Video, SharePlatform.X, true);
+
+        // Generic blogs are recognized as articles, but not fetched. Arbitrary host fetching
+        // is deliberately excluded from this first implementation.
+        return (ShareContentType.Article, SharePlatform.Blog, false);
+    }
+
+    private static bool IsHost(string host, string domain)
+        => host.Equals(domain, StringComparison.OrdinalIgnoreCase)
+           || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
+
+    private static async Task<string> ReadLimitedAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[8192];
+
+        while (true)
+        {
+            var read = await stream.ReadAsync(chunk.AsMemory(0, chunk.Length), ct);
+            if (read == 0) break;
+            if (buffer.Length + read > MaxHtmlBytes)
+                throw new InvalidDataException("来源页面超过 1 MB，已停止解析。");
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
+        }
+
+        var charset = response.Content.Headers.ContentType?.CharSet?.Trim('"', '\'');
+        if (!string.IsNullOrWhiteSpace(charset))
+        {
+            try { return Encoding.GetEncoding(charset).GetString(buffer.ToArray()); }
+            catch (ArgumentException) { /* Fall back to UTF-8 for an unknown charset. */ }
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private sealed record ParsedMetadata(
+        string? Title,
+        string? Creator,
+        string? Description,
+        DateTimeOffset? PublishedAt,
+        string? CoverUrl)
+    {
+        public bool HasAnyMetadata =>
+            Title is not null || Creator is not null || Description is not null
+            || PublishedAt.HasValue || CoverUrl is not null;
+    }
+
+    private static class HtmlMetadata
+    {
+        private static readonly Regex MetaTag = new("<meta\\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex Attribute = new(
+            """(?<name>[\\w:-]+)\\s*=\\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\\s>]+))""",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex TitleTag = new(
+            """<title\\b[^>]*>(?<value>.*?)</title\\s*>""",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+
+        public static ParsedMetadata Parse(string html, Uri pageUri)
+        {
+            var tags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match tag in MetaTag.Matches(html))
+            {
+                var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Match attribute in Attribute.Matches(tag.Value))
+                {
+                    var value = attribute.Groups["double"].Success ? attribute.Groups["double"].Value
+                        : attribute.Groups["single"].Success ? attribute.Groups["single"].Value
+                        : attribute.Groups["bare"].Value;
+                    attributes[attribute.Groups["name"].Value] = WebUtility.HtmlDecode(value).Trim();
+                }
+
+                var key = attributes.GetValueOrDefault("property")
+                          ?? attributes.GetValueOrDefault("name")
+                          ?? attributes.GetValueOrDefault("itemprop");
+                var content = attributes.GetValueOrDefault("content");
+                if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(content))
+                    tags[key] = content;
+            }
+
+            string? Get(params string[] keys)
+            {
+                foreach (var key in keys)
+                    if (tags.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
+                        return value.Trim();
+                return null;
+            }
+
+            var title = Get("og:title", "twitter:title");
+            if (title is null)
+            {
+                var match = TitleTag.Match(html);
+                if (match.Success) title = WebUtility.HtmlDecode(match.Groups["value"].Value).Trim();
+            }
+
+            var creator = Get("author", "article:author", "twitter:creator");
+            var description = Get("og:description", "twitter:description", "description");
+            var cover = Get("og:image", "og:image:url", "twitter:image", "twitter:image:src");
+            if (Uri.TryCreate(cover, UriKind.RelativeOrAbsolute, out var coverUri))
+                cover = (coverUri.IsAbsoluteUri ? coverUri : new Uri(pageUri, coverUri)).ToString();
+            else
+                cover = null;
+
+            DateTimeOffset? publishedAt = null;
+            var published = Get("article:published_time", "datePublished", "publishdate");
+            if (DateTimeOffset.TryParse(published, out var parsed))
+                publishedAt = parsed;
+
+            return new ParsedMetadata(
+                NullIfEmpty(title), NullIfEmpty(creator), NullIfEmpty(description), publishedAt, cover);
+        }
+
+        private static string? NullIfEmpty(string? value)
+            => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+}
