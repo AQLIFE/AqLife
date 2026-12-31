@@ -9,6 +9,20 @@ namespace AqLife.Web.Controllers;
 [ApiController, Route("[controller]")]
 public sealed class ShareController(IMediator mediator) : ControllerBase
 {
+    [HttpPost("resolve-url"), Authorize]
+    public async Task<ActionResult<ShareMetadataPreview>> ResolveUrl(
+        [FromBody] ResolveShareUrlRequest request, CancellationToken ct)
+    {
+        try
+        {
+            return Ok(await mediator.Send(new ResolveShareUrlQuery(request.Url), ct));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet, AllowAnonymous]
     public async Task<IReadOnlyList<ShareDto>> Search(
         [FromQuery] ShareContentType? contentType,
