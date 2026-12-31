@@ -82,10 +82,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   })
 
   if (!response.ok) {
+    if (response.status === 401) {
+      tokenStore.clear()
+      if (window.location.pathname !== '/login') window.location.assign('/login')
+    } else if (response.status === 403) {
+      tokenStore.clear()
+    }
     let message = `请求失败（HTTP ${response.status}）`
     try {
       const body = await response.json() as { detail?: string; title?: string; message?: string; errors?: Record<string, string[]> }
-      message = body.detail || body.message || body.title || Object.values(body.errors ?? {}).flat().join('；') || message
+      message = body.detail || body.message || body.title || (body as { error?: string }).error || Object.values(body.errors ?? {}).flat().join('；') || message
     } catch {
       const text = await response.text().catch(() => '')
       if (text) message = text
