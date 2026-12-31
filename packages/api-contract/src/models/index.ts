@@ -69,6 +69,7 @@ export * from './SharePlatform';
 export * from './StartVideoUploadCommand';
 export * from './SubscriptionDto';
 export * from './TagDto';
+export * from './TagQueryType';
 export * from './TagDtoPageResult';
 export * from './TodoDependencyDto';
 export * from './TodoDto';

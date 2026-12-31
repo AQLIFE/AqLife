@@ -10,7 +10,7 @@ namespace AqLife.Infrastructure.FileStorage
     {
         private readonly string bucketName = options.Value.BucketName;
 
-        public async Task SaveAsync(Stream content,string key,CancellationToken ct = default)
+        public async Task SaveAsync(Stream content, string key, CancellationToken ct = default)
         {
             await client.PutObjectAsync(
                 new PutObjectRequest
@@ -50,6 +50,37 @@ namespace AqLife.Infrastructure.FileStorage
         {
             var response = await client.GetObjectAsync(new GetObjectRequest { BucketName = bucketName, Key = key }, ct);
             return response.ResponseStream;
+        }
+
+        public async Task<IReadOnlyCollection<FileStorageObject>> ListObjectsAsync(CancellationToken ct = default)
+        {
+            var objects = new List<FileStorageObject>();
+            string? continuationToken = null;
+
+            do
+            {
+                var response = await client.ListObjectsV2Async(
+                    new ListObjectsV2Request
+                    {
+                        BucketName = bucketName,
+                        ContinuationToken = continuationToken,
+                        MaxKeys = 1000
+                    },
+                    ct);
+
+                foreach (var item in response.S3Objects ?? [])
+                {
+                    var modifiedAt = DateTime.SpecifyKind(item.LastModified, DateTimeKind.Utc);
+                    objects.Add(new FileStorageObject(item.Key, item.Size, new DateTimeOffset(modifiedAt)));
+                }
+
+                continuationToken = response.IsTruncated == true
+                    ? response.NextContinuationToken
+                    : null;
+            }
+            while (!string.IsNullOrWhiteSpace(continuationToken));
+
+            return objects;
         }
 
         public Task<string> CreateUploadUrlAsync(
@@ -147,8 +178,6 @@ namespace AqLife.Infrastructure.FileStorage
                     },
                     cancellationToken);
 
-                // R2 may return a null Parts collection when a newly created upload has no parts.
-                // Treat that as an empty upload rather than passing null to LINQ (ArgumentNullException: source).
                 parts.AddRange((response.Parts ?? []).Select(part =>
                     new DirectMultipartPartInfo(
                         part.PartNumber ?? throw new InvalidDataException("R2 返回了缺少序号的 Multipart 分片。"),
@@ -157,7 +186,9 @@ namespace AqLife.Infrastructure.FileStorage
 
                 if (response.IsTruncated == true && response.NextPartNumberMarker is null)
                     throw new InvalidDataException("R2 Multipart 分页响应缺少下一页标记。");
-                marker = response.IsTruncated == true ? response.NextPartNumberMarker?.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+                marker = response.IsTruncated == true
+                    ? response.NextPartNumberMarker?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : null;
             }
             while (!string.IsNullOrEmpty(marker));
 

@@ -31,6 +31,7 @@ namespace AqLife.Application.File
             services.AddScoped<FileWriter>();
             services.AddScoped<FileDeleter>();
             services.AddScoped<FileReferenceChecker>();
+            services.AddScoped<FileMaintenanceService>();
             services.AddScoped<ICategoryReferenceProvider, CategoryFileReferenceProvider>();
             services.AddScoped<ITagReferenceProvider, FileTagReferenceProvider>();
 

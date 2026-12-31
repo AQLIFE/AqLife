@@ -5,7 +5,7 @@ import { useFavoriteStore } from '@/stores/favoriteStore'
 import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage, ElOption, ElSelect, ElTag, ElScrollbar } from 'element-plus'
 import { ArrowRight, Refresh } from '@element-plus/icons-vue'
-import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, type FavoriteDto } from '@/api'
+import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, TagQueryType, type FavoriteDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 
 const router = useRouter()
@@ -149,7 +149,7 @@ onBeforeMount(async () => {
   if (!filtersLoaded.value) {
     try {
       const [tagResult,categoryResult] = await Promise.all([
-        tagApi.apiTagGet({ page: 1, pageSize: 100 }),
+        tagApi.apiTagGet({ page: 1, pageSize: 100, searchType: TagQueryType.Favorite }),
         categoryApi.apiCategoryGet({ searchType: CategoryQueryType.Favorite }),
       ])
       tags.value = tagResult.items ?? []

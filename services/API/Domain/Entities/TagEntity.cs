@@ -1,4 +1,5 @@
-﻿using AqLife.Domain.Entities.File;
+﻿using AqLife.Domain.Entities.Favorite;
+using AqLife.Domain.Entities.File;
 using AqLife.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
@@ -14,24 +15,27 @@ namespace AqLife.Domain.Entities
         public Guid UID { get; init; } = Guid.NewGuid();
 
         [Required, StringLength(32)]
-        public string Name { get; private set; } = string.Empty; // 标签名称，如 "C#"、".NET 8"
-        public string? AliasName { get; private set; } // 存储名词的别名
+        public string Name { get; private set; } = string.Empty;
+        public string? AliasName { get; private set; }
 
-        // 导航属性：关联的中间表
         public ICollection<FileTagEntity> FileTags { get; set; } = [];
-        
+        public ICollection<FavoriteTagEntity> FavoriteTags { get; set; } = [];
+
+        /// <summary>根据当前查询加载的引用集合计算数量，避免额外查询。</summary>
+        [NotMapped]
+        public int TagCount => FileTags.Count + FavoriteTags.Count;
+
         [MapperConstructor]
         public TagEntity(string name, string? aliasName = null)
         {
-            this.Name = name.Trim();
-            this.AliasName = aliasName?.Trim() ?? this.Name;
+            Name = name.Trim();
+            AliasName = aliasName?.Trim() ?? Name;
         }
-        //public TagEntity() { }
 
         public void Update(string name, string? aliasName = null)
         {
-            this.Name = name;
-            this.AliasName = aliasName ?? name;
+            Name = name;
+            AliasName = aliasName ?? name;
         }
     }
 }
