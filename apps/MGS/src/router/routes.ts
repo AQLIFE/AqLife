@@ -81,22 +81,22 @@ export const routes = [
   {
     path: '/share',
     component: ShareView,
-    meta: { navTitle: '分享管理', navIcon: Link, showInNav: true, order: 4, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: '分享管理', navIcon: Link, showInNav: true, order: 3, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/favorite',
     component: FavoriteView,
-    meta: { navTitle: 'Favorite', navIcon: Collection, showInNav: true, order: 3, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Favorite', navIcon: Collection, showInNav: true, order: 4, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/tag',
     component: TagView,
-    meta: { navTitle: 'Tags', navIcon: PriceTag, showInNav: true, order: 4, navSection: 'SYSTEM', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Tags', navIcon: PriceTag, showInNav: true, order: 5, navSection: 'SYSTEM', sidebarType: SidebarType.None },
   },
   {
     path: '/category',
     component: CategoryView,
-    meta: { navTitle: 'Categories', navIcon: Folder, showInNav: true, order: 7, navSection: 'SYSTEM', sidebarType: SidebarType.None },
+    meta: { navTitle: 'Categories', navIcon: Folder, showInNav: true, order: 6, navSection: 'SYSTEM', sidebarType: SidebarType.None },
   },
   {
     path: '/todo',
@@ -106,11 +106,11 @@ export const routes = [
   {
     path: '/development-plan',
     component: DevelopmentPlanView,
-    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 8, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: '开发计划', navIcon: mgsIconRegistry[MgsIconName.Plan], showInNav: true, order: 7, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
   {
     path: '/corpus',
     component: CorpusView,
-    meta: { navTitle: '语录', navIcon: ChatLineRound, showInNav: true, order: 9, navSection: 'CONTENT', sidebarType: SidebarType.None },
+    meta: { navTitle: '语录', navIcon: ChatLineRound, showInNav: true, order: 8, navSection: 'CONTENT', sidebarType: SidebarType.None },
   },
 ]
