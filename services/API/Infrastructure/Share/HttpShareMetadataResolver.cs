@@ -137,7 +137,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             Title is not null || Creator is not null || Album is not null || CoverUrl is not null;
     }
 
-    private static async Task<QqSongMetadata?> TryResolveQqMusicSongAsync(
+    private async Task<QqSongMetadata?> TryResolveQqMusicSongAsync(
         HttpClient client, Uri sourceUri, CancellationToken cancellationToken)
     {
         if (!TryGetQqSongIdentifier(sourceUri, out var identifier, out var isSongMid))
