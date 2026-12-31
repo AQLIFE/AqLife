@@ -263,7 +263,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             if (Uri.TryCreate(cover, UriKind.RelativeOrAbsolute, out var coverUri))
             {
                 var absoluteCoverUri = coverUri.IsAbsoluteUri ? coverUri : new Uri(pageUri, coverUri);
-                cover = absoluteCoverUri.Scheme is "https" or "http"
+                cover = (absoluteCoverUri.Scheme == Uri.UriSchemeHttps
+                    || absoluteCoverUri.Scheme == Uri.UriSchemeHttp)
                     && string.IsNullOrEmpty(absoluteCoverUri.UserInfo)
                     ? absoluteCoverUri.ToString()
                     : null;
@@ -349,7 +350,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
                 if (!string.IsNullOrWhiteSpace(imageValue)
                     && Uri.TryCreate(pageUri, imageValue, out var imageUri)
-                    && imageUri.Scheme is "https" or "http"
+                    && (imageUri.Scheme == Uri.UriSchemeHttps || imageUri.Scheme == Uri.UriSchemeHttp)
                     && string.IsNullOrEmpty(imageUri.UserInfo))
                     cover = imageUri.ToString();
             }
