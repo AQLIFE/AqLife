@@ -39,6 +39,7 @@ public sealed class FileMaintenanceService(
     IOptions<FilePolicyOption> filePolicy)
 {
     private static readonly TimeSpan RecentUploadWindow = TimeSpan.FromMinutes(30);
+    private Task<HashSet<Guid>>? _blogReferencedFileIdsTask;
     private static readonly Regex MarkdownImage = new(@"!\[[^\]]*\]\(\s*<?(?<url>[^)\s>]+)>?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex MarkdownLink = new(@"(?<!!)\[[^\]]*\]\(\s*<?(?<url>[^)\s>]+)>?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex HtmlImage = new(@"<img\b[^>]*?\bsrc\s*=\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -248,12 +249,21 @@ public sealed class FileMaintenanceService(
         if (extension is null || (!ImageExtensions.Contains(extension) && !VideoExtensions.Contains(extension)))
             return false;
 
+        var referencedIds = await (_blogReferencedFileIdsTask ??= LoadBlogReferencedFileIdsAsync(cancellationToken))
+            .WaitAsync(cancellationToken);
+        return referencedIds.Contains(fileUid);
+    }
+
+    private async Task<HashSet<Guid>> LoadBlogReferencedFileIdsAsync(CancellationToken cancellationToken)
+    {
         var report = await ScanBlogMediaAsync(cancellationToken);
         if (report.Errors.Count > 0)
             throw new InvalidOperationException("无法完整读取所有博文，已暂缓删除媒体文件以避免破坏现有引用。");
 
-        return report.References.Any(reference =>
-            reference.FileUid == fileUid && reference.IsRegisteredFile);
+        return report.References
+            .Where(reference => reference.FileUid.HasValue && reference.IsRegisteredFile)
+            .Select(reference => reference.FileUid!.Value)
+            .ToHashSet();
     }
 
     private static string GetImageContentType(string extension)
