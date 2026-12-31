@@ -29,6 +29,10 @@ public sealed record DeleteUnreferencedFilesRequest(IReadOnlyCollection<Guid> Fi
 public sealed record DeleteUnreferencedFileItemResult(Guid FileUid, bool Deleted, string? Error);
 public sealed record DeleteUnreferencedFilesResult(
     int RequestedCount, int DeletedCount, IReadOnlyCollection<DeleteUnreferencedFileItemResult> Results);
+public sealed record DeleteOrphanObjectsRequest(IReadOnlyCollection<string> Keys);
+public sealed record DeleteOrphanObjectItemResult(string Key, bool Deleted, string? Error);
+public sealed record DeleteOrphanObjectsResult(
+    int RequestedCount, int DeletedCount, IReadOnlyCollection<DeleteOrphanObjectItemResult> Results);
 
 /// <summary>Read-only maintenance scans. These operations never delete or modify storage objects.</summary>
 public sealed class FileMaintenanceService(
@@ -114,7 +118,8 @@ public sealed class FileMaintenanceService(
             .ToHashSet();
 
         var candidates = allFiles
-            .Where(file => !blogReferencedIds.Contains(file.UID) && !favoriteReferencedIds.Contains(file.UID))
+            .Where(file => !IsBlogDocumentExtension(file.Extension)
+                && !blogReferencedIds.Contains(file.UID) && !favoriteReferencedIds.Contains(file.UID))
             .OrderByDescending(file => file.UploadTime)
             .ToArray();
 
@@ -149,7 +154,50 @@ public sealed class FileMaintenanceService(
             blogReport.Errors);
     }
 
-    /// <summary>Manually scans every non-template blog and extracts image/video references from Markdown and HTML.</summary>
+    /// <summary>Deletes only storage objects that still have no corresponding database file record.</summary>
+    public async Task<DeleteOrphanObjectsResult> DeleteOrphanedObjectsAsync(
+        IReadOnlyCollection<string> requestedKeys, CancellationToken cancellationToken = default)
+    {
+        var databaseKeys = await persistence.Files
+            .Select(file => new { file.UID, file.Extension })
+            .ToListAsync(cancellationToken);
+        var registeredKeys = databaseKeys
+            .Select(file => file.UID + file.Extension)
+            .ToHashSet(StringComparer.Ordinal);
+        var results = new List<DeleteOrphanObjectItemResult>(requestedKeys.Count);
+
+        foreach (var key in requestedKeys.Distinct(StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                results.Add(new DeleteOrphanObjectItemResult(key, false, "对象 Key 不能为空。"));
+                continue;
+            }
+
+            if (registeredKeys.Contains(key))
+            {
+                results.Add(new DeleteOrphanObjectItemResult(key, false, "该对象已存在数据库文件记录，拒绝删除。"));
+                continue;
+            }
+
+            try
+            {
+                var deleted = await fileStorage.DeleteAsync(key, cancellationToken);
+                results.Add(new DeleteOrphanObjectItemResult(
+                    key, deleted, deleted ? null : "存储对象不存在或删除未生效。"));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                results.Add(new DeleteOrphanObjectItemResult(key, false, exception.Message));
+            }
+        }
+
+        return new DeleteOrphanObjectsResult(
+            results.Count, results.Count(result => result.Deleted), results);
+    }
+
+    /// <summary>Manually scans every non-template blog and extracts image/video/blog references from Markdown and HTML.</summary>
     public async Task<BlogMediaScanReportDto> ScanBlogMediaAsync(CancellationToken cancellationToken = default)
     {
         var blogs = await persistence.Files
@@ -272,6 +320,11 @@ public sealed class FileMaintenanceService(
             .ToHashSet();
     }
 
+    private static bool IsBlogDocumentExtension(string? extension)
+        => extension is not null
+            && (extension.Equals(".md", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".markdown", StringComparison.OrdinalIgnoreCase));
+
     private static string GetImageContentType(string extension)
         => extension.ToLowerInvariant() switch
         {
@@ -305,7 +358,9 @@ public sealed class FileMaintenanceService(
         var fileUid = TryGetFileUid(source);
         if (fileUid is Guid id && registeredFiles.TryGetValue(id, out var registeredExtension))
         {
-            return GetMediaTypeFromExtension(registeredExtension) ?? "File";
+            return IsBlogDocumentExtension(registeredExtension)
+                ? "Blog"
+                : GetMediaTypeFromExtension(registeredExtension) ?? "File";
         }
 
         return GetMediaTypeFromExtension(source);
