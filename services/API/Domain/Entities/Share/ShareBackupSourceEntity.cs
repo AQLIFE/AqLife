@@ -60,8 +60,9 @@ public sealed class ShareBackupSourceEntity
         if (!Enum.IsDefined(accessMethod))
             throw new ArgumentOutOfRangeException(nameof(accessMethod));
         if (!Uri.TryCreate(backupUrl, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("备用来源必须是有效的 HTTP 或 HTTPS 链接。", nameof(backupUrl));
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new ArgumentException("备用来源必须是有效且不包含用户凭据的 HTTP 或 HTTPS 链接。", nameof(backupUrl));
         if (priority < 0)
             throw new ArgumentOutOfRangeException(nameof(priority), "优先级不能小于 0。");
 
