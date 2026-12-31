@@ -1,3 +1,4 @@
+using AqLife.Application.Abstractions.Contracts.File;
 using AqLife.Application.Abstractions.Contracts.File.Storage;
 using AqLife.Application.Abstractions.Persistence.Modules;
 using AqLife.Shared.Options;
@@ -132,6 +133,28 @@ public sealed class FileMaintenanceService(
             DateTimeOffset.UtcNow, blogs.Count, references.Count, references, errors);
     }
 
+    /// <summary>
+    /// Checks Markdown references before deleting a media file. If any blog cannot be read,
+    /// the check fails closed so an unavailable article cannot cause a live asset to be removed.
+    /// </summary>
+    public async Task<bool> IsReferencedByBlogAsync(Guid fileUid, CancellationToken cancellationToken = default)
+    {
+        var extension = await persistence.Files
+            .Where(file => file.UID == fileUid)
+            .Select(file => file.Extension)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (extension is null || (!ImageExtensions.Contains(extension) && !VideoExtensions.Contains(extension)))
+            return false;
+
+        var report = await ScanBlogMediaAsync(cancellationToken);
+        if (report.Errors.Count > 0)
+            throw new InvalidOperationException("无法完整读取所有博文，已暂缓删除媒体文件以避免破坏现有引用。");
+
+        return report.References.Any(reference =>
+            reference.FileUid == fileUid && reference.IsRegisteredFile);
+    }
+
     private static void AddMatches(ICollection<(string MediaType, string Url)> output, Regex regex, string content, string mediaType)
     {
         foreach (Match match in regex.Matches(content))
@@ -194,4 +217,12 @@ public sealed class FileMaintenanceService(
     }
 
     private sealed record BlogScanSource(Guid Uid, string FileName, string Extension);
+}
+
+
+/// <summary>Protects media files referenced by Markdown or HTML inside blog articles.</summary>
+public sealed class BlogMediaFileReferenceProvider(FileMaintenanceService maintenanceService) : IFileReferenceProvider
+{
+    public Task<bool> IsReferencedAsync(Guid fileId, CancellationToken cancellationToken = default)
+        => maintenanceService.IsReferencedByBlogAsync(fileId, cancellationToken);
 }
