@@ -83,7 +83,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                 // as the video's title or description.
                 if (platform == SharePlatform.Bilibili)
                 {
-                    var videoMetadata = await TryResolveBilibiliVideoAsync(client, pageUri, cancellationToken);
+                    var videoMetadata = await TryResolveBilibiliVideoAsync(client, uri, pageUri, cancellationToken);
                     return videoMetadata ?? EmptyPreview(uri, contentType, platform,
                         "已识别 Bilibili 视频，但公开视频信息接口暂时未返回数据，请稍后重试或手动补充。");
                 }
@@ -293,7 +293,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     }
 
     private async Task<ShareMetadataPreview?> TryResolveBilibiliVideoAsync(
-        HttpClient client, Uri pageUri, CancellationToken cancellationToken)
+        HttpClient client, Uri sourceUri, Uri pageUri, CancellationToken cancellationToken)
     {
         var bvid = Regex.Match(pageUri.AbsolutePath, @"/video/(?<id>BV[0-9A-Za-z]+)", RegexOptions.IgnoreCase)
             .Groups["id"].Value;
@@ -374,7 +374,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
                     return null;
 
                 return new ShareMetadataPreview(
-                    pageUri.ToString(),
+                    sourceUri.ToString(),
                     ShareContentType.Video,
                     SharePlatform.Bilibili,
                     title is { Length: > 300 } ? title[..300] : title,
