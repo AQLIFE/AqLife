@@ -151,7 +151,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
             + "&loginUin=0&hostUin=0&platform=yqq&needNewCode=0");
 
         var (response, _) = await SendWithSafeRedirectsAsync(
-            client, apiUri, cancellationToken);
+            client, apiUri, cancellationToken, "application/json,text/plain;q=0.9,*/*;q=0.8");
         using (response)
         {
             if (!response.IsSuccessStatusCode
@@ -283,7 +283,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
     }
 
     private async Task<(HttpResponseMessage Response, Uri FinalUri)> SendWithSafeRedirectsAsync(
-        HttpClient client, Uri initialUri, CancellationToken cancellationToken)
+        HttpClient client, Uri initialUri, CancellationToken cancellationToken,
+        string accept = "text/html,application/xhtml+xml;q=0.9")
     {
         var currentUri = initialUri;
 
@@ -291,7 +292,7 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
             request.Headers.UserAgent.ParseAdd("AqLife-ShareMetadata/1.0 (+https://github.com/AQLIFE/AqLife)");
-            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9");
+            request.Headers.Accept.ParseAdd(accept);
 
             var response = await client.SendAsync(
                 request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
