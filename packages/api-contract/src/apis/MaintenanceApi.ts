@@ -19,10 +19,32 @@ import {
     BlogMediaScanReportDtoToJSON,
 } from '../models/BlogMediaScanReportDto';
 import {
+    type DeleteUnreferencedFilesRequest,
+    DeleteUnreferencedFilesRequestFromJSON,
+    DeleteUnreferencedFilesRequestToJSON,
+} from '../models/DeleteUnreferencedFilesRequest';
+import {
+    type DeleteUnreferencedFilesResult,
+    DeleteUnreferencedFilesResultFromJSON,
+    DeleteUnreferencedFilesResultToJSON,
+} from '../models/DeleteUnreferencedFilesResult';
+import {
     type StorageOrphanReportDto,
     StorageOrphanReportDtoFromJSON,
     StorageOrphanReportDtoToJSON,
 } from '../models/StorageOrphanReportDto';
+import {
+    type UnreferencedFileReportDto,
+    UnreferencedFileReportDtoFromJSON,
+    UnreferencedFileReportDtoToJSON,
+} from '../models/UnreferencedFileReportDto';
+
+export interface ApiMaintenanceStorageUnreferencedFilesDeletePostRequest {
+    /**
+     * 
+     */
+    deleteUnreferencedFilesRequest?: DeleteUnreferencedFilesRequest;
+}
 
 /**
  * 
@@ -96,6 +118,79 @@ export class MaintenanceApi extends runtime.BaseAPI {
      */
     async apiMaintenanceStorageOrphansGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StorageOrphanReportDto> {
         const response = await this.apiMaintenanceStorageOrphansGetRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiMaintenanceStorageUnreferencedFilesDeletePost without sending the request
+     */
+    async apiMaintenanceStorageUnreferencedFilesDeletePostRequestOpts(requestParameters: ApiMaintenanceStorageUnreferencedFilesDeletePostRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/Maintenance/storage/unreferenced-files/delete`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: DeleteUnreferencedFilesRequestToJSON(requestParameters['deleteUnreferencedFilesRequest']),
+        };
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageUnreferencedFilesDeletePostRaw(requestParameters: ApiMaintenanceStorageUnreferencedFilesDeletePostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteUnreferencedFilesResult>> {
+        const requestOptions = await this.apiMaintenanceStorageUnreferencedFilesDeletePostRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => DeleteUnreferencedFilesResultFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageUnreferencedFilesDeletePost(requestParameters: ApiMaintenanceStorageUnreferencedFilesDeletePostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeleteUnreferencedFilesResult> {
+        const response = await this.apiMaintenanceStorageUnreferencedFilesDeletePostRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for apiMaintenanceStorageUnreferencedFilesGet without sending the request
+     */
+    async apiMaintenanceStorageUnreferencedFilesGetRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/Maintenance/storage/unreferenced-files`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageUnreferencedFilesGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<UnreferencedFileReportDto>> {
+        const requestOptions = await this.apiMaintenanceStorageUnreferencedFilesGetRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => UnreferencedFileReportDtoFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async apiMaintenanceStorageUnreferencedFilesGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<UnreferencedFileReportDto> {
+        const response = await this.apiMaintenanceStorageUnreferencedFilesGetRaw(initOverrides);
         return await response.value();
     }
 

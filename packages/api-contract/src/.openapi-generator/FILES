@@ -44,6 +44,9 @@ docs/DeleteCorepusCommand.md
 docs/DeleteFileCommand.md
 docs/DeleteTagCommand.md
 docs/DeleteTodoCommand.md
+docs/DeleteUnreferencedFileItemResult.md
+docs/DeleteUnreferencedFilesRequest.md
+docs/DeleteUnreferencedFilesResult.md
 docs/DependencyType.md
 docs/DevelopmentPlanApi.md
 docs/DevelopmentPlanDto.md
@@ -102,6 +105,8 @@ docs/TodoDto.md
 docs/TodoDtoPageResult.md
 docs/TodoRoadmapDto.md
 docs/TodoStatus.md
+docs/UnreferencedFileDto.md
+docs/UnreferencedFileReportDto.md
 docs/UpdateCategoryCommand.md
 docs/UpdateDevelopmentPlanCommand.md
 docs/UpdateFavoriteCommand.md
@@ -143,6 +148,9 @@ models/DeleteCorepusCommand.ts
 models/DeleteFileCommand.ts
 models/DeleteTagCommand.ts
 models/DeleteTodoCommand.ts
+models/DeleteUnreferencedFileItemResult.ts
+models/DeleteUnreferencedFilesRequest.ts
+models/DeleteUnreferencedFilesResult.ts
 models/DependencyType.ts
 models/DevelopmentPlanDto.ts
 models/DirectUploadIntentRequest.ts
@@ -194,6 +202,8 @@ models/TodoDto.ts
 models/TodoDtoPageResult.ts
 models/TodoRoadmapDto.ts
 models/TodoStatus.ts
+models/UnreferencedFileDto.ts
+models/UnreferencedFileReportDto.ts
 models/UpdateCategoryCommand.ts
 models/UpdateDevelopmentPlanCommand.ts
 models/UpdateFavoriteCommand.ts

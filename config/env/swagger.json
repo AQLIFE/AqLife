@@ -2844,6 +2844,83 @@
         }
       }
     },
+    "/api/Maintenance/storage/unreferenced-files": {
+      "get": {
+        "tags": [
+          "Maintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Maintenance/storage/unreferenced-files/delete": {
+      "post": {
+        "tags": [
+          "Maintenance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Maintenance/blogs/media-scan": {
       "post": {
         "tags": [
@@ -4784,6 +4861,64 @@
         },
         "additionalProperties": false
       },
+      "DeleteUnreferencedFileItemResult": {
+        "type": "object",
+        "properties": {
+          "fileUid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUnreferencedFilesRequest": {
+        "type": "object",
+        "properties": {
+          "fileUids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUnreferencedFilesResult": {
+        "type": "object",
+        "properties": {
+          "requestedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "results": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DeleteUnreferencedFileItemResult"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "DependencyType": {
         "enum": [
           0,
@@ -6249,6 +6384,86 @@
           "执行完成",
           "已废弃"
         ]
+      },
+      "UnreferencedFileDto": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploadTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnreferencedFileReportDto": {
+        "type": "object",
+        "properties": {
+          "scannedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blogCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedByBlogReferenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedByFavoriteReferenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "files": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/UnreferencedFileDto"
+            }
+          },
+          "errors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BlogMediaScanErrorDto"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "UpdateCategoryCommand": {
         "type": "object",
