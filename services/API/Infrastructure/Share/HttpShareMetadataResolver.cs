@@ -349,7 +349,8 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
                 if (!string.IsNullOrWhiteSpace(imageValue)
                     && Uri.TryCreate(pageUri, imageValue, out var imageUri)
-                    && imageUri.Scheme is "https" or "http")
+                    && imageUri.Scheme is "https" or "http"
+                    && string.IsNullOrEmpty(imageUri.UserInfo))
                     cover = imageUri.ToString();
             }
         }
@@ -375,8 +376,6 @@ public sealed class HttpShareMetadataResolver(IHttpClientFactory httpClientFacto
 
             return null;
         }
-
-        private static string? NullIfEmpty(string? value)
-            => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+ 
     }
 }
