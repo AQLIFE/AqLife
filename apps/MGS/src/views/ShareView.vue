@@ -126,13 +126,16 @@ function backupMethodLabel(method: ShareBackupAccessMethod) {
   return backupMethods.find(item => item.value === method)?.label ?? '备用来源'
 }
 
+const failedCoverIds = ref(new Set<string>())
+
 function onCoverError(event: Event, item: ShareItem) {
   const image = event.target as HTMLImageElement
-  if (item.coverSourceUrl && image.src !== item.coverSourceUrl) {
-    image.src = item.coverSourceUrl
+  const fallbackUrl = item.coverSourceUrl?.trim()
+  if (fallbackUrl && image.src !== fallbackUrl) {
+    image.src = fallbackUrl
     return
   }
-  image.style.display = 'none'
+  failedCoverIds.value = new Set([...failedCoverIds.value, item.uid])
 }
 
 function formatDate(value?: string | null) {
@@ -459,10 +462,13 @@ onBeforeMount(loadData)
       <div v-loading="loading" class="share-grid">
         <article v-for="item in filteredItems" :key="item.uid" class="share-card">
           <div class="cover-wrap" :class="`type-${item.contentType}`">
-            <img v-if="item.coverUrl || item.coverSourceUrl" :src="item.coverUrl || item.coverSourceUrl || undefined" :alt="item.title" loading="lazy" @error="onCoverError($event, item)">
-            <div v-else class="cover-placeholder">
-              <span>{{ contentLabel(item.contentType) }}</span>
-              <strong>{{ platformLabel(item.platform) }}</strong>
+            <img v-if="(item.coverUrl || item.coverSourceUrl) && !failedCoverIds.has(item.uid)" :src="item.coverUrl || item.coverSourceUrl || undefined" :alt="item.title" loading="lazy" @error="onCoverError($event, item)">
+            <div v-else class="cover-placeholder" :class="{ 'article-cover-placeholder': item.contentType === 1 }">
+              <span v-if="item.contentType === 1">READING NOTES</span>
+              <template v-else>
+                <span>{{ contentLabel(item.contentType) }}</span>
+                <strong>{{ platformLabel(item.platform) }}</strong>
+              </template>
             </div>
             <ElTag class="type-tag" effect="dark">{{ contentLabel(item.contentType) }}</ElTag>
           </div>
@@ -640,10 +646,13 @@ onBeforeMount(loadData)
 .share-card { min-width:0;overflow:hidden;border:1px solid var(--mgs-border);border-radius:12px;background:var(--mgs-surface);transition:box-shadow .16s ease,transform .16s ease; }
 .share-card:hover { transform:translateY(-2px);box-shadow:var(--mgs-shadow); }
 .cover-wrap { position:relative;height:154px;overflow:hidden;background:var(--mgs-surface-soft); }
+.cover-wrap.type-1 { height:108px; }
 .cover-wrap img { width:100%;height:100%;object-fit:cover; }
 .cover-placeholder { height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--mgs-muted); }
 .cover-placeholder span { font-size:12px; }
 .cover-placeholder strong { color:var(--mgs-text);font-size:20px; }
+.article-cover-placeholder { background:linear-gradient(135deg,#e4f3eb 0%,#f3f7f3 100%);color:#16765f; }
+.article-cover-placeholder span { color:#16765f;font-family:Georgia,serif;font-size:14px;font-weight:700;letter-spacing:.14em; }
 .type-tag { position:absolute;top:10px;left:10px; }
 .card-body { padding:13px 14px 12px; }
 .card-meta { display:flex;justify-content:space-between;gap:8px;color:var(--mgs-muted);font-size:11px; }
