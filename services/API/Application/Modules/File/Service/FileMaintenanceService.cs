@@ -38,6 +38,7 @@ public sealed record DeleteOrphanObjectsResult(
 public sealed class FileMaintenanceService(
     IFilePersistence persistence,
     IFavoritePersistence favoritePersistence,
+    IAccountPersistence accountPersistence,
     IFileStorage fileStorage,
     IDirectFileStorage directFileStorage,
     IOptions<FilePolicyOption> filePolicy)
@@ -117,9 +118,28 @@ public sealed class FileMaintenanceService(
             .ToListAsync(cancellationToken))
             .ToHashSet();
 
+        // Account-owned assets must never appear as cleanup candidates.
+        // Keep this in sync with AccountFileReferenceProvider: avatars and subscription icons.
+        var accountAvatarIds = await accountPersistence.Accounts
+            .Where(account => account.Avatar != Guid.Empty)
+            .Select(account => account.Avatar)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var accountSubscriptionIconIds = await accountPersistence.Accounts
+            .SelectMany(account => account.Subscriptions)
+            .Where(subscription => subscription.SubscriptionIcon != Guid.Empty)
+            .Select(subscription => subscription.SubscriptionIcon)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var accountReferencedIds = accountAvatarIds
+            .Concat(accountSubscriptionIconIds)
+            .ToHashSet();
+
         var candidates = allFiles
             .Where(file => !IsBlogDocumentExtension(file.Extension)
-                && !blogReferencedIds.Contains(file.UID) && !favoriteReferencedIds.Contains(file.UID))
+                && !blogReferencedIds.Contains(file.UID)
+                && !favoriteReferencedIds.Contains(file.UID)
+                && !accountReferencedIds.Contains(file.UID))
             .OrderByDescending(file => file.UploadTime)
             .ToArray();
 
