@@ -145,7 +145,12 @@ function canSelectOrphan(row: StorageOrphanObjectDto) {
   return selectedOrphans.value.length < 100 || selectedOrphans.value.some(item => item.key === row.key)
 }
 
-const orphanTableRef = ref<InstanceType<typeof ElTable>>()
+type TableSelectionRef<T> = {
+  toggleRowSelection: (row: T, selected?: boolean) => void
+  clearSelection: () => void
+}
+
+const orphanTableRef = ref<TableSelectionRef<StorageOrphanObjectDto>>()
 
 function onSelectionChange(rows: UnreferencedFileDto[]) {
   selectedFiles.value = rows
@@ -163,7 +168,7 @@ function toggleSelectAll(checked: boolean | string | number) {
   }
 }
 
-const unreferencedTableRef = ref<InstanceType<typeof ElTable>>()
+const unreferencedTableRef = ref<TableSelectionRef<UnreferencedFileDto>>()
 
 async function deleteSelectedOrphans() {
   const keys = [...new Set(selectedOrphans.value.map(item => item.key).filter((key): key is string => !!key))]
