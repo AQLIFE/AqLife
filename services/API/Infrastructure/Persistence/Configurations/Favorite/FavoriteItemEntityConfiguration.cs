@@ -21,10 +21,5 @@ public sealed class FavoriteItemEntityConfiguration : IEntityTypeConfiguration<F
             .WithMany(category => category.Favorites)
             .HasForeignKey(item => item.CategoryUID)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasMany(item => item.Tags)
-            .WithOne()
-            .HasForeignKey(tag => tag.FavoriteId)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

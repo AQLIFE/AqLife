@@ -2815,6 +2815,645 @@
         }
       }
     },
+    "/api/Maintenance/storage/orphans": {
+      "get": {
+        "tags": [
+          "Maintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrphanReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrphanReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrphanReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Maintenance/storage/orphans/delete": {
+      "post": {
+        "tags": [
+          "Maintenance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrphanObjectsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrphanObjectsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOrphanObjectsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOrphanObjectsResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOrphanObjectsResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOrphanObjectsResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Maintenance/storage/unreferenced-files": {
+      "get": {
+        "tags": [
+          "Maintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreferencedFileReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Maintenance/storage/unreferenced-files/delete": {
+      "post": {
+        "tags": [
+          "Maintenance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUnreferencedFilesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUnreferencedFilesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Maintenance/blogs/media-scan": {
+      "post": {
+        "tags": [
+          "Maintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogMediaScanReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogMediaScanReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlogMediaScanReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Share/resolve-url": {
+      "post": {
+        "tags": [
+          "Share"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveShareUrlRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveShareUrlRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveShareUrlRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareMetadataPreview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareMetadataPreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareMetadataPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Share": {
+      "get": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "contentType",
+            "in": "query",
+            "description": "- 0 = Music\n- 1 = Article\n- 2 = Video",
+            "schema": {
+              "$ref": "#/components/schemas/ShareContentType"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "- 0 = Unknown\n- 1 = QQMusic\n- 2 = NeteaseMusic\n- 3 = Cnblogs\n- 4 = Blog\n- 5 = Bilibili\n- 6 = X",
+            "schema": {
+              "$ref": "#/components/schemas/SharePlatform"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Share"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Share/{uid}": {
+      "get": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Share/{uid}/backup-sources": {
+      "post": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Share/{uid}/backup-sources/{sourceId}": {
+      "put": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBackupSourceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareBackupSourceDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Share"
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Tag": {
       "get": {
         "tags": [
@@ -2834,6 +3473,15 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "SearchType",
+            "in": "query",
+            "description": "- 0 = Default\n- 1 = File\n- 2 = Favorite",
+            "schema": {
+              "description": "- 0 = Default\n- 1 = File\n- 2 = Favorite",
+              "$ref": "#/components/schemas/TagQueryType"
             }
           },
           {
@@ -3687,6 +4335,108 @@
         },
         "additionalProperties": false
       },
+      "BlogMediaReferenceDto": {
+        "type": "object",
+        "properties": {
+          "blogUid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blogTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mediaType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fileUid": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isRegisteredFile": {
+            "type": "boolean"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "BlogMediaScanErrorDto": {
+        "type": "object",
+        "properties": {
+          "blogUid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blogTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "BlogMediaScanReportDto": {
+        "type": "object",
+        "properties": {
+          "scannedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "blogCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "referenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "references": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BlogMediaReferenceDto"
+            }
+          },
+          "errors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BlogMediaScanErrorDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CancelScheduledFileCommand": {
         "type": "object",
         "properties": {
@@ -3994,6 +4744,77 @@
         },
         "additionalProperties": false
       },
+      "CreateShareRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "originalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/ShareContentType"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SharePlatform"
+          },
+          "creator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sharedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverSourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "backupSources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ShareBackupSourceInput"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateTagCommand": {
         "type": "object",
         "properties": {
@@ -4064,6 +4885,65 @@
         },
         "additionalProperties": false
       },
+      "DeleteOrphanObjectItemResult": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteOrphanObjectsRequest": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteOrphanObjectsResult": {
+        "type": "object",
+        "properties": {
+          "requestedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "results": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DeleteOrphanObjectItemResult"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "DeleteTagCommand": {
         "type": "object",
         "properties": {
@@ -4084,6 +4964,64 @@
           "planId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUnreferencedFileItemResult": {
+        "type": "object",
+        "properties": {
+          "fileUid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUnreferencedFilesRequest": {
+        "type": "object",
+        "properties": {
+          "fileUids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteUnreferencedFilesResult": {
+        "type": "object",
+        "properties": {
+          "requestedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "results": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DeleteUnreferencedFileItemResult"
+            }
           }
         },
         "additionalProperties": false
@@ -4723,6 +5661,18 @@
         },
         "additionalProperties": false
       },
+      "ResolveShareUrlRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "RestoreTodoCommand": {
         "type": "object",
         "properties": {
@@ -4883,6 +5833,283 @@
         },
         "additionalProperties": false
       },
+      "ShareBackupAccessMethod": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "description": "- 0 = Rss\n- 1 = Api\n- 2 = AlternativePublisher",
+        "format": "int32",
+        "x-enum-varnames": [
+          "Rss",
+          "Api",
+          "AlternativePublisher"
+        ],
+        "x-enum-descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "ShareBackupSourceDto": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shareId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessMethod": {
+            "description": "- 0 = Rss\n- 1 = Api\n- 2 = AlternativePublisher",
+            "$ref": "#/components/schemas/ShareBackupAccessMethod"
+          },
+          "backupUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShareBackupSourceInput": {
+        "type": "object",
+        "properties": {
+          "accessMethod": {
+            "$ref": "#/components/schemas/ShareBackupAccessMethod"
+          },
+          "backupUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShareContentType": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "description": "- 0 = Music\n- 1 = Article\n- 2 = Video",
+        "format": "int32",
+        "x-enum-varnames": [
+          "Music",
+          "Article",
+          "Video"
+        ],
+        "x-enum-descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "ShareDto": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/ShareContentType"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SharePlatform"
+          },
+          "originalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sharedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverSourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverUpdatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "backupSources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ShareBackupSourceDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShareMetadataPreview": {
+        "type": "object",
+        "properties": {
+          "originalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentType": {
+            "description": "- 0 = Music\n- 1 = Article\n- 2 = Video",
+            "$ref": "#/components/schemas/ShareContentType"
+          },
+          "platform": {
+            "description": "- 0 = Unknown\n- 1 = QQMusic\n- 2 = NeteaseMusic\n- 3 = Cnblogs\n- 4 = Blog\n- 5 = Bilibili\n- 6 = X",
+            "$ref": "#/components/schemas/SharePlatform"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isSupportedPlatform": {
+            "type": "boolean"
+          },
+          "metadataResolved": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SharePlatform": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "type": "integer",
+        "description": "- 0 = Unknown\n- 1 = QQMusic\n- 2 = NeteaseMusic\n- 3 = Cnblogs\n- 4 = Blog\n- 5 = Bilibili\n- 6 = X",
+        "format": "int32",
+        "x-enum-varnames": [
+          "Unknown",
+          "QQMusic",
+          "NeteaseMusic",
+          "Cnblogs",
+          "Blog",
+          "Bilibili",
+          "X"
+        ],
+        "x-enum-descriptions": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
       "StartVideoUploadCommand": {
         "type": "object",
         "properties": {
@@ -4903,6 +6130,69 @@
           "chunkSize": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StorageOrphanObjectDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastModified": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isRecentUpload": {
+            "type": "boolean"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "StorageOrphanReportDto": {
+        "type": "object",
+        "properties": {
+          "scannedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storageObjectCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "databaseFileCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orphanCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orphans": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StorageOrphanObjectDto"
+            }
           }
         },
         "additionalProperties": false
@@ -4955,6 +6245,10 @@
               "null",
               "string"
             ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -4984,6 +6278,26 @@
           }
         },
         "additionalProperties": false
+      },
+      "TagQueryType": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "description": "- 0 = Default\n- 1 = File\n- 2 = Favorite",
+        "format": "int32",
+        "x-enum-varnames": [
+          "Default",
+          "File",
+          "Favorite"
+        ],
+        "x-enum-descriptions": [
+          "",
+          "",
+          ""
+        ]
       },
       "TodoDependencyDto": {
         "type": "object",
@@ -5178,6 +6492,86 @@
           "已废弃"
         ]
       },
+      "UnreferencedFileDto": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extension": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploadTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnreferencedFileReportDto": {
+        "type": "object",
+        "properties": {
+          "scannedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blogCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedByBlogReferenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedByFavoriteReferenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "files": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/UnreferencedFileDto"
+            }
+          },
+          "errors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BlogMediaScanErrorDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateCategoryCommand": {
         "type": "object",
         "properties": {
@@ -5357,6 +6751,68 @@
         },
         "additionalProperties": false
       },
+      "UpdateShareRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "originalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/ShareContentType"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SharePlatform"
+          },
+          "creator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sharedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverSourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateTagCommand": {
         "type": "object",
         "properties": {
@@ -5456,6 +6912,12 @@
     },
     {
       "name": "File"
+    },
+    {
+      "name": "Maintenance"
+    },
+    {
+      "name": "Share"
     },
     {
       "name": "Tag"

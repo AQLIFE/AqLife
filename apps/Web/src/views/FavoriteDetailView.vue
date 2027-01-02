@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElButton, ElEmpty, ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
+import { FavoriteApi, FileApi, FileScope, TagApi, CategoryApi, CategoryQueryType, TagQueryType, type CategoryDto, type FavoriteDto, type TagDto } from '@/api'
 import { apiConfiguration } from '@/services/api'
 import { FavoriteDetailContent } from '@aqlife/ui-shared'
 import { useArticleStore } from '@/stores/articleStore'
@@ -108,7 +108,7 @@ async function loadFavorite(uid: string) {
     articleStore.favoriteTitle = favorite.value?.title || '未命名收藏'
     try {
       const [tagResult, categoryResult] = await Promise.all([
-        tagApi.apiTagGet({ page: 1, pageSize: 100 }),
+        tagApi.apiTagGet({ page: 1, pageSize: 100, searchType: TagQueryType.Favorite }),
         categoryApi.apiCategoryGet({ searchType: CategoryQueryType.Favorite }),
       ])
       tags.value = tagResult.items ?? []

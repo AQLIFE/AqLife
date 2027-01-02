@@ -10,5 +10,5 @@ namespace AqLife.Shared.IView
         Guid? ParentId = null,
         IEnumerable<Guid>? ResultIds = null) : IEntityDto;
 
-    public record TagDto(string Uid, string Name, string? AliasName = null) : IEntityDto;
+    public record TagDto(string Uid, string Name, string? AliasName = null, int Count = 0) : IEntityDto;
 }

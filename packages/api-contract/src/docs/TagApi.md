@@ -78,7 +78,7 @@ No authorization required
 
 ## apiTagGet
 
-> TagDtoPageResult apiTagGet(uID, tag, page, pageSize)
+> TagDtoPageResult apiTagGet(uID, tag, searchType, page, pageSize)
 
 
 
@@ -100,6 +100,8 @@ async function example() {
     uID: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string (optional)
     tag: tag_example,
+    // TagQueryType | - 0 = Default - 1 = File - 2 = Favorite (optional)
+    searchType: ...,
     // number (optional)
     page: 56,
     // number (optional)
@@ -125,6 +127,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **uID** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **tag** | `string` |  | [Optional] [Defaults to `undefined`] |
+| **searchType** | `TagQueryType` | - 0 &#x3D; Default - 1 &#x3D; File - 2 &#x3D; Favorite | [Optional] [Defaults to `undefined`] [Enum: 0, 1, 2] |
 | **page** | `number` |  | [Optional] [Defaults to `undefined`] |
 | **pageSize** | `number` |  | [Optional] [Defaults to `undefined`] |
 

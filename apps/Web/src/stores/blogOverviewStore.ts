@@ -7,6 +7,7 @@ import {
   FileOrder,
   FileScope,
   TagApi,
+  TagQueryType,
   type CategoryDto,
   type FileDto,
 } from '@/api'
@@ -31,7 +32,7 @@ export const useBlogOverviewStore = defineStore('blog-overview', () => {
     loadPromise = (async () => {
       const tagStore = useTagStore()
       if (tagStore.tagList.length === 0) {
-        tagStore.tagList = (await tagApi.apiTagGet()).items ?? []
+        tagStore.tagList = (await tagApi.apiTagGet({ searchType: TagQueryType.File })).items ?? []
       }
 
       const [categoryResult, popularResult] = await Promise.all([

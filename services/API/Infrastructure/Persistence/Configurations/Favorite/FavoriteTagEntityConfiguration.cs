@@ -11,8 +11,13 @@ public sealed class FavoriteTagEntityConfiguration : IEntityTypeConfiguration<Fa
     {
         builder.HasKey(tag => new { tag.FavoriteId, tag.TagId });
 
+        builder.HasOne(tag => tag.Favorite)
+            .WithMany(favorite => favorite.Tags)
+            .HasForeignKey(tag => tag.FavoriteId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasOne<TagEntity>()
-            .WithMany()
+            .WithMany(tag => tag.FavoriteTags)
             .HasForeignKey(tag => tag.TagId)
             .OnDelete(DeleteBehavior.Restrict);
     }

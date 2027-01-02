@@ -21,48 +21,36 @@ public class FavoriteItemEntity : IEntity
     public string? SourceUrl { get; private set; }
 
     public int SortOrder { get; private set; }
-
     public bool IsPublished { get; private set; }
-
     public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
-
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
-    
     public Guid CategoryUID { get; private set; } = CategoryEntity.DefaultCategoryId;
 
     [ForeignKey(nameof(CategoryUID))]
     public CategoryEntity Category { get; private set; } = null!;
 
     public ICollection<FavoriteMediaEntity> Media { get; set; } = [];
-
     public ICollection<FavoriteTagEntity> Tags { get; set; } = [];
 
-
     [MapperConstructor]
-    public FavoriteItemEntity(string title, string description, Guid categoryUID, string? sourceUrl=null, int sortOrder = 0)
+    public FavoriteItemEntity(string title, string description, Guid categoryUID, string? sourceUrl = null, int sortOrder = 0)
     {
         Update(title, description, sourceUrl, sortOrder, categoryUID);
     }
-    //public FavoriteItemEntity() { }
 
     public void Update(string title, string? description, string? sourceUrl, int sortOrder, Guid? categoryUID)
     {
         Title = title.Trim();
-        Description = description ?? this.Description;
-        SourceUrl = (string.IsNullOrWhiteSpace(sourceUrl)  || sourceUrl is null)? null : sourceUrl.Trim();
+        Description = description ?? Description;
+        SourceUrl = string.IsNullOrWhiteSpace(sourceUrl) ? null : sourceUrl.Trim();
         SortOrder = sortOrder;
         if (categoryUID is Guid id) SetCategory(id);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    /// <summary>
-    /// Sets the category using the same domain operation as file metadata.
-    /// </summary>
     public void SetCategory(Guid? categoryUID = null)
-    {
-        CategoryUID = categoryUID ?? CategoryEntity.DefaultCategoryId;
-    }
+        => CategoryUID = categoryUID ?? CategoryEntity.DefaultCategoryId;
 
     public void SetPublished(bool published)
     {
@@ -82,12 +70,8 @@ public class FavoriteMediaEntity : IRelationship
 
     public int SortOrder { get; private set; }
 
-    //public FavoriteItemEntity? Favorite { get; private set; }
-
-    //public FavoriteMediaEntity() { }
-
     [MapperConstructor]
-    public FavoriteMediaEntity( Guid fileId , Guid favoriteId, string role = "Image", int sortOrder = 0)
+    public FavoriteMediaEntity(Guid fileId, Guid favoriteId, string role = "Image", int sortOrder = 0)
     {
         FavoriteId = favoriteId;
         FileId = fileId;
@@ -101,7 +85,7 @@ public class FavoriteTagEntity : IRelationship
 {
     public Guid FavoriteId { get; private set; }
     public Guid TagId { get; private set; }
-    //public FavoriteItemEntity? Favorite { get; private set; }
+    public virtual FavoriteItemEntity Favorite { get; set; } = null!;
 
     private FavoriteTagEntity() { }
 

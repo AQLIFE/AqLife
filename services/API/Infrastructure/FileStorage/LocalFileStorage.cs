@@ -4,52 +4,37 @@ using Microsoft.Extensions.Options;
 
 namespace AqLife.Infrastructure.FileStorage
 {
-    /// <summary>
-    /// 本地文件存储实现, 主要用于开发环境, 生产环境请使用云存储
-    /// </summary>
-    /// <param name="policy"></param>
+    /// <summary>本地文件存储实现，主要用于开发和测试环境。</summary>
     public class LocalFileStorage(IOptions<FilePolicyOption> policy) : IFileStorage
     {
         private string GetPath(string fileName) => Path.Combine(policy.Value.StoragePath, fileName);
 
-        /// <summary>
-        ///  保存文件到本地,并在保存过程中计算文件的哈希值, 避免重复读取文件两次 (一次计算哈希, 一次保存), 提高性能
-        /// </summary>
-        /// <param name="file"></param>
-        /// <param name="fileName"></param>
-        /// <param name="ct"></param>
-        /// <returns></returns>
         public async Task SaveAsync(Stream content, string fileName, CancellationToken ct)
         {
-            string LocalPath = GetPath(fileName);
-            if (!Directory.Exists(policy.Value.StoragePath)) Directory.CreateDirectory(policy.Value.StoragePath);
-            await using var stream = new FileStream(LocalPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            string localPath = GetPath(fileName);
+            if (!Directory.Exists(policy.Value.StoragePath))
+                Directory.CreateDirectory(policy.Value.StoragePath);
+            await using var stream = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.None);
             await content.CopyToAsync(stream, ct);
         }
 
         public Task<bool> DeleteAsync(string fileName, CancellationToken ct)
         {
-            string LocalPath = GetPath(fileName);
-            if (!File.Exists(LocalPath)) return Task.FromResult(false);
-            File.Delete(LocalPath);
+            string localPath = GetPath(fileName);
+            if (!File.Exists(localPath)) return Task.FromResult(false);
+            File.Delete(localPath);
             return Task.FromResult(true);
         }
 
-        //public Task<bool> ExistsAsync(string fileName, CancellationToken ct) => Task.FromResult(File.Exists(GetPath(fileName)));
-
         public Task<Stream> OpenReadAsync(string fileName, CancellationToken ct)
         {
-            string LocalPath = GetPath(fileName);
-            if (!File.Exists(LocalPath)) throw new FileNotFoundException("文件丢失");
-            return Task.FromResult<Stream>(new FileStream(LocalPath, FileMode.Open, FileAccess.Read));
+            string localPath = GetPath(fileName);
+            if (!File.Exists(localPath)) throw new FileNotFoundException("文件丢失");
+            return Task.FromResult<Stream>(new FileStream(localPath, FileMode.Open, FileAccess.Read));
         }
 
-
         public Task<FileStorageRangeReadResult> OpenReadRangeAsync(
-            string key,
-            long start,
-            long end,
-            CancellationToken ct = default)
+            string key, long start, long end, CancellationToken ct = default)
         {
             string localPath = GetPath(key);
             if (!File.Exists(localPath)) throw new FileNotFoundException("文件丢失");
@@ -67,13 +52,22 @@ namespace AqLife.Infrastructure.FileStorage
             return Task.FromResult(new FileStorageRangeReadResult(stream, totalLength, start, end));
         }
 
-        //[Obsolete("废弃,若需要读取文件内容,请使用 FileReader.GetContent")]
+        public Task<IReadOnlyCollection<FileStorageObject>> ListObjectsAsync(CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!Directory.Exists(policy.Value.StoragePath))
+                return Task.FromResult<IReadOnlyCollection<FileStorageObject>>([]);
 
-        //public async Task<string> GetContent(string fileName, CancellationToken ct)
-        //{
-        //    string LocalPath = GetPath(fileName);
-        //    if (!File.Exists(LocalPath)) throw new FileNotFoundException("文件丢失");
-        //    return await File.ReadAllTextAsync(LocalPath);
-        //}
+            IReadOnlyCollection<FileStorageObject> objects = Directory
+                .EnumerateFiles(policy.Value.StoragePath, "*", SearchOption.TopDirectoryOnly)
+                .Select(path =>
+                {
+                    var info = new FileInfo(path);
+                    return new FileStorageObject(info.Name, info.Length, new DateTimeOffset(info.LastWriteTimeUtc));
+                })
+                .ToArray();
+
+            return Task.FromResult(objects);
+        }
     }
 }

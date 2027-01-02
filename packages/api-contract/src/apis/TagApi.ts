@@ -29,6 +29,11 @@ import {
     TagDtoPageResultToJSON,
 } from '../models/TagDtoPageResult';
 import {
+    type TagQueryType,
+    TagQueryTypeFromJSON,
+    TagQueryTypeToJSON,
+} from '../models/TagQueryType';
+import {
     type UpdateTagCommand,
     UpdateTagCommandFromJSON,
     UpdateTagCommandToJSON,
@@ -50,6 +55,12 @@ export interface ApiTagGetRequest {
      * 
      */
     tag?: string;
+    /**
+     * - 0 = Default
+     * - 1 = File
+     * - 2 = Favorite
+     */
+    searchType?: TagQueryType;
     /**
      * 
      */
@@ -128,6 +139,10 @@ export class TagApi extends runtime.BaseAPI {
 
         if (requestParameters['tag'] != null) {
             queryParameters['Tag'] = requestParameters['tag'];
+        }
+
+        if (requestParameters['searchType'] != null) {
+            queryParameters['SearchType'] = requestParameters['searchType'];
         }
 
         if (requestParameters['page'] != null) {
